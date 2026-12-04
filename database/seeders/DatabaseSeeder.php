@@ -2,6 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Models\Branch;
+use App\Models\Company;
+use App\Models\Department;
+use App\Models\Section;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -16,12 +20,14 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolePermissionSeeder::class);
 
+        $company = $this->seedOrganisation();
+
         // Local demo logins — development only, never assume these exist in production.
         $demoUsers = [
-            ['email' => 'admin@textileerp.test',   'name' => 'Super Admin', 'role' => 'super-admin'],
+            ['email' => 'admin@textileerp.test', 'name' => 'Super Admin', 'role' => 'super-admin'],
             ['email' => 'manager@textileerp.test', 'name' => 'Store Manager', 'role' => 'manager'],
-            ['email' => 'operator@textileerp.test', 'name' => 'Line Operator',  'role' => 'operator'],
-            ['email' => 'viewer@textileerp.test',  'name' => 'Read Only',      'role' => 'viewer'],
+            ['email' => 'operator@textileerp.test', 'name' => 'Line Operator', 'role' => 'operator'],
+            ['email' => 'viewer@textileerp.test', 'name' => 'Read Only', 'role' => 'viewer'],
         ];
 
         foreach ($demoUsers as $demo) {
@@ -31,10 +37,59 @@ class DatabaseSeeder extends Seeder
                     'name' => $demo['name'],
                     'password' => 'password', // hashed by the 'hashed' cast
                     'email_verified_at' => now(),
+                    'company_id' => $company->id,
                 ],
             );
 
             $user->syncRoles([$demo['role']]);
+
+            if ($user->company_id === null) {
+                $user->forceFill(['company_id' => $company->id])->save();
+            }
         }
+    }
+
+    /** Demo organisation tree: company → branch → departments → sections. */
+    private function seedOrganisation(): Company
+    {
+        $company = Company::updateOrCreate(['code' => 'ARV'], [
+            'name' => 'Aarav Textiles Pvt Ltd',
+            'address' => 'Plot 14, Textile Park, Tiruppur',
+            'phone' => '+91 98765 43210',
+            'email' => 'info@aaravtextiles.test',
+            'is_active' => true,
+        ]);
+
+        $branch = Branch::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'MILL1'],
+            ['name' => 'Mill Road Unit', 'address' => 'Mill Road, Tiruppur', 'is_active' => true],
+        );
+
+        $weaving = Department::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'WEAV'],
+            ['branch_id' => $branch->id, 'name' => 'Weaving', 'is_active' => true],
+        );
+
+        $dyeing = Department::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'DYE'],
+            ['branch_id' => $branch->id, 'name' => 'Dyeing', 'is_active' => true],
+        );
+
+        Section::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'WARP'],
+            ['department_id' => $weaving->id, 'name' => 'Warp section', 'is_active' => true],
+        );
+
+        Section::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'WEFT'],
+            ['department_id' => $weaving->id, 'name' => 'Weft section', 'is_active' => true],
+        );
+
+        Section::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'FIN1'],
+            ['department_id' => $dyeing->id, 'name' => 'Finishing bay', 'is_active' => true],
+        );
+
+        return $company;
     }
 }

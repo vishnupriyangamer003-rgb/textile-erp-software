@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Organisation\BranchController;
+use App\Http\Controllers\Organisation\CompanyController;
+use App\Http\Controllers\Organisation\DepartmentController;
+use App\Http\Controllers\Organisation\SectionController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,3 +22,60 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+/*
+|--------------------------------------------------------------------------
+| Organisation masters (PLAN Phase 1.3)
+|--------------------------------------------------------------------------
+| Permission middleware is registered per action group, so every route is
+| unreachable without its ability: view / create / update / delete.
+*/
+Route::middleware(['auth', 'verified'])->prefix('organisation')->name('organisation.')->group(function () {
+
+    // ---- read -------------------------------------------------------------
+    Route::middleware('permission:organisation.view')->group(function () {
+        Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');
+        Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
+        Route::get('departments', [DepartmentController::class, 'index'])->name('departments.index');
+        Route::get('sections', [SectionController::class, 'index'])->name('sections.index');
+        Route::post('switch-company', [CompanyController::class, 'switchCompany'])->name('switch-company');
+    });
+
+    // ---- create -----------------------------------------------------------
+    Route::middleware('permission:organisation.create')->group(function () {
+        Route::get('companies/create', [CompanyController::class, 'create'])->name('companies.create');
+        Route::post('companies', [CompanyController::class, 'store'])->name('companies.store');
+
+        Route::get('branches/create', [BranchController::class, 'create'])->name('branches.create');
+        Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
+
+        Route::get('departments/create', [DepartmentController::class, 'create'])->name('departments.create');
+        Route::post('departments', [DepartmentController::class, 'store'])->name('departments.store');
+
+        Route::get('sections/create', [SectionController::class, 'create'])->name('sections.create');
+        Route::post('sections', [SectionController::class, 'store'])->name('sections.store');
+    });
+
+    // ---- update -----------------------------------------------------------
+    Route::middleware('permission:organisation.update')->group(function () {
+        Route::get('companies/{company}/edit', [CompanyController::class, 'edit'])->name('companies.edit');
+        Route::put('companies/{company}', [CompanyController::class, 'update'])->name('companies.update');
+
+        Route::get('branches/{branch}/edit', [BranchController::class, 'edit'])->name('branches.edit');
+        Route::put('branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
+
+        Route::get('departments/{department}/edit', [DepartmentController::class, 'edit'])->name('departments.edit');
+        Route::put('departments/{department}', [DepartmentController::class, 'update'])->name('departments.update');
+
+        Route::get('sections/{section}/edit', [SectionController::class, 'edit'])->name('sections.edit');
+        Route::put('sections/{section}', [SectionController::class, 'update'])->name('sections.update');
+    });
+
+    // ---- delete -----------------------------------------------------------
+    Route::middleware('permission:organisation.delete')->group(function () {
+        Route::delete('companies/{company}', [CompanyController::class, 'destroy'])->name('companies.destroy');
+        Route::delete('branches/{branch}', [BranchController::class, 'destroy'])->name('branches.destroy');
+        Route::delete('departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
+        Route::delete('sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');
+    });
+});
