@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Single override point: super-admin passes every permission check.
+        // Returning null lets the normal permission checks continue for everyone else.
+        Gate::before(
+            static fn (User $user, string $ability) => $user->hasRole('super-admin') ? true : null,
+        );
     }
 }

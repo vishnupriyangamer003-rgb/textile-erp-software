@@ -9,22 +9,25 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0 — DONE ✅ · Phase 1 awaiting owner `approved`** |
-| Code written | Laravel 12.75.0 skeleton only (no business logic yet) |
+| Phase | **1 — in progress (task 1.1 ✅, 1.2 next)** |
+| Code written | Laravel skeleton + Breeze auth + Spatie RBAC (52 permissions, 5 roles) |
+| Tests | **36 passed / 149 assertions**, Pint clean (`.\run-tests.ps1`) |
 | Blockers | none |
 | Last updated | 2026-12-04 |
 
 ## WHERE I STOPPED
-Phase 0 complete: Composer 2.11.3 installed, Laravel 12.75.0 in repo root, DB `textile_erp`
-migrated, npm deps + `vite build` green, **`php artisan test` 2/2 PASS + Pint PASS**,
-site verified live at `http://localhost/vichu/textlieserp/public/` (200, `/up` 200, assets resolve).
-Committed & pushed.
+Task **1.1 complete**: Breeze 2.4.2 (Blade) installed, spatie/laravel-permission 6.25.0 installed,
+permission tables migrated (+`description` column), `RolePermissionSeeder` created (52 permissions /
+5 roles), `Gate::before` super-admin override in `AppServiceProvider`, 4 demo logins seeded,
+`tests/Feature/RbacTest.php` (11 tests) added. Full suite 36/36 green, Pint green.
+Everything above is committed together with this STATUS update.
 
 ## NEXT ACTION (for whoever resumes)
-1. Ask owner for **Phase 1 approval** (R1) — Breeze auth + RBAC + UI design system (`PLAN.md` §4).
-2. On `approved`: `composer require laravel/breeze --dev` → `php artisan breeze:install blade`
-   → task 1.1 → 1.4, one commit per task with this file updated in the same commit.
-3. Do **not** redo Phase 0 — `vendor/`, `node_modules/`, `.env`, migrations already exist and pass.
+1. Task **1.2 — UI design system**: textile-themed layout (sidebar/topbar/theme toggle/toasts/
+   KPI cards/DataTables wrapper), replace Breeze's default look. See `PLAN.md` §1 "UI direction".
+2. Then 1.3 (company/branch/department/section masters CRUD + policies) and 1.4 (authz test matrix).
+3. Never re-run Phase 0 or 1.1. Test command: `.\run-tests.ps1`.
+4. Tests run on **in-memory sqlite** (phpunit.xml) — dev MySQL is never wiped by tests.
 
 ---
 
@@ -36,11 +39,11 @@ Committed & pushed.
 | 0.2 | 0 | Laravel skeleton + `.env` + DB `textile_erp` | ✅ | Laravel 12.75.0 in repo root, migrate OK |
 | 0.3 | 0 | Frontend deps + build pipeline | ✅ | `npm install` (0 vulns) + `npm run build` green |
 | 0.4 | 0 | Smoke tests green + `run-tests.ps1` | ✅ | 2/2 tests PASS, Pint PASS, Apache 200 verified |
-| 1.0 | 1 | **Awaiting owner approval to start Phase 1** | ⛔ | R1 gate |
-| 1.1 | 1 | Breeze auth + roles/permissions seed | ⬜ pending | |
-| 1.2 | 1 | Layout + UI design system (M13) | ⬜ pending | |
+| 1.1 | 1 | Breeze auth + roles/permissions seed | ✅ | Breeze 2.4.2 + Spatie 6.25, 52 perms / 5 roles, 11 RBAC tests, 36 tests total green |
+| 1.2 | 1 | Layout + UI design system (M13) | 🔄 next | |
 | 1.3 | 1 | Company/branch/department/section masters | ⬜ pending | |
 | 1.4 | 1 | Authz test matrix | ⬜ pending | |
+| 1.0 | 1 | ~~Awaiting owner approval to start Phase 1~~ | ✅ | owner said "start" |
 | 2.x | 2 | Dynamic masters + audit service | ⬜ pending | |
 | 3.x | 3 | Units, conversions, packages/rolls | ⬜ pending | |
 | 4.x | 4 | StockPostingService + ledger/balances | ⬜ pending | |
@@ -118,7 +121,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-04 | MiMo | Moved `PLAN.md` + `STATUS.md` into `agent/` folder (README kept at repo root), fixed path refs | *(this commit)* |
+| 2026-12-04 | MiMo | **Phase 1 task 1.1**: Breeze + Spatie RBAC, 52 perms / 5 roles, seeder, Gate override, 11 RBAC tests (36 total green) | *(this commit)* |
+| 2026-12-04 | MiMo | Moved `PLAN.md` + `STATUS.md` into `agent/` folder (README kept at repo root), fixed path refs | `2daa87a` |
 | 2026-12-04 | MiMo | **Phase 0 done**: Composer + Laravel 12 + DB + vite + tests green + Apache verified; notes updated | `61298b0` |
 | 2026-12-04 | MiMo | Read requirement doc, wrote `PLAN.md` + `STATUS.md`, no code | `fb5de65` |
 | 2026-12-04 | MiMo | Pushed `doc/` requirement documents | `79eb3d8` |
