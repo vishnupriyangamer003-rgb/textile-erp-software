@@ -5,7 +5,11 @@
     >
         <x-slot name="actions">
             @can('masters.create')
-                <a href="{{ route('masters.product-types.create') }}" class="btn-primary">
+                <a href="{{ route('masters.product-types.create') }}"
+                   data-modal-form
+                   data-modal-title="New product type"
+                   data-modal-subtitle="Top-level classification for your catalogue."
+                   class="btn-primary">
                     <x-icon name="plus" :size="16" /> New product type
                 </a>
             @endcan
@@ -34,7 +38,11 @@
             >
                 <x-slot name="action">
                     @can('masters.create')
-                        <a href="{{ route('masters.product-types.create') }}" class="btn-primary">New product type</a>
+                        <a href="{{ route('masters.product-types.create') }}"
+                           data-modal-form
+                           data-modal-title="New product type"
+                           data-modal-subtitle="Top-level classification for your catalogue."
+                           class="btn-primary">New product type</a>
                     @endcan
                 </x-slot>
             </x-empty>
@@ -70,14 +78,27 @@
                             <td>
                                 <div class="flex items-center justify-end gap-1">
                                     @can('masters.update')
-                                        <a href="{{ route('masters.product-types.edit', $productType) }}" class="btn-ghost">Edit</a>
+                                        <a href="{{ route('masters.product-types.edit', $productType) }}"
+                                           data-modal-form
+                                           data-modal-title="Edit {{ $productType->name }}"
+                                           data-modal-subtitle="Types with categories or products must be deactivated instead of deleted."
+                                           title="Edit {{ $productType->name }}"
+                                           aria-label="Edit {{ $productType->name }}"
+                                           class="btn-icon">
+                                            <x-icon name="pencil" :size="16" />
+                                        </a>
                                     @endcan
                                     @can('masters.delete')
                                         <form method="post" action="{{ route('masters.product-types.destroy', $productType) }}"
                                               onsubmit="return confirm('Delete product type {{ $productType->name }}?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn-ghost text-rose-600 hover:text-rose-700">Delete</button>
+                                            <button type="submit"
+                                                    title="Delete {{ $productType->name }}"
+                                                    aria-label="Delete {{ $productType->name }}"
+                                                    class="btn-icon-danger">
+                                                <x-icon name="trash" :size="16" />
+                                            </button>
                                         </form>
                                     @endcan
                                 </div>

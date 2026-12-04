@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ui;
 
+use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,6 +32,11 @@ class ShellTest extends TestCase
         $response->assertSee('Overview');            // sidebar group label
         $response->assertSee('On-hand stock');       // KPI tile
         $response->assertSee('aria-label="Toggle colour theme"', false); // theme switch
+        $response->assertSee('aria-label="Toggle navigation menu"', false); // desktop + mobile burger toggle
+        $response->assertSee('id="erp-main"', false);
+        $response->assertSee('id="erp-form-modal"', false);
+        $response->assertSee('lg:pl-64', false);     // reserves space so fixed sidebar never overlaps content
+        $response->assertSee("localStorage.getItem('erp-sidebar')", false); // pre-paint sidebar rail bootstrap
         $response->assertSee('Log Out');             // account menu
     }
 
@@ -94,6 +100,7 @@ class ShellTest extends TestCase
         $response = $this->actingAs($user)->get('/dashboard');
 
         $response->assertOk();
+        $response->assertSee('Coming soon');
         $response->assertSee('nav-item is-disabled');
         $response->assertSee('Phase 4');            // roadmap badge
         // Unbuilt modules are rendered as a disabled <span title="Planned for …">, never an <a>.
@@ -115,5 +122,35 @@ class ShellTest extends TestCase
                 $this->assertArrayHasKey('route', $item); // null = not built yet, never a broken URL
             }
         }
+    }
+
+    public function test_index_and_create_views_expose_modal_form_hooks_with_fallback_links(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $companyIndex = $this->actingAs($admin)->get('/organisation/companies');
+        $companyIndex->assertOk();
+        $companyIndex->assertSee('data-modal-form', false);
+        $companyIndex->assertSee('/organisation/companies/create', false);
+
+        $companyCreate = $this->actingAs($admin)->get('/organisation/companies/create');
+        $companyCreate->assertOk();
+        $companyCreate->assertSee('data-modal-content', false);
+    }
+
+    public function test_table_action_buttons_render_accessible_icons(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        Company::create(['name' => 'Icon Mills', 'code' => 'ICM']);
+
+        $response = $this->actingAs($admin)->get('/organisation/companies');
+
+        $response->assertOk();
+        $response->assertSee('class="btn-icon"', false);
+        $response->assertSee('class="btn-icon-danger"', false);
+        $response->assertSee('aria-label="Edit Icon Mills"', false);
+        $response->assertSee('aria-label="Delete Icon Mills"', false);
     }
 }

@@ -5,7 +5,11 @@
     >
         <x-slot name="actions">
             @can('masters.create')
-                <a href="{{ route('masters.attributes.create') }}" class="btn-primary">
+                <a href="{{ route('masters.attributes.create') }}"
+                   data-modal-form
+                   data-modal-title="New attribute"
+                   data-modal-subtitle="Typed attributes are validated across products and variants."
+                   class="btn-primary">
                     <x-icon name="plus" :size="16" /> New attribute
                 </a>
             @endcan
@@ -34,7 +38,11 @@
             >
                 <x-slot name="action">
                     @can('masters.create')
-                        <a href="{{ route('masters.attributes.create') }}" class="btn-primary">New attribute</a>
+                        <a href="{{ route('masters.attributes.create') }}"
+                           data-modal-form
+                           data-modal-title="New attribute"
+                           data-modal-subtitle="Typed attributes are validated across products and variants."
+                           class="btn-primary">New attribute</a>
                     @endcan
                 </x-slot>
             </x-empty>
@@ -97,14 +105,27 @@
                             <td>
                                 <div class="flex items-center justify-end gap-1">
                                     @can('masters.update')
-                                        <a href="{{ route('masters.attributes.edit', $attribute) }}" class="btn-ghost">Edit</a>
+                                        <a href="{{ route('masters.attributes.edit', $attribute) }}"
+                                           data-modal-form
+                                           data-modal-title="Edit {{ $attribute->name }}"
+                                           data-modal-subtitle="Attributes with stored values must be deactivated instead of deleted."
+                                           title="Edit {{ $attribute->name }}"
+                                           aria-label="Edit {{ $attribute->name }}"
+                                           class="btn-icon">
+                                            <x-icon name="pencil" :size="16" />
+                                        </a>
                                     @endcan
                                     @can('masters.delete')
                                         <form method="post" action="{{ route('masters.attributes.destroy', $attribute) }}"
                                               onsubmit="return confirm('Delete attribute {{ $attribute->name }}?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn-ghost text-rose-600 hover:text-rose-700">Delete</button>
+                                            <button type="submit"
+                                                    title="Delete {{ $attribute->name }}"
+                                                    aria-label="Delete {{ $attribute->name }}"
+                                                    class="btn-icon-danger">
+                                                <x-icon name="trash" :size="16" />
+                                            </button>
                                         </form>
                                     @endcan
                                 </div>

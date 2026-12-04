@@ -5,7 +5,11 @@
     >
         <x-slot name="actions">
             @can('organisation.create')
-                <a href="{{ route('organisation.departments.create') }}" class="btn-primary">
+                <a href="{{ route('organisation.departments.create') }}"
+                   data-modal-form
+                   data-modal-title="New department"
+                   data-modal-subtitle="Departments run under a branch of the active company."
+                   class="btn-primary">
                     <x-icon name="plus" :size="16" /> New department
                 </a>
             @endcan
@@ -34,7 +38,11 @@
             >
                 <x-slot name="action">
                     @can('organisation.create')
-                        <a href="{{ route('organisation.departments.create') }}" class="btn-primary">New department</a>
+                        <a href="{{ route('organisation.departments.create') }}"
+                           data-modal-form
+                           data-modal-title="New department"
+                           data-modal-subtitle="Departments run under a branch of the active company."
+                           class="btn-primary">New department</a>
                     @endcan
                 </x-slot>
             </x-empty>
@@ -68,14 +76,27 @@
                             <td>
                                 <div class="flex items-center justify-end gap-1">
                                     @can('organisation.update')
-                                        <a href="{{ route('organisation.departments.edit', $department) }}" class="btn-ghost">Edit</a>
+                                        <a href="{{ route('organisation.departments.edit', $department) }}"
+                                           data-modal-form
+                                           data-modal-title="Edit {{ $department->name }}"
+                                           data-modal-subtitle="Moving it to another branch keeps its sections attached."
+                                           title="Edit {{ $department->name }}"
+                                           aria-label="Edit {{ $department->name }}"
+                                           class="btn-icon">
+                                            <x-icon name="pencil" :size="16" />
+                                        </a>
                                     @endcan
                                     @can('organisation.delete')
                                         <form method="post" action="{{ route('organisation.departments.destroy', $department) }}"
                                               onsubmit="return confirm('Delete department {{ $department->name }}?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn-ghost text-rose-600 hover:text-rose-700">Delete</button>
+                                            <button type="submit"
+                                                    title="Delete {{ $department->name }}"
+                                                    aria-label="Delete {{ $department->name }}"
+                                                    class="btn-icon-danger">
+                                                <x-icon name="trash" :size="16" />
+                                            </button>
                                         </form>
                                     @endcan
                                 </div>

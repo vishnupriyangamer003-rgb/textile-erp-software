@@ -5,7 +5,11 @@
     >
         <x-slot name="actions">
             @can('masters.create')
-                <a href="{{ route('masters.categories.create') }}" class="btn-primary">
+                <a href="{{ route('masters.categories.create') }}"
+                   data-modal-form
+                   data-modal-title="New category"
+                   data-modal-subtitle="Categories form a tree inside one product type."
+                   class="btn-primary">
                     <x-icon name="plus" :size="16" /> New category
                 </a>
             @endcan
@@ -44,7 +48,11 @@
             >
                 <x-slot name="action">
                     @can('masters.create')
-                        <a href="{{ route('masters.categories.create') }}" class="btn-primary">New category</a>
+                        <a href="{{ route('masters.categories.create') }}"
+                           data-modal-form
+                           data-modal-title="New category"
+                           data-modal-subtitle="Categories form a tree inside one product type."
+                           class="btn-primary">New category</a>
                     @endcan
                 </x-slot>
             </x-empty>
@@ -83,14 +91,27 @@
                             <td>
                                 <div class="flex items-center justify-end gap-1">
                                     @can('masters.update')
-                                        <a href="{{ route('masters.categories.edit', $category) }}" class="btn-ghost">Edit</a>
+                                        <a href="{{ route('masters.categories.edit', $category) }}"
+                                           data-modal-form
+                                           data-modal-title="Edit {{ $category->name }}"
+                                           data-modal-subtitle="Re-parenting cannot create a loop with sub-categories."
+                                           title="Edit {{ $category->name }}"
+                                           aria-label="Edit {{ $category->name }}"
+                                           class="btn-icon">
+                                            <x-icon name="pencil" :size="16" />
+                                        </a>
                                     @endcan
                                     @can('masters.delete')
                                         <form method="post" action="{{ route('masters.categories.destroy', $category) }}"
                                               onsubmit="return confirm('Delete category {{ $category->name }}?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn-ghost text-rose-600 hover:text-rose-700">Delete</button>
+                                            <button type="submit"
+                                                    title="Delete {{ $category->name }}"
+                                                    aria-label="Delete {{ $category->name }}"
+                                                    class="btn-icon-danger">
+                                                <x-icon name="trash" :size="16" />
+                                            </button>
                                         </form>
                                     @endcan
                                 </div>

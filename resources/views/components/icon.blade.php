@@ -33,6 +33,11 @@
         'eye-off'   => '<path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.1A10.6 10.6 0 0112 5.5c6.5 0 10 6.5 10 6.5a17.3 17.3 0 01-3.2 4.2"/><path d="M6.6 6.6A17.2 17.2 0 002 12s3.5 6.5 10 6.5a10.4 10.4 0 004.3-.9"/>',
         'arrow-right' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
         'mail'      => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+        'close'     => '<path d="M18 6L6 18M6 6l12 12"/>',
+        'chevron-down' => '<path d="M6 9l6 6 6-6"/>',
+        'chevron-right' => '<path d="M9 6l6 6-6 6"/>',
+        'pencil'    => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+        'trash'     => '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
     ];
 
     $path = $paths[$name] ?? $paths['grid'];

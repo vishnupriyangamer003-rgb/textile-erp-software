@@ -5,7 +5,12 @@
     >
         <x-slot name="actions">
             @can('masters.create')
-                <a href="{{ route('masters.products.create') }}" class="btn-primary">
+                <a href="{{ route('masters.products.create') }}"
+                   data-modal-form
+                   data-modal-title="New product"
+                   data-modal-subtitle="Products belong to the active company; variants can be generated after saving."
+                   data-modal-size="4xl"
+                   class="btn-primary">
                     <x-icon name="plus" :size="16" /> New product
                 </a>
             @endcan
@@ -97,7 +102,12 @@
             >
                 <x-slot name="action">
                     @can('masters.create')
-                        <a href="{{ route('masters.products.create') }}" class="btn-primary">New product</a>
+                        <a href="{{ route('masters.products.create') }}"
+                           data-modal-form
+                           data-modal-title="New product"
+                           data-modal-subtitle="Products belong to the active company; variants can be generated after saving."
+                           data-modal-size="4xl"
+                           class="btn-primary">New product</a>
                     @endcan
                 </x-slot>
             </x-empty>
@@ -140,14 +150,28 @@
                             <td>
                                 <div class="flex items-center justify-end gap-1">
                                     @can('masters.update')
-                                        <a href="{{ route('masters.products.edit', $product) }}" class="btn-ghost">Edit</a>
+                                        <a href="{{ route('masters.products.edit', $product) }}"
+                                           data-modal-form
+                                           data-modal-title="Edit {{ $product->name }}"
+                                           data-modal-subtitle="Update specifications, sync combinations, or manage SKU variants."
+                                           data-modal-size="5xl"
+                                           title="Edit {{ $product->name }}"
+                                           aria-label="Edit {{ $product->name }}"
+                                           class="btn-icon">
+                                            <x-icon name="pencil" :size="16" />
+                                        </a>
                                     @endcan
                                     @can('masters.delete')
                                         <form method="post" action="{{ route('masters.products.destroy', $product) }}"
                                               onsubmit="return confirm('Delete product {{ $product->name }}?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn-ghost text-rose-600 hover:text-rose-700">Delete</button>
+                                            <button type="submit"
+                                                    title="Delete {{ $product->name }}"
+                                                    aria-label="Delete {{ $product->name }}"
+                                                    class="btn-icon-danger">
+                                                <x-icon name="trash" :size="16" />
+                                            </button>
                                         </form>
                                     @endcan
                                 </div>

@@ -28,7 +28,11 @@
 <x-page-header :title="$party['title']" :subtitle="$party['subtitle'] ?? null">
     <x-slot name="actions">
         @can('masters.create')
-            <a href="{{ route($routeBase.'.create') }}" class="btn-primary">
+            <a href="{{ route($routeBase.'.create') }}"
+               data-modal-form
+               data-modal-title="{{ $emptyAction }}"
+               data-modal-subtitle="Records belong to the active company."
+               class="btn-primary">
                 <x-icon name="plus" :size="16" /> {{ $emptyAction }}
             </a>
         @endcan
@@ -53,7 +57,11 @@
         <x-empty :title="$emptyTitle" :description="$emptyBody" :icon="$icon">
             <x-slot name="action">
                 @can('masters.create')
-                    <a href="{{ route($routeBase.'.create') }}" class="btn-primary">{{ $emptyAction }}</a>
+                    <a href="{{ route($routeBase.'.create') }}"
+                       data-modal-form
+                       data-modal-title="{{ $emptyAction }}"
+                       data-modal-subtitle="Records belong to the active company."
+                       class="btn-primary">{{ $emptyAction }}</a>
                 @endcan
             </x-slot>
         </x-empty>
@@ -92,14 +100,27 @@
                         <td>
                             <div class="flex items-center justify-end gap-1">
                                 @can('masters.update')
-                                    <a href="{{ route($routeBase.'.edit', $record) }}" class="btn-ghost">Edit</a>
+                                    <a href="{{ route($routeBase.'.edit', $record) }}"
+                                       data-modal-form
+                                       data-modal-title="Edit {{ $record->name }}"
+                                       data-modal-subtitle="Update contact, address, and operational details."
+                                       title="Edit {{ $record->name }}"
+                                       aria-label="Edit {{ $record->name }}"
+                                       class="btn-icon">
+                                        <x-icon name="pencil" :size="16" />
+                                    </a>
                                 @endcan
                                 @can('masters.delete')
                                     <form method="post" action="{{ route($routeBase.'.destroy', $record) }}"
                                           onsubmit="return confirm('Delete {{ $record->name }}?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn-ghost text-rose-600 hover:text-rose-700">Delete</button>
+                                        <button type="submit"
+                                                title="Delete {{ $record->name }}"
+                                                aria-label="Delete {{ $record->name }}"
+                                                class="btn-icon-danger">
+                                            <x-icon name="trash" :size="16" />
+                                        </button>
                                     </form>
                                 @endcan
                             </div>
