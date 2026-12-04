@@ -28,8 +28,8 @@
 | PHP | 8.2 | ✅ `D:\xampp\php\php.exe` (8.2.12) — **not on PATH** |
 | Framework | **Laravel 12** (v12.75.0) *(owner-approved deviation from 11 — only version compatible with installed PHP 8.2 stack, still current)* | ✅ installed in repo root |
 | DB | MySQL 8 | ✅ `D:\xampp\mysql\bin\mysql.exe` — **not on PATH** |
-| Frontend | Blade + Bootstrap 5.3 + SCSS + jQuery | ✅ Node 24 / npm 11 |
-| Tables | DataTables (server-side) | — |
+| Frontend | Blade + **Tailwind 4 + Alpine** (owner decision v1.3 — no Bootstrap/jQuery/SCSS) | ✅ Node 24 / npm 11 |
+| Tables | Modern server-side grid built on `.erp-table` classes (was "DataTables" — dropped by owner decision v1.3) | — |
 | Charts | ApexCharts | — |
 | Date/picker | flatpickr | — |
 | PDF/Excel | DomPDF + Maatwebsite Excel | — |
@@ -90,7 +90,7 @@ tests/Unit (domain math)  tests/Feature (workflow + auth)  tests/Browser (UI san
 | M10 | Routes & WIP | production_routes, route_stages, stage_assignments, stage_entries, stage_transfers, stage_balances, rejections |
 | M11 | Reports & Dashboards | 10 report groups (doc §13.4) |
 | M12 | Controls | approvals, audit_logs, attachments, notifications, document_sequences |
-| M13 | Platform/UI | layout, design system, components, DataTables wrapper, theme |
+| M13 | Platform/UI | layout, design system, components, table/grid component, theme |
 
 **Explicitly out of scope:** Accounts & Finance (no ledgers, GST, receivables/payables, P&L, payments).
 
@@ -109,9 +109,9 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - ⚠️ Note: DB server is **MariaDB 10.4.32** (XAMPP), not MySQL 8 — pdo_mysql compatible; owner informed.
 - ⚠️ Note: `.env APP_URL` includes `/public`, so `phpunit.xml` overrides `APP_URL=http://localhost` in the test env (otherwise every `/` request 404s). Do not delete that line.
 
-### PHASE 1 — Platform shell + Auth + RBAC + UI design system
+### PHASE 1 — Platform shell + Auth + RBAC + UI design system  ✅ DONE (2026-12-04)
 - Breeze login, roles (Admin/Manager/Operator/Viewer), permissions seeded per M1.
-- Layout: sidebar, topbar, theme toggle, breadcrumbs, toasts, form components, DataTables blade, KPI card.
+- Layout: sidebar, topbar, theme toggle, breadcrumbs, toasts, form components, table/grid blade, KPI card. *(DataTables name dropped — owner decision v1.3: Tailwind only.)*
 - Company/branch/department/section masters + company scoping middleware.
 - **Tests:** login/authz matrix (every permission has allow+deny test), session/CSRF, theme persists.
 - **DoD:** role-restricted navigation, no route reachable without its permission.
@@ -157,7 +157,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - **Tests:** over-transfer blocked; dept+stage+location dimensions tracked separately; stage balance == ledger by stage; rework/scrap separate from good WIP; route change doesn't orphan in-flight orders.
 
 ### PHASE 11 — Reports, dashboards, approvals, notifications (M11/M12)
-- 10 report groups + 5 KPI dashboards, server-side DataTables, PDF/Excel export in queue, approval workflows, notifications, document sequences.
+- 10 report groups + 5 KPI dashboards, server-side grids (`.erp-table`), PDF/Excel export in queue, approval workflows, notifications, document sequences.
 - **Tests:** report numbers reconcile against ledger fixtures; export job idempotency; approval permission matrix.
 
 ### PHASE 12 — Hardening & UAT
@@ -229,3 +229,4 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - `2026-12-04` PLAN v1.2 — Owner said **"start"** = Phase 1 approved (R1 satisfied). Task 1.1 delivered: Breeze 2.4.2 (Blade), spatie/laravel-permission 6.25.0 (PHP 8.2 max version), 52 permissions across 15 modules, 5 roles (viewer/operator/manager/admin/super-admin), `Gate::before` super-admin override, idempotent `RolePermissionSeeder`, `tests/Feature/RbacTest.php`. **Tests now run on in-memory sqlite** (phpunit.xml) so `RefreshDatabase` can never wipe the dev MySQL database — this is a standing rule.
 - `2026-12-04` PLAN v1.3 — **UI stack decision (owner)**: §1 originally proposed Bootstrap 5 + jQuery + DataTables; owner chose **"Tailwind only + modern grid"** instead (Breeze's Tailwind 4 + Alpine kept, no jQuery/DataTables — big lists will use a modern Blade table built from the design system's `.erp-table` classes). Task 1.2 delivered the design system: theme tokens (`tailwind.config.js` + CSS vars, light/dark), component classes in `resources/css/app.css`, `AppLayout` shell (sidebar/topbar/toasts), `config/navigation.php` (permission-filtered nav), `<x-icon|page-header|kpi|card|empty>` components, `ShellTest` (8 tests).
 - `2026-12-04` PLAN v1.4 — Task 1.3 delivered (organisation masters). Design decisions: hierarchy is **Company → Branch → Department → Section** (each child FK'd to parent *and* carries `company_id` for scoping); codes are uppercase and unique **per company**, not globally; a record can only be *deleted* while empty, otherwise **deactivate** (PLAN "deactivate vs delete rules"); `SetCurrentCompany` middleware resolves the active scope (session → user's company → first active company) and is appended to the whole `web` group; cross-company record URLs return **403**. Permission gating moved from controller constructors to **route groups** (`permission:organisation.view|create|update|delete`) because Laravel 12's base controller no longer provides `$this->middleware()`.
+- `2026-12-04` PLAN v1.5 — Task 1.4 delivered: **route-derived authz matrix** (`AuthzMatrixTest`) instead of a hand-written permission list — it reads `permission:` middleware off every registered route and asserts guest/deny/allow per role, so future modules are covered automatically the moment their routes exist; pinned route count + permission set prevents silent shrinkage. `agent/TESTPLAN.md` created as the living test document (PLAN §8). **Phase 1 complete: 68 tests / 621 assertions, Pint clean, build green.** Next gate: owner approval for Phase 2 (R1).

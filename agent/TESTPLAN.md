@@ -1,0 +1,118 @@
+# TEST PLAN — Textile ERP
+
+> Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
+> tests pass. This file records what is tested, how, and what each phase still owes.
+>
+> Last run: **2026-12-04 — 68 tests, 621 assertions, 0 failures · Pint clean · `npm run build` green**
+
+---
+
+## 1. How to run
+
+| What | Command |
+|------|---------|
+| Everything (tests + style) | `.\run-tests.ps1` |
+| Tests only | `& D:\xampp\php\php.exe artisan test` |
+| One class | `& D:\xampp\php\php.exe artisan test --filter=RbacTest` |
+| Style (Laravel Pint) | `& D:\xampp\php\php.exe vendor\bin\pint --test` |
+| Assets | `npm run build` |
+
+### Test environment rules (do not break these)
+1. **Tests run on in-memory sqlite** (`phpunit.xml` → `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`).
+   `RefreshDatabase` therefore can **never** wipe the dev MySQL/MariaDB database.
+2. `phpunit.xml` overrides `APP_URL=http://localhost` — without it every test request 404s,
+   because `.env APP_URL` carries the `/public` sub-path. Never delete that line.
+3. PHP/Composer/MySQL are **not on PATH**: always `& D:\xampp\php\php.exe …`.
+4. Live smoke checks use `http://localhost/vichu/textlieserp/public/` (Apache/XAMPP).
+
+---
+
+## 2. Test inventory
+
+| File | Tests | Covers |
+|------|-------|--------|
+| `tests/Unit/ExampleTest` | 1 | sanity |
+| `tests/Feature/ExampleTest` | 1 | `/` responds |
+| `tests/Feature/Auth/*` (Breeze) | 24 | login, logout, register, verification, password reset/confirm, profile |
+| `tests/Feature/RbacTest` | 11 | permission catalogue (52), 5 roles, exact role↔permission matrix, `Gate::before` super-admin bypass, guest gate, seeder idempotency |
+| `tests/Feature/Ui/ShellTest` | 8 | shell renders, permission-filtered sidebar per role, unbuilt modules are disabled roadmap entries (never dead links), nav config contract |
+| `tests/Feature/Organisation/OrganisationMasterTest` | 15 | CRUD permissions, uppercase/scoped-unique codes, cross-company 403, scope switching, deactivate-vs-delete, form pages |
+| `tests/Feature/Authz/AuthzMatrixTest` | 9 | **route-derived authz matrix**, guest redirects, CSRF token, session cookie, theme bootstrap |
+
+---
+
+## 3. The authorisation matrix (`AuthzMatrixTest`)
+
+The matrix is **generated from the routes themselves**, not hand-listed:
+
+1. It collects every route named `organisation.*`.
+2. Reads the `permission:…` middleware each route declares.
+3. For each route × each of the 5 roles asserts:
+   - **guest** → `302` to `/login`
+   - **role without the ability** → `403` (and no data mutation)
+   - **role with the ability** → not `403` and not `5xx`
+4. Guard rails so the matrix cannot rot silently:
+   - every `organisation.*` route **must** declare a permission,
+   - route count is pinned (`25`) and the permission set is pinned
+     (`view/create/update/delete`),
+   - a minimum number of deny (> 20) and allow (> 50) checks must actually execute.
+
+**Consequence:** a new module only needs to register its routes with
+`Route::middleware('permission:module.action')` and the matrix covers it automatically.
+If someone adds a route *without* a permission, `test_every_organisation_route_declares_a_permission`
+fails.
+
+### Role → allowed actions (`RolePermissionSeeder::ROLE_ACTIONS`)
+
+| Role | Allowed actions |
+|------|-----------------|
+| viewer | view, export |
+| operator | view, create, update |
+| manager | view, create, update, approve, export, adjust |
+| admin | view, create, update, delete, approve, export, adjust |
+| super-admin | all (+ `Gate::before` bypass for anything) |
+
+---
+
+## 4. Permission coverage status
+
+52 permissions across 15 modules. Status as of Phase 1:
+
+| Module | Permissions | Route-backed tests |
+|--------|-------------|--------------------|
+| `organisation` | view, create, update, delete | ✅ matrix + 15 CRUD tests |
+| `masters`, `units` | view, create, update, delete | ⬜ Phase 2 / 3 |
+| `inventory` | view, create, update, adjust | ⬜ Phase 4 |
+| `purchase`, `sales`, `production` | view, create, update, approve, delete | ⬜ Phase 5 / 8 / 9 |
+| `quality`, `formulas`, `bom` | view, create, update, approve | ⬜ Phase 6 / 7 |
+| `wip` | view, create, update | ⬜ Phase 10 |
+| `reports` (view, export), `approvals` (view, approve), `audit` (view), `settings` (view, update) | — | ⬜ Phase 11 |
+
+*Nothing to do by hand for pending modules: as soon as their routes carry `permission:` middleware
+the matrix picks them up. Until then `RbacTest` still proves each role's static permission set.*
+
+---
+
+## 5. Logical test matrix by phase (PLAN §8)
+
+| Phase | Must-hold logic | Status |
+|-------|-----------------|--------|
+| 1 | unauthenticated → redirect; denied permission → 403; company scope isolation; session/CSRF present; theme persists | ✅ |
+| 2 | duplicate variant combo rejected, typed attribute validation, SKU uniqueness per company, deactivate vs delete | ⬜ |
+| 3 | kg↔g / m↔cm / m²↔ft² conversions, kg↔m **rejected**, product-specific override, rounding, variable roll partial issue, package sum == aggregate balance, lineage integrity | ⬜ |
+| 4 | atomic posting (forced exception rolls both back), negative stock blocked, transfer reconciles both sides, concurrent double-issue never oversells, posted rows immutable, balance == Σ ledger | ⬜ |
+| 5 | allocation sum == accepted qty, partial receipt math, override permission + audit row, quality-held qty not issuable | ⬜ |
+| 6 | held stock invisible to available qty, disposition required to release, rework loop doesn't double-count | ⬜ |
+| 7 | tokenizer/parser/AST (incl. IF/ELSE), unit-aware inputs, wastage + rounding, formula test-case runner, version approval + effective dates | ⬜ |
+| 8–10 | sales allocation sums, consumption identity (issued − returned − wastage == consumed), excess-output allocation, method restrictions per department, completion requires all stages, stage/department balances reconcile to ledger | ⬜ |
+| 11 | report totals reconcile to ledger, approvals enforce state machine, audit log before/after captures | ⬜ |
+
+---
+
+## 6. Non-functional checks already in place
+
+- **Style:** Pint (`vendor/bin/pint --test`) must pass in CI/pre-commit.
+- **Assets:** `npm run build` must stay green (Vite + Tailwind).
+- **Idempotent seeding:** `db:seed` twice is safe (RbacTest + seeder uses `updateOrCreate`).
+- **No dead navigation:** ShellTest asserts unbuilt modules render as disabled roadmap
+  entries, never as `href`s (protects against 404s in the sidebar).

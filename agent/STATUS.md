@@ -9,40 +9,45 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **1 — in progress (tasks 1.1 ✅, 1.2 ✅, 1.3 ✅, 1.4 next)** |
-| Code written | Laravel + Breeze auth + Spatie RBAC + textile UI shell + organisation masters |
-| Tests | **59 passed / 309 assertions**, Pint clean, `npm run build` green |
+| Phase | **1 — ALL TASKS DONE ✅ (awaiting Phase 2 approval, R1)** |
+| Code written | Laravel + Breeze auth + Spatie RBAC + textile UI shell + organisation masters + authz matrix |
+| Tests | **68 passed / 621 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-04 |
 
 ## WHERE I STOPPED
-Tasks **1.1, 1.2 and 1.3 complete**.
-- **1.1** (commit `c64bc21`): Breeze 2.4.2 (Blade), spatie/laravel-permission 6.25.0, 52 permissions /
+**Phase 1 tasks 1.1 → 1.4 are all complete.**
+- **1.1** (`c64bc21`): Breeze 2.4.2 (Blade), spatie/laravel-permission 6.25.0, 52 permissions /
   5 roles, idempotent `RolePermissionSeeder`, `Gate::before` super-admin override, 4 demo logins
   (password `password`), `tests/Feature/RbacTest.php` (11 tests).
-- **1.2** (commit `94a8e6f`, owner chose *"Tailwind only + modern grid"*): textile design system —
+- **1.2** (`94a8e6f`, owner chose *"Tailwind only + modern grid"*): textile design system —
   theme tokens + dark mode, component classes, `AppLayout` shell, permission-filtered
   `config/navigation.php`, `<x-icon|page-header|kpi|card|empty|text-field|select-field|textarea-field|checkbox-field>`,
   `ShellTest` (8 tests).
-- **1.3** (this commit): organisation masters — migrations `companies → branches → departments → sections`
-  (unique `code` per company, `is_active`), `users.company_id`, 4 controllers + 4 FormRequests
-  (uppercase + scoped-unique codes), route groups gated by `organisation.view|create|update|delete`,
-  `SetCurrentCompany` middleware (session → user's company → first active) bound as `App\Support\CurrentCompany`,
-  company switcher endpoint, cross-company URL = 403, delete blocked while children exist,
-  tabbed UI across the four screens, demo org seeded (ARV → MILL1 → WEAV/DYE → 3 sections),
-  `OrganisationMasterTest` (15 tests).
-- ⚠️ **Gotcha learned:** Laravel caches the controller instance on the matched `Route`, so a
-  constructor-injected per-request value goes stale between requests in the *same test app*.
-  Resolve request scope **lazily** (`app(CurrentCompany::class)` inside the method) — that is why
-  `scope()` exists on each controller.
+- **1.3** (`86715a0`): organisation masters — `companies → branches → departments → sections`
+  (unique code per company, `is_active`), `users.company_id`, 4 controllers + 4 FormRequests,
+  routes gated by `permission:organisation.view|create|update|delete`, `SetCurrentCompany`
+  middleware (session → user's company → first active) bound as `App\Support\CurrentCompany`,
+  company switcher, cross-company URL = 403, delete blocked while children exist, demo org seeded
+  (ARV → MILL1 → WEAV/DYE → 3 sections), `OrganisationMasterTest` (15 tests).
+- **1.4** (this commit): **route-derived authorisation matrix** — `tests/Feature/Authz/AuthzMatrixTest`
+  walks every `organisation.*` route × every role (guest → 302 login, no-ability → 403,
+  ability → not 403/not 5xx) and pins the route/permission set so new routes are auto-covered;
+  plus CSRF-token, session-cookie and theme-bootstrap checks. `agent/TESTPLAN.md` created
+  (inventory, matrix design, permission coverage table, per-phase logical matrix, env rules).
+- ⚠️ **Gotcha:** Laravel caches the controller instance on the matched `Route`, so a
+  constructor-injected per-request value goes stale between requests in the same test app —
+  resolve request scope lazily (`app(CurrentCompany::class)` via `scope()`), as the org controllers do.
 
 ## NEXT ACTION (for whoever resumes)
-1. Task **1.4 — authz test matrix**: `PLAN.md` §8 — every permission gets an allow + deny test,
-   plus session/CSRF and theme-persistence tests; create `agent/TESTPLAN.md`.
-2. Then Phase 1 DoD review (role-restricted navigation, no route reachable without its permission)
-   and ask owner for **Phase 2 approval** (R1).
-3. Never re-run Phase 0, 1.1, 1.2 or 1.3. Test command: `.\run-tests.ps1`.
-4. Tests run on **in-memory sqlite** (phpunit.xml) — dev MySQL is never wiped by tests.
+1. **Ask the owner to review Phase 1 + approve Phase 2** (R1) — dynamic masters M2
+   (product types, categories, products, typed attributes, variants/SKU, suppliers, customers)
+   and the audit-log service. Do not start without `approved`.
+2. Phase 1 DoD (PLAN §4) is met: role-restricted navigation ✅, no route reachable without its
+   permission ✅ (matrix) — mention it in the approval request.
+3. When Phase 2 starts: reuse the design system + `permission:masters.*` route gating so the
+   matrix covers it automatically; then add Phase-2 rows to `agent/TESTPLAN.md` §5.
+4. Never re-run Phases 0/1. Test command: `.\run-tests.ps1` · tests run on in-memory sqlite.
 
 ---
 
@@ -57,7 +62,7 @@ Tasks **1.1, 1.2 and 1.3 complete**.
 | 1.1 | 1 | Breeze auth + roles/permissions seed | ✅ | Breeze 2.4.2 + Spatie 6.25, 52 perms / 5 roles, 11 RBAC tests, 36 tests total green |
 | 1.2 | 1 | Layout + UI design system (M13) | ✅ | Tailwind 4 theme (light/dark), sidebar/topbar shell, 8 components, 8 shell tests, 44 tests total green |
 | 1.3 | 1 | Company/branch/department/section masters | ✅ | 4 CRUD modules, company-scope middleware + switcher, scoped uniqueness, delete guards, 15 tests |
-| 1.4 | 1 | Authz test matrix | ⬜ pending | |
+| 1.4 | 1 | Authz test matrix | ✅ | Route-derived matrix (`AuthzMatrixTest`, 9 tests) + `agent/TESTPLAN.md`; suite 68/68 green |
 | 1.0 | 1 | ~~Awaiting owner approval to start Phase 1~~ | ✅ | owner said "start" |
 | 2.x | 2 | Dynamic masters + audit service | ⬜ pending | |
 | 3.x | 3 | Units, conversions, packages/rolls | ⬜ pending | |
@@ -136,7 +141,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-04 | MiMo | **Phase 1 task 1.3**: org masters (4 CRUDs, company scoping middleware + switcher, scoped code uniqueness, delete guards, 15 tests, 59 total green) | *(this commit)* |
+| 2026-12-04 | MiMo | **Phase 1 task 1.4**: route-derived authz matrix (9 tests), CSRF/session/theme checks, `agent/TESTPLAN.md`; Phase 1 complete (68 tests green) | *(this commit)* |
+| 2026-12-04 | MiMo | **Phase 1 task 1.3**: org masters (4 CRUDs, company scoping middleware + switcher, scoped code uniqueness, delete guards, 15 tests, 59 total green) | `86715a0` |
 | 2026-12-04 | MiMo | **Phase 1 task 1.2**: textile UI design system (theme tokens, shell, nav, components, 8 shell tests, 44 total green) | `94a8e6f` |
 | 2026-12-04 | MiMo | **Phase 1 task 1.1**: Breeze + Spatie RBAC, 52 perms / 5 roles, seeder, Gate override, 11 RBAC tests (36 total green) | `c64bc21` |
 | 2026-12-04 | MiMo | Moved `PLAN.md` + `STATUS.md` into `agent/` folder (README kept at repo root), fixed path refs | `2daa87a` |

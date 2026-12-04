@@ -1,0 +1,301 @@
+<?php
+
+namespace Tests\Feature\Authz;
+
+use App\Models\Branch;
+use App\Models\Company;
+use App\Models\Department;
+use App\Models\Section;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * Authorisation matrix (PLAN §8 "Auth").
+ *
+ * The matrix is derived from the ROUTES themselves: every route in the
+ * organisation namespace declares its required permission, and this test walks
+ * every one of them × every role, asserting
+ *
+ *   • guest                → redirect to /login
+ *   • role WITHOUT ability  → 403
+ *   • role WITH ability     → not 403
+ *
+ * so a newly added route is automatically covered the moment it is registered
+ * (no test to remember to write).
+ */
+class AuthzMatrixTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Company $company;
+
+    private Branch $branch;
+
+    private Department $department;
+
+    private Section $section;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolePermissionSeeder::class);
+
+        $this->company = Company::create(['name' => 'Matrix Mills', 'code' => 'MTX']);
+        $this->branch = Branch::create(['company_id' => $this->company->id, 'name' => 'Main', 'code' => 'MAIN']);
+        $this->department = Department::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'name' => 'Weaving',
+            'code' => 'WEAV',
+        ]);
+        $this->section = Section::create([
+            'company_id' => $this->company->id,
+            'department_id' => $this->department->id,
+            'name' => 'Warp',
+            'code' => 'WARP',
+        ]);
+    }
+
+    /** @return Collection<int, RoutingRoute> */
+    private function matrixRoutes(): Collection
+    {
+        return collect(Route::getRoutes())
+            ->filter(fn (RoutingRoute $route) => str_starts_with((string) $route->getName(), 'organisation.'));
+    }
+
+    /** The permission a route demands, or null when it declares none. */
+    private function permissionFor(RoutingRoute $route): ?string
+    {
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (is_string($middleware) && str_starts_with($middleware, 'permission:')) {
+                return substr($middleware, strlen('permission:'));
+            }
+        }
+
+        return null;
+    }
+
+    /** Substitute real records for {company} / {branch} / … placeholders. */
+    private function uriFor(RoutingRoute $route): string
+    {
+        $map = [
+            'company' => $this->company->id,
+            'branch' => $this->branch->id,
+            'department' => $this->department->id,
+            'section' => $this->section->id,
+        ];
+
+        return preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($map[$m[1]] ?? $m[1]), $route->uri());
+    }
+
+    private function methodFor(RoutingRoute $route): string
+    {
+        $methods = array_diff($route->methods(), ['HEAD', 'OPTIONS']);
+
+        return array_values($methods)[0] ?? 'GET';
+    }
+
+    private function callRoute(User $user, RoutingRoute $route): TestResponse
+    {
+        $uri = '/'.$this->uriFor($route);
+
+        return match ($this->methodFor($route)) {
+            'POST' => $this->actingAs($user)->post($uri),
+            'PUT' => $this->actingAs($user)->put($uri),
+            'PATCH' => $this->actingAs($user)->patch($uri),
+            'DELETE' => $this->actingAs($user)->delete($uri),
+            default => $this->actingAs($user)->get($uri),
+        };
+    }
+
+    /** One reusable user per role (roles are static, creating them per route would just slow the matrix down). */
+    private function usersByRole(): array
+    {
+        $users = [];
+
+        foreach (RolePermissionSeeder::ROLES as $role) {
+            $user = User::factory()->create();
+            $user->assignRole($role);
+            $users[$role] = $user;
+        }
+
+        return $users;
+    }
+
+    /** Role => does it hold this ability? (super-admin bypasses via Gate::before) */
+    private function roleAllows(string $permission, string $role): bool
+    {
+        return $role === 'super-admin'
+            || in_array($permission, RolePermissionSeeder::permissionsForRole($role), true);
+    }
+
+    // ------------------------------------------------------------- coverage
+
+    public function test_every_organisation_route_declares_a_permission(): void
+    {
+        $routes = $this->matrixRoutes();
+
+        $this->assertNotEmpty($routes, 'no organisation routes found — matrix is broken');
+
+        foreach ($routes as $route) {
+            $this->assertNotNull(
+                $this->permissionFor($route),
+                "route [{$route->getName()}] must declare a permission middleware",
+            );
+        }
+    }
+
+    public function test_matrix_exercises_a_meaningful_number_of_routes_and_actions(): void
+    {
+        $routes = $this->matrixRoutes();
+
+        // 4 entities × (index, create, store, edit, update, destroy) + switch-company
+        $this->assertSame(25, $routes->count(), 'route set changed — update the matrix expectations');
+
+        $permissions = $routes->map(fn (RoutingRoute $route) => $this->permissionFor($route))->unique()->sort()->values();
+
+        $this->assertSame(
+            ['organisation.create', 'organisation.delete', 'organisation.update', 'organisation.view'],
+            $permissions->all(),
+        );
+    }
+
+    // ---------------------------------------------------------------- guest
+
+    public function test_guest_is_redirected_to_login_from_every_route(): void
+    {
+        foreach ($this->matrixRoutes() as $route) {
+            $uri = '/'.$this->uriFor($route);
+
+            $response = match ($this->methodFor($route)) {
+                'GET' => $this->get($uri),
+                'POST' => $this->post($uri),
+                'PUT' => $this->put($uri),
+                'PATCH' => $this->patch($uri),
+                'DELETE' => $this->delete($uri),
+            };
+
+            $this->assertSame(
+                302,
+                $response->getStatusCode(),
+                "guest was not redirected on [{$route->getName()}] {$uri}",
+            );
+            $this->assertStringContainsString('/login', (string) $response->headers->get('Location'));
+        }
+    }
+
+    // ----------------------------------------------------------- deny matrix
+
+    public function test_every_role_without_the_ability_is_rejected_with_403(): void
+    {
+        $users = $this->usersByRole();
+        $checks = 0;
+
+        foreach ($this->matrixRoutes() as $route) {
+            $permission = $this->permissionFor($route);
+
+            foreach (RolePermissionSeeder::ROLES as $role) {
+                if ($this->roleAllows($permission, $role)) {
+                    continue;
+                }
+
+                $response = $this->callRoute($users[$role], $route);
+
+                $this->assertSame(
+                    403,
+                    $response->getStatusCode(),
+                    "role [{$role}] must get 403 on [{$route->getName()}] ({$permission}), got {$response->getStatusCode()}",
+                );
+
+                $checks++;
+            }
+        }
+
+        $this->assertGreaterThan(20, $checks, 'deny matrix ran too few checks — role/permission mapping looks broken');
+    }
+
+    // ----------------------------------------------------------- allow matrix
+
+    public function test_every_role_with_the_ability_is_not_rejected(): void
+    {
+        $users = $this->usersByRole();
+        $checks = 0;
+
+        foreach ($this->matrixRoutes() as $route) {
+            $permission = $this->permissionFor($route);
+
+            foreach (RolePermissionSeeder::ROLES as $role) {
+                if (! $this->roleAllows($permission, $role)) {
+                    continue;
+                }
+
+                $status = $this->callRoute($users[$role], $route)->getStatusCode();
+
+                $this->assertNotSame(
+                    403,
+                    $status,
+                    "role [{$role}] holds [{$permission}] but was rejected on [{$route->getName()}]",
+                );
+
+                $this->assertLessThan(
+                    500,
+                    $status,
+                    "role [{$role}] holding [{$permission}] caused a server error on [{$route->getName()}]",
+                );
+
+                $checks++;
+            }
+        }
+
+        $this->assertGreaterThan(50, $checks, 'allow matrix ran too few checks — role/permission mapping looks broken');
+    }
+
+    // ------------------------------------------------- session / csrf / theme
+
+    public function test_authenticated_user_without_any_role_can_reach_unrestricted_pages(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/dashboard')->assertOk();
+        $this->actingAs($user)->get('/profile')->assertOk();
+    }
+
+    public function test_forms_emit_a_csrf_token_and_session_cookie(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('admin');
+
+        $response = $this->actingAs($user)->get('/organisation/companies/create');
+
+        $response->assertOk();
+        $response->assertSee('name="_token"', false);
+        $response->assertCookie(config('session.cookie'));
+    }
+
+    public function test_theme_selection_is_bootstrapped_before_first_paint(): void
+    {
+        $response = $this->actingAs(User::factory()->create())->get('/dashboard');
+
+        $response->assertOk();
+        // Inline pre-paint script prevents the light/dark flash (PLAN §1 UI direction).
+        $response->assertSee("localStorage.getItem('erp-theme')", false);
+        $response->assertSee('aria-label="Toggle colour theme"', false);
+    }
+
+    public function test_denied_response_is_403_not_a_redirect_or_500(): void
+    {
+        $viewer = User::factory()->create();
+        $viewer->assignRole('viewer');
+
+        $response = $this->actingAs($viewer)->post('/organisation/companies', ['name' => 'X', 'code' => 'XXX']);
+
+        $response->assertForbidden();
+        $this->assertSame(0, Company::where('code', 'XXX')->count(), 'denied request must not mutate data');
+    }
+}
