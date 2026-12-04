@@ -30,7 +30,7 @@
                     ['Phase 10', 'Production routes, department & stage WIP', 'neutral'],
                 ] as [$phase, $label, $tone])
                     <li class="flex items-center gap-3 py-3">
-                        <span @class(['pill w-24 justify-center', 'pill-success' => $tone === 'success', 'pill-neutral' => $tone === 'neutral'])">
+                        <span @class(['pill w-24 shrink-0 justify-center', 'pill-success' => $tone === 'success', 'pill-neutral' => $tone === 'neutral'])">
                             {{ $phase }}
                         </span>
                         <span class="text-sm text-surface-ink">{{ $label }}</span>
@@ -40,7 +40,7 @@
         </x-card>
 
         <x-card title="Quick start">
-            <div class="space-y-3 text-sm text-surface-soft">
+            <div class="space-y-4 text-sm text-surface-soft">
                 <p class="text-surface-ink">
                     Signed in as <strong>{{ auth()->user()->name }}</strong>
                     @if ($role = optional(auth()->user()->getRoleNames())->first())
@@ -48,11 +48,85 @@
                     @endif
                 </p>
 
-                <x-empty
-                    title="Units & packaging are next"
-                    description="Dynamic masters are ready — Phase 3 adds measurement units, conversions and variable packages/rolls."
-                    icon="ruler"
-                />
+                <div class="space-y-2">
+                    @can('organisation.view')
+                        <div class="flex items-center gap-2 rounded-xl border border-surface-line bg-surface-base/60 p-2 transition hover:border-brand-400/60 hover:bg-surface-muted">
+                            <a href="{{ route('organisation.companies.index') }}" class="flex min-w-0 flex-1 items-center gap-3 p-1">
+                                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-600/10 text-brand-600 dark:text-brand-400">
+                                    <x-icon name="building" :size="18" />
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block font-semibold text-surface-ink">Organisation setup</span>
+                                    <span class="block truncate text-xs text-surface-soft">Companies, branches &amp; departments</span>
+                                </span>
+                            </a>
+                            @can('organisation.create')
+                                <a href="{{ route('organisation.companies.create') }}"
+                                   data-modal-form
+                                   data-modal-title="New company"
+                                   data-modal-subtitle="A company owns branches, departments and sections."
+                                   title="Quick create company"
+                                   aria-label="New company"
+                                   class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-surface-line bg-surface-card text-surface-soft transition hover:border-brand-500/50 hover:text-brand-600 dark:hover:text-brand-400">
+                                    <x-icon name="plus" :size="15" />
+                                </a>
+                            @endcan
+                        </div>
+                    @endcan
+
+                    @can('masters.view')
+                        <div class="flex items-center gap-2 rounded-xl border border-surface-line bg-surface-base/60 p-2 transition hover:border-brand-400/60 hover:bg-surface-muted">
+                            <a href="{{ route('masters.products.index') }}" class="flex min-w-0 flex-1 items-center gap-3 p-1">
+                                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-teal-600/10 text-teal-600 dark:text-teal-400">
+                                    <x-icon name="tag" :size="18" />
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block font-semibold text-surface-ink">Products &amp; variants</span>
+                                    <span class="block truncate text-xs text-surface-soft">Catalog, attributes &amp; SKUs</span>
+                                </span>
+                            </a>
+                            @can('masters.create')
+                                <a href="{{ route('masters.products.create') }}"
+                                   data-modal-form
+                                   data-modal-title="New product"
+                                   data-modal-subtitle="Products belong to the active company."
+                                   data-modal-size="4xl"
+                                   title="Quick create product"
+                                   aria-label="New product"
+                                   class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-surface-line bg-surface-card text-surface-soft transition hover:border-brand-500/50 hover:text-brand-600 dark:hover:text-brand-400">
+                                    <x-icon name="plus" :size="15" />
+                                </a>
+                            @endcan
+                        </div>
+
+                        <div class="flex items-center gap-2 rounded-xl border border-surface-line bg-surface-base/60 p-2 transition hover:border-brand-400/60 hover:bg-surface-muted">
+                            <a href="{{ route('masters.suppliers.index') }}" class="flex min-w-0 flex-1 items-center gap-3 p-1">
+                                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sky-600/10 text-sky-600 dark:text-sky-400">
+                                    <x-icon name="cart" :size="18" />
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block font-semibold text-surface-ink">Suppliers &amp; customers</span>
+                                    <span class="block truncate text-xs text-surface-soft">Trading partners &amp; contacts</span>
+                                </span>
+                            </a>
+                            @can('masters.create')
+                                <a href="{{ route('masters.suppliers.create') }}"
+                                   data-modal-form
+                                   data-modal-title="New supplier"
+                                   data-modal-subtitle="Suppliers belong to the active company."
+                                   title="Quick create supplier"
+                                   aria-label="New supplier"
+                                   class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-surface-line bg-surface-card text-surface-soft transition hover:border-brand-500/50 hover:text-brand-600 dark:hover:text-brand-400">
+                                    <x-icon name="plus" :size="15" />
+                                </a>
+                            @endcan
+                        </div>
+                    @endcan
+                </div>
+
+                <div class="rounded-xl border border-dashed border-surface-line bg-surface-muted/40 px-3.5 py-2.5 text-xs text-surface-soft">
+                    <strong class="text-surface-ink">Next up:</strong> Units &amp; packaging (Phase 3) — measurement conversions and variable rolls.
+                </div>
             </div>
         </x-card>
     </div>

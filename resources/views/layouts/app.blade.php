@@ -10,31 +10,39 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet">
 
-    {{-- Apply the stored theme before paint so there is no white flash. --}}
+    {{-- Apply stored theme and sidebar state before paint so there is no flash or jump. --}}
     <script>
         (() => {
             const stored = localStorage.getItem('erp-theme');
             const dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
             document.documentElement.classList.toggle('dark', dark);
             document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+
+            if (localStorage.getItem('erp-sidebar') === 'collapsed') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
         })();
     </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="font-sans">
-<div x-data="{ sidebarOpen: false }" class="flex min-h-screen">
+<div x-data class="min-h-screen">
 
     @include('layouts.sidebar')
 
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div id="erp-main" class="flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out lg:pl-64">
 
         {{-- Top bar --}}
         <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-surface-line bg-surface-card/85 px-4 backdrop-blur lg:px-6">
 
-            <button class="rounded-lg p-2 text-surface-soft hover:bg-surface-muted hover:text-surface-ink lg:hidden"
-                    @click="sidebarOpen = ! sidebarOpen" aria-label="Open menu" aria-expanded="false" :aria-expanded="sidebarOpen">
-                <x-icon name="menu" :size="20" />
+            <button type="button"
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-surface-line/80 bg-surface-card text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
+                    @click="window.innerWidth >= 1024 ? $store.sidebar.toggleDesktop() : $store.sidebar.toggleMobile()"
+                    :title="$store.sidebar.collapsed ? 'Expand menu' : 'Collapse menu'"
+                    aria-label="Toggle navigation menu"
+                    :aria-expanded="(! $store.sidebar.collapsed).toString()">
+                <x-icon name="menu" :size="19" />
             </button>
 
             {{-- Global search (module-aware search lands with Phase 2) --}}
@@ -127,5 +135,7 @@
         </footer>
     </div>
 </div>
+
+<x-form-modal />
 </body>
 </html>

@@ -1,59 +1,102 @@
 {{-- Mobile scrim --}}
 <div class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden"
-     x-show="sidebarOpen" x-transition.opacity
-     @click="sidebarOpen = false" x-cloak></div>
+     x-show="$store.sidebar.mobileOpen" x-transition.opacity
+     @click="$store.sidebar.closeMobile()" x-cloak></div>
 
-<aside
-    class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-surface-line bg-surface-card transition-transform duration-200 lg:translate-x-0"
-    :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+@php
+    $liveGroups = collect($navGroups)
+        ->map(function (array $group) {
+            $items = collect($group['items'])
+                ->filter(fn (array $item) => filled($item['route'] ?? null))
+                ->values();
+
+            return $items->isEmpty() ? null : [
+                'label' => $group['label'],
+                'items' => $items->all(),
+            ];
+        })
+        ->filter()
+        ->values();
+
+    $upcomingItems = collect($navGroups)
+        ->flatMap(fn (array $group) => $group['items'])
+        ->filter(fn (array $item) => blank($item['route'] ?? null))
+        ->values();
+@endphp
+
+<aside id="erp-sidebar"
+       class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-surface-line bg-surface-card transition-[transform,width] duration-200 ease-out lg:w-64 lg:translate-x-0"
+       :class="$store.sidebar.mobileOpen ? 'translate-x-0' : '-translate-x-full'">
 
     {{-- Brand --}}
-    <div class="flex h-16 shrink-0 items-center gap-3 border-b border-surface-line px-5">
-        <span class="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-black text-white shadow-md shadow-brand-500/30">T</span>
-        <div class="min-w-0 leading-tight">
-            <div class="truncate text-sm font-bold text-surface-ink">{{ config('app.name') }}</div>
-            <div class="text-[11px] font-medium uppercase tracking-widest text-surface-soft">Textile ERP</div>
-        </div>
-        <button class="ms-auto rounded-md p-1 text-surface-soft hover:text-surface-ink lg:hidden"
-                @click="sidebarOpen = false" aria-label="Close menu">
-            <x-icon name="menu" />
+    <div class="sidebar-brand flex h-16 shrink-0 items-center gap-3 border-b border-surface-line px-5">
+        <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-black text-white shadow-md shadow-brand-500/30">T</span>
+            <div class="sidebar-label min-w-0 leading-tight">
+                <div class="truncate text-sm font-bold text-surface-ink">{{ config('app.name') }}</div>
+                <div class="text-[11px] font-medium uppercase tracking-widest text-surface-soft">Textile ERP</div>
+            </div>
+        </a>
+        <button type="button"
+                class="ms-auto rounded-lg p-1.5 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink lg:hidden"
+                @click="$store.sidebar.closeMobile()" aria-label="Close menu">
+            <x-icon name="close" :size="18" />
         </button>
     </div>
 
     {{-- Navigation (already permission-filtered by AppLayout::navGroups()) --}}
-    <nav class="flex-1 overflow-y-auto px-3 pb-6" aria-label="Main">
-        @foreach ($navGroups as $group)
-            <div class="nav-group-label">{{ $group['label'] }}</div>
+    <nav class="flex-1 overflow-y-auto px-3 pb-6 pt-2" aria-label="Main">
+        @foreach ($liveGroups as $group)
+            <div class="nav-group-label sidebar-label">{{ $group['label'] }}</div>
 
-            @foreach ($group['items'] as $item)
-                @if ($item['route'])
+            <div class="space-y-0.5">
+                @foreach ($group['items'] as $item)
                     @php($isActive = request()->routeIs($item['active'] ?? $item['route']))
 
                     <a href="{{ route($item['route']) }}"
+                       title="{{ $item['label'] }}"
                        @class(['nav-item', 'is-active' => $isActive])
                        @if ($isActive) aria-current="page" @endif>
-                        <x-icon :name="$item['icon'] ?? 'grid'" />
-                        <span>{{ $item['label'] }}</span>
+                        <x-icon :name="$item['icon'] ?? 'grid'" :size="18" />
+                        <span class="sidebar-label truncate">{{ $item['label'] }}</span>
                     </a>
-                @else
-                    {{-- Not built yet: disabled roadmap entry, never a dead link. --}}
-                    <span class="nav-item is-disabled" title="Planned for {{ $item['phase'] ?? 'a later phase' }}">
-                        <x-icon :name="$item['icon'] ?? 'grid'" />
-                        <span>{{ $item['label'] }}</span>
-                        <span class="ms-auto rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-surface-soft">
-                            {{ $item['phase'] ?? 'soon' }}
-                        </span>
-                    </span>
-                @endif
-            @endforeach
+                @endforeach
+            </div>
         @endforeach
+
+        @if ($upcomingItems->isNotEmpty())
+            <div class="sidebar-upcoming mt-5 border-t border-surface-line/70 pt-3" x-data="{ showUpcoming: false }">
+                <button type="button"
+                        class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[11px] font-bold uppercase tracking-[0.1em] text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
+                        @click="showUpcoming = ! showUpcoming"
+                        :aria-expanded="showUpcoming.toString()">
+                    <span>Coming soon ({{ $upcomingItems->count() }})</span>
+                    <x-icon name="chevron-down" :size="15" class="transition-transform duration-150" x-bind:class="showUpcoming ? 'rotate-180' : ''" />
+                </button>
+
+                <div class="mt-1 space-y-0.5" x-show="showUpcoming" x-cloak x-transition>
+                    @foreach ($upcomingItems as $item)
+                        <span class="nav-item is-disabled" title="Planned for {{ $item['phase'] ?? 'a later phase' }}">
+                            <x-icon :name="$item['icon'] ?? 'grid'" :size="17" />
+                            <span class="truncate">{{ $item['label'] }}</span>
+                            <span class="ms-auto shrink-0 whitespace-nowrap rounded-md bg-surface-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-surface-soft">
+                                {{ $item['phase'] ?? 'soon' }}
+                            </span>
+                        </span>
+                    @endforeach
+                </div>
+            </div>
+        @endif
     </nav>
 
     {{-- Footer --}}
-    <div class="border-t border-surface-line px-5 py-3">
-        <p class="text-[11px] leading-relaxed text-surface-soft">
-            {{ config('app.name') }} · v0.1<br>
-            Laravel 12 · Phase 2
+    <div class="border-t border-surface-line px-4 py-3 text-center lg:text-left">
+        <p class="sidebar-label px-1 text-[11px] leading-relaxed text-surface-soft">
+            {{ config('app.name') }} · v0.1 · Phase 2
+        </p>
+        <p class="hidden text-[10px] font-bold uppercase tracking-wider text-surface-soft/75 lg:block"
+           x-show="$store.sidebar.collapsed" x-cloak>
+            P2
         </p>
     </div>
 </aside>
