@@ -26,7 +26,7 @@
 | Layer | Choice | Local reality |
 |-------|--------|---------------|
 | PHP | 8.2 | ✅ `D:\xampp\php\php.exe` (8.2.12) — **not on PATH** |
-| Framework | **Laravel 11** | ⛔ needs Composer — **not installed** (Phase 0) |
+| Framework | **Laravel 12** (v12.75.0) *(owner-approved deviation from 11 — only version compatible with installed PHP 8.2 stack, still current)* | ✅ installed in repo root |
 | DB | MySQL 8 | ✅ `D:\xampp\mysql\bin\mysql.exe` — **not on PATH** |
 | Frontend | Blade + Bootstrap 5.3 + SCSS + jQuery | ✅ Node 24 / npm 11 |
 | Tables | DataTables (server-side) | — |
@@ -100,13 +100,14 @@ tests/Unit (domain math)  tests/Feature (workflow + auth)  tests/Browser (UI san
 
 Each phase: **deliverables → screens → tests → DoD**. Nothing starts without owner `approved`.
 
-### PHASE 0 — Environment & skeleton  *(status: PENDING APPROVAL)*
-- Install Composer (needs permission), add PHP/MySQL to PATH or use full paths.
-- `composer create-project laravel/laravel .` → `.env` (DB `textile_erp`), `.gitignore`, initial migration run.
-- Install frontend deps; create `npm run dev`/`build` pipeline.
-- PEST smoke test + CI-ish script `run-tests.ps1`.
-- **DoD:** `php artisan migrate` + `php artisan test` green, app loads on `localhost/textlieserp`.
-- ⚠️ Owner decision needed: install Composer? project in repo root vs `/backend` subfolder?
+### PHASE 0 — Environment & skeleton  ✅ DONE (2026-12-04)
+- ✅ Composer 2.11.3 installed → `D:\xampp\php\composer.phar` + `D:\xampp\php\composer.bat`
+- ✅ Laravel **12.75.0** skeleton in **repo root**, `.env` → MySQL `textile_erp` (utf8mb4), `APP_URL=http://localhost/vichu/textlieserp/public`
+- ✅ Frontend deps installed (`npm install`, 0 vulns) + `npm run build` (vite 6.4.6) green
+- ✅ Migrations ran on DB (users/cache/jobs); `run-tests.ps1` added; `php artisan test` + `pint --test` **green**
+- ✅ Verified over Apache: `http://localhost/vichu/textlieserp/public/` → 200, `/up` → 200, assets resolve
+- ⚠️ Note: DB server is **MariaDB 10.4.32** (XAMPP), not MySQL 8 — pdo_mysql compatible; owner informed.
+- ⚠️ Note: `.env APP_URL` includes `/public`, so `phpunit.xml` overrides `APP_URL=http://localhost` in the test env (otherwise every `/` request 404s). Do not delete that line.
 
 ### PHASE 1 — Platform shell + Auth + RBAC + UI design system
 - Breeze login, roles (Admin/Manager/Operator/Viewer), permissions seeded per M1.
@@ -209,17 +210,19 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 
 ---
 
-## 9. OPEN DECISIONS (need owner `approved` before Phase 0+)
+## 9. DECISIONS — all answered by owner 2026-12-04 ✅
 
-1. **Composer install** on this machine? (required for Laravel) — options: install globally, or use `laravel/installer`.
-2. Project layout: Laravel in **repo root** (replaces current README-only root) vs `backend/` subfolder with root kept for docs? *(Recommend root — repo is otherwise empty.)*
-3. Auth starter: **Breeze Blade** (recommended) vs plain Laravel auth scaffolding.
-4. Git: work directly on `main` (single dev, recommended) vs phase branches.
-5. Multi-company model: shared DB with `company_id` (recommended, doc §17 item 1) — confirm.
-6. Queue driver: `database` (simplest on XAMPP) — confirm.
-7. Should `.vscode/` be committed or gitignored?
+1. ✅ **Composer install** → done (2.11.3).
+2. ✅ Project layout → Laravel in **repo root** (docs stay alongside in `doc/`).
+3. ✅ Auth starter → **Breeze + Blade** (Phase 1).
+4. ✅ Git → work **directly on `main`**, one commit per finished task, `STATUS.md` updated in the same commit.
+5. ✅ Multi-company → **shared database with `company_id`/`branch_id` scoping** (doc §17 item 1).
+6. ✅ Queue driver → **database**.
+7. ✅ `.vscode/` → committed (it is tracked).
+8. ✅ Serving → Apache/XAMPP at `http://localhost/vichu/textlieserp/public/` (no vhost needed).
 
 ---
 
 ## 10. CHANGE LOG (append only)
 - `2026-12-04` PLAN v1.0 created from `doc/Textile_ERP_System_Documentation.docx` v1.0 (20 Nov 2026). No code written. Phase 0 pending approval.
+- `2026-12-04` PLAN v1.1 — Phase 0 executed and PASSED. Framework resolved to **Laravel 12.75.0** (was "Laravel 11"): no functional scope change. All §9 decisions answered. `phpunit.xml` gained `<env name="APP_URL" value="http://localhost"/>` (test-only override, required because `.env APP_URL` carries the `/public` sub-path). Serving URL corrected to `http://localhost/vichu/textlieserp/public/`.

@@ -9,20 +9,22 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0 — not started (PENDING OWNER APPROVAL)** |
-| Code written | none (repo = README + docs only) |
-| Blockers | 1) Composer not installed  2) decisions in `PLAN.md` §9 unanswered |
+| Phase | **0 — DONE ✅ · Phase 1 awaiting owner `approved`** |
+| Code written | Laravel 12.75.0 skeleton only (no business logic yet) |
+| Blockers | none |
 | Last updated | 2026-12-04 |
 
 ## WHERE I STOPPED
-Environment surveyed and requirement document extracted; master plan `PLAN.md` written and
-committed. **Waiting for owner to answer `PLAN.md` §9 (7 decisions), especially
-"install Composer?" — nothing may be executed until then.**
+Phase 0 complete: Composer 2.11.3 installed, Laravel 12.75.0 in repo root, DB `textile_erp`
+migrated, npm deps + `vite build` green, **`php artisan test` 2/2 PASS + Pint PASS**,
+site verified live at `http://localhost/vichu/textlieserp/public/` (200, `/up` 200, assets resolve).
+Committed & pushed.
 
 ## NEXT ACTION (for whoever resumes)
-1. Show owner `PLAN.md` §9 decisions list.
-2. On `approved`: run Phase 0 exactly as written in `PLAN.md` §4.
-3. Mark Phase 0 tasks below as `DONE` with commit hash, append session log §4.
+1. Ask owner for **Phase 1 approval** (R1) — Breeze auth + RBAC + UI design system (`PLAN.md` §4).
+2. On `approved`: `composer require laravel/breeze --dev` → `php artisan breeze:install blade`
+   → task 1.1 → 1.4, one commit per task with this file updated in the same commit.
+3. Do **not** redo Phase 0 — `vendor/`, `node_modules/`, `.env`, migrations already exist and pass.
 
 ---
 
@@ -30,10 +32,11 @@ committed. **Waiting for owner to answer `PLAN.md` §9 (7 decisions), especially
 
 | ID | Phase | Task | Status | Notes / commit |
 |----|-------|------|--------|----------------|
-| 0.1 | 0 | Install Composer, PATH for PHP/MySQL | ⬜ pending | needs permission |
-| 0.2 | 0 | Laravel skeleton + `.env` + DB `textile_erp` | ⬜ pending | |
-| 0.3 | 0 | Frontend deps + build pipeline | ⬜ pending | |
-| 0.4 | 0 | Smoke tests green + `run-tests.ps1` | ⬜ pending | |
+| 0.1 | 0 | Install Composer, PATH for PHP/MySQL | ✅ | Composer 2.11.3 → `D:\xampp\php\composer.bat` (PHP/MySQL stay off PATH, use full paths) |
+| 0.2 | 0 | Laravel skeleton + `.env` + DB `textile_erp` | ✅ | Laravel 12.75.0 in repo root, migrate OK |
+| 0.3 | 0 | Frontend deps + build pipeline | ✅ | `npm install` (0 vulns) + `npm run build` green |
+| 0.4 | 0 | Smoke tests green + `run-tests.ps1` | ✅ | 2/2 tests PASS, Pint PASS, Apache 200 verified |
+| 1.0 | 1 | **Awaiting owner approval to start Phase 1** | ⛔ | R1 gate |
 | 1.1 | 1 | Breeze auth + roles/permissions seed | ⬜ pending | |
 | 1.2 | 1 | Layout + UI design system (M13) | ⬜ pending | |
 | 1.3 | 1 | Company/branch/department/section masters | ⬜ pending | |
@@ -60,40 +63,61 @@ Legend: ⬜ pending · 🔄 in progress · ✅ done · ⛔ blocked
 |------|-------|
 | Project dir | `D:\xampp\htdocs\vichu\textlieserp` |
 | PHP | 8.2.12 at `D:\xampp\php\php.exe` — **not on PATH** |
-| MySQL | `D:\xampp\mysql\bin\mysql.exe` — **not on PATH** |
-| Composer | ❌ **not installed** |
+| DB server | ⚠️ **MariaDB 10.4.32** (XAMPP), port 3306, root no password — spec asked MySQL 8; owner informed, revisit for production hosting |
+| Database | ✅ `textile_erp` created (utf8mb4) |
+| Composer | ✅ 2.11.3 installed → `D:\xampp\php\composer.phar` + `D:\xampp\php\composer.bat` |
 | Node / npm | v24.14.1 / 11.11.0 ✅ |
 | Git | 2.53.0, remote `origin` → github.com/vishnupriyangamer003-rgb/textile-erp-software, branch `main` |
 | Git identity | vishnupriyangamer003-rgb |
 | Python | ❌ not installed |
 | VS Code settings | `.vscode/settings.json` (only debug colour off) |
 
-Useful commands (until PATH is fixed):
+Useful commands (PHP/Composer/MySQL are **not** on PATH — use full paths):
 ```powershell
 & D:\xampp\php\php.exe -v
-& D:\xampp\php\php.exe artisan migrate
-& D:\xampp\mysql\bin\mysql.exe -u root
+& D:\xampp\php\composer.bat install          # dependencies
+& D:\xampp\php\php.exe artisan migrate       # DB migrations
+& D:\xampp\php\php.exe artisan test          # test suite  (= .\run-tests.ps1)
+& D:\xampp\php\composer.bat require <pkg>   # add a package
+& D:\xampp\mysql\bin\mysql.exe -u root       # DB shell
+npm run dev | npm run build                  # Vite assets
 ```
+Live app: `http://localhost/vichu/textlieserp/public/` (XAMPP Apache, health `/up`).
 
 ## PROJECT FILE MAP
 ```
 README.md        # repo readme
-PLAN.md          # master plan (phases, rules, test matrix, open decisions)
-STATUS.md        # this file — task board + handoff
+PLAN.md          # master plan: rules of engagement, phases, test matrix, decisions
+STATUS.md        # THIS file — task board + agent handoff
+run-tests.ps1    # one-shot test runner (tests + Pint)
+app/ routes/ resources/ database/ config/ tests/   # Laravel 12 skeleton (Phase 0)
 doc/             # requirement docs (READ ONLY): client overview pdf/pptx,
                  # functional documentation pdf, system documentation docx/pdf
-.vscode/         # editor settings (untracked)
+.vscode/         # editor settings (tracked — owner confirmed)
+.env             # LOCAL config, git-ignored — never commit
 ```
 
-## KNOWN FACTS / DECISIONS ALREADY TAKEN
-- Stack: Laravel 11 + MySQL 8 + Blade/Bootstrap 5/jQuery/DataTables + Spatie permissions.
+## DECISIONS (owner approved 2026-12-04) — ALL RESOLVED
+- ✅ Install Composer (done: `D:\xampp\php\composer.bat`)
+- ✅ Laravel app in **repo root**
+- ✅ Commit **directly on `main`**, STATUS.md updated in the same commit
+- ✅ Auth starter: **Laravel Breeze + Blade**
+- ✅ Multi-company = shared DB with `company_id` / `branch_id` scoping
+- ✅ Queue driver = `database` · ✅ `.vscode/` committed · ✅ no vhost, serve `/public`
+
+## KNOWN FACTS
+- Stack: **Laravel 12.75.0** + DB `textile_erp` on MariaDB 10.4.32 (XAMPP; spec asked MySQL 8 —
+  compatible, revisit at hosting/production) + Blade/Bootstrap 5/jQuery/DataTables + Spatie permissions.
 - Scope **excludes** Accounts & Finance entirely.
 - Requirement baseline: `doc/Textile_ERP_System_Documentation` v1.0 (20 Nov 2026).
-- Repo already pushed: commit `2370d1e` (README), `79eb3d8` (doc/).
+- `phpunit.xml` **must** keep `<env name="APP_URL" value="http://localhost"/>` — otherwise
+  `.env`'s `/public` path prefix makes every test request 404.
+- Repo commits: `2370d1e` (README) · `79eb3d8` (doc/) · `fb5de65` (plan + status).
 
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-04 | MiMo | Read requirement doc, wrote `PLAN.md` + `STATUS.md`, no code | *(pending push)* |
+| 2026-12-04 | MiMo | **Phase 0 done**: Composer + Laravel 12 + DB + vite + tests green + Apache verified; notes updated | *(this commit)* |
+| 2026-12-04 | MiMo | Read requirement doc, wrote `PLAN.md` + `STATUS.md`, no code | `fb5de65` |
 | 2026-12-04 | MiMo | Pushed `doc/` requirement documents | `79eb3d8` |
 | 2026-12-04 | MiMo | Repo init + README | `2370d1e` |
