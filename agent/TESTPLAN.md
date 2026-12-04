@@ -3,7 +3,7 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-04 — 114 tests, 766 assertions, 0 failures · Pint clean · `npm run build` green**
+> Last run: **2026-12-04 — 146 tests, 1,087 assertions, 0 failures · Pint clean · `npm run build` green**
 
 ---
 
@@ -42,6 +42,9 @@
 | `tests/Feature/Masters/MasterSchemaTest` | 11 | master hierarchy, per-company code/barcode/SKU/combo uniqueness, typed attribute metadata, delete guards |
 | `tests/Feature/Masters/TypedAttributeValidatorTest` | 13 | all 8 data types pass/fail, required/unknown/inactive guards, company isolation, `laravelRules()` mirror |
 | `tests/Feature/Masters/VariantEngineTest` | 14 | axes selection, cartesian combine, idempotent sync, deactivate/reactivate, SKU tokens, both collision errors |
+| `tests/Feature/Masters/SupplierMasterTest` | 15 | supplier CRUD, permission gating, scoped+uppercase code, cross-company 403, soft delete (code stays reserved), inert delete guard, payment terms, search, audit rows |
+| `tests/Feature/Masters/CustomerMasterTest` | 15 | same 15 rules for customers; no payment-terms field |
+| `tests/Feature/Masters/Concerns/PartyMasterCases` | 0 | shared trait holding the 15 party cases for both suites |
 
 ---
 
@@ -49,15 +52,16 @@
 
 The matrix is **generated from the routes themselves**, not hand-listed:
 
-1. It collects every route named `organisation.*`.
+1. It collects every route named `organisation.*` and `masters.*`.
 2. Reads the `permission:…` middleware each route declares.
 3. For each route × each of the 5 roles asserts:
    - **guest** → `302` to `/login`
    - **role without the ability** → `403` (and no data mutation)
    - **role with the ability** → not `403` and not `5xx`
 4. Guard rails so the matrix cannot rot silently:
-   - every `organisation.*` route **must** declare a permission,
-   - route count is pinned (`25`) and the permission set is pinned
+   - every route in a gated namespace **must** declare a permission,
+   - route counts are pinned per namespace in `NAMESPACE_PINS` (organisation `25`, masters `12`)
+     and each namespace's permission set is pinned in `NAMESPACE_PERMISSIONS`
      (`view/create/update/delete`),
    - a minimum number of deny (> 20) and allow (> 50) checks must actually execute.
 
@@ -85,7 +89,8 @@ fails.
 | Module | Permissions | Route-backed tests |
 |--------|-------------|--------------------|
 | `organisation` | view, create, update, delete | ✅ matrix + 15 CRUD tests |
-| `masters`, `units` | view, create, update, delete | ⬜ Phase 2 / 3 |
+| `masters` | view, create, update, delete | ✅ matrix (12 routes) + 30 party tests |
+| `units` | view, create, update, delete | ⬜ Phase 3 |
 | `inventory` | view, create, update, adjust | ⬜ Phase 4 |
 | `purchase`, `sales`, `production` | view, create, update, approve, delete | ⬜ Phase 5 / 8 / 9 |
 | `quality`, `formulas`, `bom` | view, create, update, approve | ⬜ Phase 6 / 7 |
@@ -102,7 +107,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | Phase | Must-hold logic | Status |
 |-------|-----------------|--------|
 | 1 | unauthenticated → redirect; denied permission → 403; company scope isolation; session/CSRF present; theme persists | ✅ |
-| 2 | duplicate variant combo rejected ✅, typed attribute validation ✅, SKU uniqueness per company ✅, deactivate vs delete (UI, 2.6) ⬜ | 🔄 |
+| 2 | duplicate variant combo rejected ✅, typed attribute validation ✅, SKU uniqueness per company ✅, deactivate vs delete ✅ (2.5), soft delete + reserved code ✅ (2.5), delete guard inert until M5/M8 ✅ (2.5) | 🔄 |
 | 3 | kg↔g / m↔cm / m²↔ft² conversions, kg↔m **rejected**, product-specific override, rounding, variable roll partial issue, package sum == aggregate balance, lineage integrity | ⬜ |
 | 4 | atomic posting (forced exception rolls both back), negative stock blocked, transfer reconciles both sides, concurrent double-issue never oversells, posted rows immutable, balance == Σ ledger | ⬜ |
 | 5 | allocation sum == accepted qty, partial receipt math, override permission + audit row, quality-held qty not issuable | ⬜ |

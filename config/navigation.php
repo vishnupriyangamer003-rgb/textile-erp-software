@@ -24,7 +24,7 @@ return [
         'label' => 'Setup',
         'items' => [
             ['label' => 'Organisation', 'route' => 'organisation.companies.index', 'icon' => 'building', 'permission' => 'organisation.view', 'accent' => 'purchase'],
-            ['label' => 'Masters', 'route' => null, 'icon' => 'tag', 'permission' => 'masters.view', 'accent' => 'inventory', 'phase' => 'Phase 2'],
+            ['label' => 'Masters', 'route' => 'masters.suppliers.index', 'icon' => 'tag', 'permission' => 'masters.view', 'accent' => 'inventory'],
             ['label' => 'Units & packaging', 'route' => null, 'icon' => 'ruler', 'permission' => 'units.view', 'accent' => 'inventory', 'phase' => 'Phase 3'],
         ],
     ],

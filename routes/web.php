@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Masters\CustomerController;
+use App\Http\Controllers\Masters\SupplierController;
 use App\Http\Controllers\Organisation\BranchController;
 use App\Http\Controllers\Organisation\CompanyController;
 use App\Http\Controllers\Organisation\DepartmentController;
@@ -77,5 +79,41 @@ Route::middleware(['auth', 'verified'])->prefix('organisation')->name('organisat
         Route::delete('branches/{branch}', [BranchController::class, 'destroy'])->name('branches.destroy');
         Route::delete('departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
         Route::delete('sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Dynamic masters — party records (PLAN Phase 2, task 2.5)
+|--------------------------------------------------------------------------
+| Same permission-gating pattern as organisation, so the route-derived authz
+| matrix (tests/Feature/Authz) covers these routes automatically.
+*/
+Route::middleware(['auth', 'verified'])->prefix('masters')->name('masters.')->group(function () {
+
+    Route::middleware('permission:masters.view')->group(function () {
+        Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
+    });
+
+    Route::middleware('permission:masters.create')->group(function () {
+        Route::get('suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
+        Route::post('suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+
+        Route::get('customers/create', [CustomerController::class, 'create'])->name('customers.create');
+        Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
+    });
+
+    Route::middleware('permission:masters.update')->group(function () {
+        Route::get('suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
+        Route::put('suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+
+        Route::get('customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
+        Route::put('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+    });
+
+    Route::middleware('permission:masters.delete')->group(function () {
+        Route::delete('suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
+        Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
     });
 });

@@ -22,6 +22,9 @@ class DatabaseSeeder extends Seeder
 
         $company = $this->seedOrganisation();
 
+        // Phase 2 task 2.5 — demo suppliers/customers for every active company.
+        $this->call(PartySeeder::class);
+
         // Local demo logins — development only, never assume these exist in production.
         $demoUsers = [
             ['email' => 'admin@textileerp.test', 'name' => 'Super Admin', 'role' => 'super-admin'],

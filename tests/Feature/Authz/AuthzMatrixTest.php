@@ -4,8 +4,10 @@ namespace Tests\Feature\Authz;
 
 use App\Models\Branch;
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Section;
+use App\Models\Supplier;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,20 +20,33 @@ use Tests\TestCase;
 /**
  * Authorisation matrix (PLAN §8 "Auth").
  *
- * The matrix is derived from the ROUTES themselves: every route in the
- * organisation namespace declares its required permission, and this test walks
- * every one of them × every role, asserting
+ * The matrix is derived from the ROUTES themselves: every route in a
+ * permission-gated module namespace declares its required permission, and this
+ * test walks each one × every role, asserting
  *
  *   • guest                → redirect to /login
- *   • role WITHOUT ability  → 403
- *   • role WITH ability     → not 403
+ *   • role WITHOUT ability → 403
+ *   • role WITH ability    → not 403, not 5xx
  *
  * so a newly added route is automatically covered the moment it is registered
- * (no test to remember to write).
+ * (no test to remember to write). Adding a module = adding a namespace entry
+ * to NAMESPACE_PINS below.
  */
 class AuthzMatrixTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** Module namespace => pinned route count. */
+    private const NAMESPACE_PINS = [
+        'organisation' => 25, // 4 entities × 6 + switch-company
+        'masters' => 12,      // 2 entities × 6 (suppliers, customers)
+    ];
+
+    /** Module namespace => the exact permission set its routes may declare. */
+    private const NAMESPACE_PERMISSIONS = [
+        'organisation' => ['organisation.create', 'organisation.delete', 'organisation.update', 'organisation.view'],
+        'masters' => ['masters.create', 'masters.delete', 'masters.update', 'masters.view'],
+    ];
 
     private Company $company;
 
@@ -40,6 +55,10 @@ class AuthzMatrixTest extends TestCase
     private Department $department;
 
     private Section $section;
+
+    private Supplier $supplier;
+
+    private Customer $customer;
 
     protected function setUp(): void
     {
@@ -60,13 +79,24 @@ class AuthzMatrixTest extends TestCase
             'name' => 'Warp',
             'code' => 'WARP',
         ]);
+
+        $this->supplier = Supplier::create([
+            'company_id' => $this->company->id,
+            'code' => 'SUP-1',
+            'name' => 'Matrix Yarns',
+        ]);
+        $this->customer = Customer::create([
+            'company_id' => $this->company->id,
+            'code' => 'CUS-1',
+            'name' => 'Matrix Knits',
+        ]);
     }
 
     /** @return Collection<int, RoutingRoute> */
-    private function matrixRoutes(): Collection
+    private function matrixRoutes(string $namespace): Collection
     {
         return collect(Route::getRoutes())
-            ->filter(fn (RoutingRoute $route) => str_starts_with((string) $route->getName(), 'organisation.'));
+            ->filter(fn (RoutingRoute $route) => str_starts_with((string) $route->getName(), $namespace.'.'));
     }
 
     /** The permission a route demands, or null when it declares none. */
@@ -81,7 +111,7 @@ class AuthzMatrixTest extends TestCase
         return null;
     }
 
-    /** Substitute real records for {company} / {branch} / … placeholders. */
+    /** Substitute real records for {company} / {branch} / {supplier} / … placeholders. */
     private function uriFor(RoutingRoute $route): string
     {
         $map = [
@@ -89,6 +119,8 @@ class AuthzMatrixTest extends TestCase
             'branch' => $this->branch->id,
             'department' => $this->department->id,
             'section' => $this->section->id,
+            'supplier' => $this->supplier->id,
+            'customer' => $this->customer->id,
         ];
 
         return preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($map[$m[1]] ?? $m[1]), $route->uri());
@@ -137,56 +169,66 @@ class AuthzMatrixTest extends TestCase
 
     // ------------------------------------------------------------- coverage
 
-    public function test_every_organisation_route_declares_a_permission(): void
+    public function test_every_permission_gated_route_declares_a_permission(): void
     {
-        $routes = $this->matrixRoutes();
+        foreach (array_keys(self::NAMESPACE_PINS) as $namespace) {
+            $routes = $this->matrixRoutes($namespace);
 
-        $this->assertNotEmpty($routes, 'no organisation routes found — matrix is broken');
+            $this->assertNotEmpty($routes, "no [{$namespace}] routes found — matrix is broken");
 
-        foreach ($routes as $route) {
-            $this->assertNotNull(
-                $this->permissionFor($route),
-                "route [{$route->getName()}] must declare a permission middleware",
-            );
+            foreach ($routes as $route) {
+                $this->assertNotNull(
+                    $this->permissionFor($route),
+                    "route [{$route->getName()}] must declare a permission middleware",
+                );
+            }
         }
     }
 
     public function test_matrix_exercises_a_meaningful_number_of_routes_and_actions(): void
     {
-        $routes = $this->matrixRoutes();
+        foreach (self::NAMESPACE_PINS as $namespace => $pinnedCount) {
+            $routes = $this->matrixRoutes($namespace);
 
-        // 4 entities × (index, create, store, edit, update, destroy) + switch-company
-        $this->assertSame(25, $routes->count(), 'route set changed — update the matrix expectations');
+            $this->assertSame(
+                $pinnedCount,
+                $routes->count(),
+                "[{$namespace}] route set changed — update NAMESPACE_PINS",
+            );
 
-        $permissions = $routes->map(fn (RoutingRoute $route) => $this->permissionFor($route))->unique()->sort()->values();
+            $permissions = $routes->map(fn (RoutingRoute $route) => $this->permissionFor($route))->unique()->sort()->values();
 
-        $this->assertSame(
-            ['organisation.create', 'organisation.delete', 'organisation.update', 'organisation.view'],
-            $permissions->all(),
-        );
+            $this->assertSame(
+                self::NAMESPACE_PERMISSIONS[$namespace],
+                $permissions->all(),
+                "[{$namespace}] permission set changed — update NAMESPACE_PERMISSIONS",
+            );
+        }
     }
 
     // ---------------------------------------------------------------- guest
 
     public function test_guest_is_redirected_to_login_from_every_route(): void
     {
-        foreach ($this->matrixRoutes() as $route) {
-            $uri = '/'.$this->uriFor($route);
+        foreach (array_keys(self::NAMESPACE_PINS) as $namespace) {
+            foreach ($this->matrixRoutes($namespace) as $route) {
+                $uri = '/'.$this->uriFor($route);
 
-            $response = match ($this->methodFor($route)) {
-                'GET' => $this->get($uri),
-                'POST' => $this->post($uri),
-                'PUT' => $this->put($uri),
-                'PATCH' => $this->patch($uri),
-                'DELETE' => $this->delete($uri),
-            };
+                $response = match ($this->methodFor($route)) {
+                    'GET' => $this->get($uri),
+                    'POST' => $this->post($uri),
+                    'PUT' => $this->put($uri),
+                    'PATCH' => $this->patch($uri),
+                    'DELETE' => $this->delete($uri),
+                };
 
-            $this->assertSame(
-                302,
-                $response->getStatusCode(),
-                "guest was not redirected on [{$route->getName()}] {$uri}",
-            );
-            $this->assertStringContainsString('/login', (string) $response->headers->get('Location'));
+                $this->assertSame(
+                    302,
+                    $response->getStatusCode(),
+                    "guest was not redirected on [{$route->getName()}] {$uri}",
+                );
+                $this->assertStringContainsString('/login', (string) $response->headers->get('Location'));
+            }
         }
     }
 
@@ -197,59 +239,63 @@ class AuthzMatrixTest extends TestCase
         $users = $this->usersByRole();
         $checks = 0;
 
-        foreach ($this->matrixRoutes() as $route) {
-            $permission = $this->permissionFor($route);
+        foreach (array_keys(self::NAMESPACE_PINS) as $namespace) {
+            foreach ($this->matrixRoutes($namespace) as $route) {
+                $permission = $this->permissionFor($route);
 
-            foreach (RolePermissionSeeder::ROLES as $role) {
-                if ($this->roleAllows($permission, $role)) {
-                    continue;
+                foreach (RolePermissionSeeder::ROLES as $role) {
+                    if ($this->roleAllows($permission, $role)) {
+                        continue;
+                    }
+
+                    $response = $this->callRoute($users[$role], $route);
+
+                    $this->assertSame(
+                        403,
+                        $response->getStatusCode(),
+                        "role [{$role}] must get 403 on [{$route->getName()}] ({$permission}), got {$response->getStatusCode()}",
+                    );
+
+                    $checks++;
                 }
-
-                $response = $this->callRoute($users[$role], $route);
-
-                $this->assertSame(
-                    403,
-                    $response->getStatusCode(),
-                    "role [{$role}] must get 403 on [{$route->getName()}] ({$permission}), got {$response->getStatusCode()}",
-                );
-
-                $checks++;
             }
         }
 
         $this->assertGreaterThan(20, $checks, 'deny matrix ran too few checks — role/permission mapping looks broken');
     }
 
-    // ----------------------------------------------------------- allow matrix
+    // ---------------------------------------------------------- allow matrix
 
     public function test_every_role_with_the_ability_is_not_rejected(): void
     {
         $users = $this->usersByRole();
         $checks = 0;
 
-        foreach ($this->matrixRoutes() as $route) {
-            $permission = $this->permissionFor($route);
+        foreach (array_keys(self::NAMESPACE_PINS) as $namespace) {
+            foreach ($this->matrixRoutes($namespace) as $route) {
+                $permission = $this->permissionFor($route);
 
-            foreach (RolePermissionSeeder::ROLES as $role) {
-                if (! $this->roleAllows($permission, $role)) {
-                    continue;
+                foreach (RolePermissionSeeder::ROLES as $role) {
+                    if (! $this->roleAllows($permission, $role)) {
+                        continue;
+                    }
+
+                    $status = $this->callRoute($users[$role], $route)->getStatusCode();
+
+                    $this->assertNotSame(
+                        403,
+                        $status,
+                        "role [{$role}] holds [{$permission}] but was rejected on [{$route->getName()}]",
+                    );
+
+                    $this->assertLessThan(
+                        500,
+                        $status,
+                        "role [{$role}] holding [{$permission}] caused a server error on [{$route->getName()}]",
+                    );
+
+                    $checks++;
                 }
-
-                $status = $this->callRoute($users[$role], $route)->getStatusCode();
-
-                $this->assertNotSame(
-                    403,
-                    $status,
-                    "role [{$role}] holds [{$permission}] but was rejected on [{$route->getName()}]",
-                );
-
-                $this->assertLessThan(
-                    500,
-                    $status,
-                    "role [{$role}] holding [{$permission}] caused a server error on [{$route->getName()}]",
-                );
-
-                $checks++;
             }
         }
 
