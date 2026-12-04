@@ -24,3 +24,6 @@ yarn-error.log
 # Not ignored on purpose (owner decision 2026-12-04): /.vscode  -> tracked
 # Local SQLite file unused (project uses MySQL/MariaDB)
 /database/*.sqlite
+
+# Local credentials note — contains a plaintext password, never commit it.
+LOGIN.txt

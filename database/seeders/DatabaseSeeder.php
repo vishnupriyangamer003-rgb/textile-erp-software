@@ -51,6 +51,9 @@ class DatabaseSeeder extends Seeder
                 $user->forceFill(['company_id' => $company->id])->save();
             }
         }
+
+        // Primary local login — username `root` (see LOGIN.txt).
+        $this->call(RootUserSeeder::class);
     }
 
     /** Demo organisation tree: company → branch → departments → sections. */

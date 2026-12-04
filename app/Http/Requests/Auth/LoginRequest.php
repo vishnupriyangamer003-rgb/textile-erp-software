@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -23,12 +24,16 @@ class LoginRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
+     * The field is named `email` for backward compatibility (the form, the
+     * error bag and the throttling key all address it), but it accepts a
+     * login username as well as an email address — see authenticate().
+     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
@@ -42,7 +47,18 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // Resolve the submitted identifier (username or email) down to the
+        // canonical email, so Auth::attempt() can keep using its default
+        // `email` credential column. An unknown identifier stays as typed and
+        // simply fails to match, producing the generic auth.failed message.
+        $identifier = (string) $this->input('email');
+
+        $credentials = [
+            'email' => $this->resolveEmail($identifier) ?? $identifier,
+            'password' => (string) $this->input('password'),
+        ];
+
+        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -51,6 +67,21 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+    }
+
+    /**
+     * Look up the email address belonging to a username or email identifier.
+     */
+    private function resolveEmail(string $identifier): ?string
+    {
+        if ($identifier === '') {
+            return null;
+        }
+
+        return User::query()
+            ->where('email', $identifier)
+            ->orWhere('username', $identifier)
+            ->value('email');
     }
 
     /**
