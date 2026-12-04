@@ -1,0 +1,75 @@
+<?php
+
+use App\Models\Branch;
+use App\Models\Category;
+use App\Models\Company;
+use App\Models\Customer;
+use App\Models\Department;
+use App\Models\Product;
+use App\Models\ProductAttribute;
+use App\Models\ProductType;
+use App\Models\ProductVariant;
+use App\Models\Section;
+use App\Models\Supplier;
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Auditable models
+    |--------------------------------------------------------------------------
+    | Every class listed here gets the AuditObserver attached on boot, so any
+    | create / update / delete is written to `audit_logs` with before/after
+    | values (PLAN Phase 2 "audit log service wired globally"). Add a class
+    | here as soon as it becomes business-relevant.
+    */
+    'auditable' => [
+        // Phase 1 — organisation
+        Company::class,
+        Branch::class,
+        Department::class,
+        Section::class,
+        // Phase 2 — dynamic masters
+        ProductType::class,
+        Category::class,
+        Product::class,
+        ProductAttribute::class,
+        ProductVariant::class,
+        Supplier::class,
+        Customer::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Redacted keys
+    |--------------------------------------------------------------------------
+    | Attribute names whose values are never written to the audit trail.
+    */
+    'redact' => [
+        'password',
+        'password_confirmation',
+        'remember_token',
+        'email_verified_at',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Storage
+    |--------------------------------------------------------------------------
+    | `auditable_type` uses morph map keys (short, stable class names) when set.
+    | Set to false to store the fully qualified class name instead.
+    */
+    'morph_map' => [
+        Company::class => 'company',
+        Branch::class => 'branch',
+        Department::class => 'department',
+        Section::class => 'section',
+        ProductType::class => 'product_type',
+        Category::class => 'category',
+        Product::class => 'product',
+        ProductAttribute::class => 'product_attribute',
+        ProductVariant::class => 'product_variant',
+        Supplier::class => 'supplier',
+        Customer::class => 'customer',
+    ],
+];
