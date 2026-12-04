@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AttributeOption;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Company;
@@ -7,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Product;
 use App\Models\ProductAttribute;
+use App\Models\ProductAttributeValue;
 use App\Models\ProductType;
 use App\Models\ProductVariant;
 use App\Models\Section;
@@ -34,6 +36,8 @@ return [
         Category::class,
         Product::class,
         ProductAttribute::class,
+        AttributeOption::class,
+        ProductAttributeValue::class,
         ProductVariant::class,
         Supplier::class,
         Customer::class,
@@ -68,6 +72,8 @@ return [
         Category::class => 'category',
         Product::class => 'product',
         ProductAttribute::class => 'product_attribute',
+        AttributeOption::class => 'attribute_option',
+        ProductAttributeValue::class => 'product_attribute_value',
         ProductVariant::class => 'product_variant',
         Supplier::class => 'supplier',
         Customer::class => 'customer',
