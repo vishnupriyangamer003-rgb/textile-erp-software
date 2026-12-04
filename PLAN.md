@@ -1,0 +1,225 @@
+# TEXTILE ERP — MASTER PLAN (Phase-wise)
+
+> **Status:** PLAN v1.0 — awaiting owner approval before any code is written.
+> **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
+> **Live task board / handoff log:** see `STATUS.md` in repo root.
+
+---
+
+## 0. RULES OF ENGAGEMENT (binding for every AI agent + developer)
+
+| # | Rule | How it is enforced |
+|---|------|--------------------|
+| R1 | **No change without owner permission.** | Never modify/delete an existing file until the owner says "approved". New files + `PLAN.md`/`STATUS.md` updates are allowed. Anything else = ask first. |
+| R2 | **Test every logical detail.** | No task is "done" until its logical test cases pass (see §8 test matrix). Tests are written with the feature, not after. |
+| R3 | **No repeated work.** | Check `STATUS.md` task board first. If a task is `DONE`, do not redo it. Never rebuild something that already exists — extend it. |
+| R4 | **Full plan before work, always noted in the project.** | This file. Any scope change gets appended here as a dated `CHANGE` entry — never silently. |
+| R5 | **Handoff continuity.** | The session that stops MUST update `STATUS.md` → "Where I stopped", "Next action", and commit it. The next agent resumes from there, nothing more. |
+| R6 | **Advanced work.** | No throwaway/prototype code. Production patterns: services, form requests, policies, migrations, seeders, tests, indexed queries, UI polish. |
+
+**Permission protocol:** agent proposes → owner replies `approved` / `reject` → agent executes. Only Phase 0 is pending approval now.
+
+---
+
+## 1. STACK (baseline from requirement doc §3.2)
+
+| Layer | Choice | Local reality |
+|-------|--------|---------------|
+| PHP | 8.2 | ✅ `D:\xampp\php\php.exe` (8.2.12) — **not on PATH** |
+| Framework | **Laravel 11** | ⛔ needs Composer — **not installed** (Phase 0) |
+| DB | MySQL 8 | ✅ `D:\xampp\mysql\bin\mysql.exe` — **not on PATH** |
+| Frontend | Blade + Bootstrap 5.3 + SCSS + jQuery | ✅ Node 24 / npm 11 |
+| Tables | DataTables (server-side) | — |
+| Charts | ApexCharts | — |
+| Date/picker | flatpickr | — |
+| PDF/Excel | DomPDF + Maatwebsite Excel | — |
+| Auth | Laravel Breeze ( Blade ) + Spatie permissions | — |
+| Tests | PHPUnit + Pest | — |
+
+**UI direction (advanced textile look, desktop-first, responsive):**
+custom SCSS design tokens, card-based dashboards, KPI tiles, sticky sidebar nav with
+module grouping, drawer forms, status pills, timeline widgets for WIP/route progress,
+dark+light theme toggle, skeleton loaders, toast notifications, empty states,
+per-module accent colours (purchase = indigo, inventory = teal, production = amber,
+sales = rose). No default Bootstrap blue look.
+
+---
+
+## 2. ARCHITECTURE
+
+Modular monolith, single deployable Laravel app, one module = one namespace folder.
+
+```
+app/
+  Domain/            # pure logic, framework-free: UnitConversion, FormulaEngine, StockLedger
+  Services/          # use-cases: PostGrn, IssueMaterial, TransferStage, CompleteProduction
+  Http/Controllers/  # thin: validate + call service + return view/JSON
+  Models/, Policies/, Events/, Jobs/, Notifications/
+resources/views/layouts, components, modules/{masters,inventory,purchase,...}
+database/migrations, factories, seeders
+tests/Unit (domain math)  tests/Feature (workflow + auth)  tests/Browser (UI sanity)
+```
+
+**Non-negotiable invariants (from doc §15):**
+1. Stock ledger + balance update in one DB transaction; movements never edited/deleted silently.
+2. No negative stock without an explicit authorised exception.
+3. Unit conversion only across compatible dimensions (kg↔g ok, kg↔m reject).
+4. Formula engine = restricted parser/AST — **never `eval()`**.
+5. GRN destination allocations sum == accepted quantity.
+6. Good output allocations sum == total good output.
+7. Issued / returned / consumed / wastage / rejected quantities stay separate columns.
+8. Department ≠ Stage ≠ Location — three separate dimensions, always.
+9. Permission checked server-side on every sensitive action + audit log row.
+10. Historical snapshots (formula version, BOM version, unit) retained on every transaction.
+
+---
+
+## 3. MODULE MAP (13 modules)
+
+| # | Module | Core entities (doc §14) |
+|---|--------|--------------------------|
+| M1 | Organisation & Access | companies, branches, departments, sections, employees, users, roles, permissions |
+| M2 | Dynamic Masters | product_types, categories, products, attributes (+typed values), variants, suppliers, customers |
+| M3 | Units & Packaging | unit_categories, units, unit_conversions, product_unit_settings, packaging, inventory_packages, package_movements |
+| M4 | Central Inventory | godowns, locations, stock_balances, stock_movements, transfers, adjustments, reservations |
+| M5 | Purchase & GRN | suppliers, purchase_orders(+items), goods_receipts(+items, allocations, packages) |
+| M6 | Quality | quality_standards, inspections, inspection_results, hold/disposition |
+| M7 | Formula Engine & BOM | formula_types, formulas(+versions), variables, conditions, tests, bom_headers(+versions, items) |
+| M8 | Sales | customers, sales_orders(+items), sales_allocations, dispatches |
+| M9 | Manufacturing | production_orders(+items, sales links), material_requirements, issues, returns, consumption, outputs, output_allocations |
+| M10 | Routes & WIP | production_routes, route_stages, stage_assignments, stage_entries, stage_transfers, stage_balances, rejections |
+| M11 | Reports & Dashboards | 10 report groups (doc §13.4) |
+| M12 | Controls | approvals, audit_logs, attachments, notifications, document_sequences |
+| M13 | Platform/UI | layout, design system, components, DataTables wrapper, theme |
+
+**Explicitly out of scope:** Accounts & Finance (no ledgers, GST, receivables/payables, P&L, payments).
+
+---
+
+## 4. PHASE PLAN
+
+Each phase: **deliverables → screens → tests → DoD**. Nothing starts without owner `approved`.
+
+### PHASE 0 — Environment & skeleton  *(status: PENDING APPROVAL)*
+- Install Composer (needs permission), add PHP/MySQL to PATH or use full paths.
+- `composer create-project laravel/laravel .` → `.env` (DB `textile_erp`), `.gitignore`, initial migration run.
+- Install frontend deps; create `npm run dev`/`build` pipeline.
+- PEST smoke test + CI-ish script `run-tests.ps1`.
+- **DoD:** `php artisan migrate` + `php artisan test` green, app loads on `localhost/textlieserp`.
+- ⚠️ Owner decision needed: install Composer? project in repo root vs `/backend` subfolder?
+
+### PHASE 1 — Platform shell + Auth + RBAC + UI design system
+- Breeze login, roles (Admin/Manager/Operator/Viewer), permissions seeded per M1.
+- Layout: sidebar, topbar, theme toggle, breadcrumbs, toasts, form components, DataTables blade, KPI card.
+- Company/branch/department/section masters + company scoping middleware.
+- **Tests:** login/authz matrix (every permission has allow+deny test), session/CSRF, theme persists.
+- **DoD:** role-restricted navigation, no route reachable without its permission.
+
+### PHASE 2 — Dynamic masters (M2) + audit trail base
+- Product Type → Category → Product → Attributes (typed: text/number/decimal/dropdown/multiselect/bool/date/measurement) → Variants (auto-combine + duplicate check) → SKU/barcode uniqueness scope.
+- Suppliers, customers. Audit log service (before/after) wired globally.
+- **Tests:** duplicate variant combo rejected, typed attribute validation, SKU uniqueness per company, deactivate vs delete rules.
+
+### PHASE 3 — Units & packaging (M3) — *the hardest domain core*
+- Unit categories/units/conversions with dimension guard; product-specific conversions.
+- Package model: standard vs variable qty, roll/bale/cone/bag; split, partial issue, transfer, offcut → new package, lineage.
+- **Tests (logical):** kg↔g, m↔cm, m²↔ft² ok; kg↔m rejected; product-specific override works; conversion precision/rounding; variable roll 45.5 m partial issue → remaining correct; package sum == aggregate balance; lineage integrity after split/transfer.
+
+### PHASE 4 — Inventory ledger core (M4) — *single posting service*
+- `StockPostingService`: one transaction = movements + balances; movement types (inward/outward/transfer/correction/reservation); location hierarchy.
+- Transfers (godown/location/department/stage), adjustments with reason, reservations.
+- **Tests:** atomicity (forced exception rolls back both), negative-stock blocked, transfer reconciles both sides, concurrent double-issue doesn't oversell, posted rows immutable (update/delete forbidden), balance == sum(ledger) invariant check.
+
+### PHASE 5 — Purchase & GRN (M5)
+- PO (mixed item classes, line validation, approval), GRN with received/accepted/rejected/pending, **auto destination suggestion + authorised override + split allocation**, quality hold.
+- **Tests:** allocation sum == accepted qty (over-allocation rejected), partial receipt vs PO pending math, override permission + audit row, quality-held qty not issuable.
+
+### PHASE 6 — Quality (M6)
+- Configurable criteria by product type/item/receipt, measured results, pass/fail, hold → release/rework/reject disposition.
+- **Tests:** held stock invisible to available qty; disposition required to release; rework loop doesn't double-count.
+
+### PHASE 7 — Formula engine & BOM (M7)
+- Restricted tokenizer → parser → AST evaluator (numbers, vars, + - * / % ^, parens, approved functions, IF/ELSE), unit-aware inputs, wastage/min/max, rounding, preview, versioning + approval + effective dates, formula test-cases runner.
+- BOM: versions, multi-level, formula-linked items, substitutions.
+- **Tests:** doc §9.4 examples → 1890 m, 10 kg, 27 kg exact; division by zero, unknown var, unsafe input (`eval`, `system(`) rejected; incompatible unit input rejected; version snapshot stored; cyclic BOM detected; invalid version rejected at production.
+
+### PHASE 8 — Sales (M8)
+- SO entry with unit conversion + availability check, allocation/reservation, production requirement when short, dispatch recording.
+- **Tests:** over-allocation blocked, available = on-hand − reserved, dispatch reduces FG, linkage to production order.
+
+### PHASE 9 — Manufacturing (M9)
+- Order-based + stock-based methods, lifecycle (requirement → reserve/issue → progress → output), material issue/return/consumption/wastage, **excess output**: 1000 ordered / 1200 good → 1000 allocated + 200 balance stock.
+- **Tests:** issued−returned−wastage==consumed identity; excess output allocation sum; method restrictions per department; completion requires all stages.
+
+### PHASE 10 — Routes & WIP (M10)
+- Configurable routes/stages/departments, stage inward/outward/transfer/return/reject, partial qty moves, stage & department balance summaries reconciling to ledger, route change behaviour for active orders.
+- **Tests:** over-transfer blocked; dept+stage+location dimensions tracked separately; stage balance == ledger by stage; rework/scrap separate from good WIP; route change doesn't orphan in-flight orders.
+
+### PHASE 11 — Reports, dashboards, approvals, notifications (M11/M12)
+- 10 report groups + 5 KPI dashboards, server-side DataTables, PDF/Excel export in queue, approval workflows, notifications, document sequences.
+- **Tests:** report numbers reconcile against ledger fixtures; export job idempotency; approval permission matrix.
+
+### PHASE 12 — Hardening & UAT
+- Security pass (authz on every endpoint, mass-assignment, file upload, CSRF, rate limits), performance (indexes, EXPLAIN on hot queries), backup/restore runbook, browser smoke tests, full manual UAT against `doc/*` §15 business rules.
+- **DoD:** 100% of §8 test matrix passing, zero open critical bugs, README + runbook updated (with permission).
+
+---
+
+## 5. DATABASE STRATEGY
+- Incremental migrations per phase; soft-delete only on masters (never on ledger rows).
+- Money-free (finance excluded) but decimal(20,6) for quantities; timestamps everywhere; `company_id` + `branch_id` scoping columns from day 1.
+- Seeders: roles/permissions, unit catalogue (weight/length/area/volume/count/textile/packaging), demo masters for UI testing.
+- Named indexes on: product code, SKU, barcode, document no., date + location dims.
+
+## 6. BRANCH / GIT WORKFLOW
+1. Phase branch `phase/N-name` off `main` (or straight on `main` for single dev — owner choice).
+2. One commit per completed task: `feat(M3): ...` / `test(M3): ...` / `docs: ...` → push.
+3. **Update `STATUS.md` in the same commit** — task board + "where I stopped" + next action (R5).
+4. Never force-push; never rewrite pushed history.
+
+## 7. FILE MAP (project notes)
+| File | Purpose |
+|------|---------|
+| `PLAN.md` | this master plan (append-only changes) |
+| `STATUS.md` | live task board, session log, handoff point |
+| `TESTPLAN.md` | full logical test matrix + manual UAT checklist *(created with Phase 1)* |
+| `RUNBOOK.md` | install/run/backup/deploy steps *(Phase 12)* |
+| `doc/*` | client requirement documents (read-only source) |
+
+---
+
+## 8. LOGICAL TEST MATRIX (summary — full list in `TESTPLAN.md`)
+
+| Domain | Must-pass logical assertions |
+|--------|------------------------------|
+| Auth | unauthenticated → redirect; denied permission → 403; company scope isolation |
+| Masters | no duplicate variant combo; SKU/barcode unique in scope; typed attribute validation; no hard delete of transacted product |
+| Units | compatible conversion ok; incompatible rejected; precision/rounding; product-specific override; base-unit change blocked after transactions |
+| Packages | variable qty accurate after partial issue; split/merge/offcut lineage; Σ packages = Σ balance |
+| Inventory | ledger+balance atomic; no negative stock; transfer reconcile; immutability; concurrent posting safe; balance ≡ Σ ledger |
+| GRN | Σ allocations = accepted; partial vs PO pending; override needs permission+audit; hold qty not available |
+| Quality | hold blocks issue; disposition gates release |
+| Formula | 1890 / 10 / 27 kg examples; unsafe input rejected; unit mismatch rejected; version snapshot retained |
+| BOM | version+effective date valid; cycle detection; substitution resolution |
+| Sales | availability = on-hand − reserved; over-allocation blocked; dispatch reduces FG |
+| Production | excess output split; consumption identity; completion gate; issue/return trace to source ref |
+| WIP | no over-transfer; dept/stage/location distinct; stage balance ≡ ledger; rework/scrap separate |
+| Reports | every report reconciles with ledger fixture |
+| UI | every list paginated+searchable; every form has validation msgs + empty state |
+
+---
+
+## 9. OPEN DECISIONS (need owner `approved` before Phase 0+)
+
+1. **Composer install** on this machine? (required for Laravel) — options: install globally, or use `laravel/installer`.
+2. Project layout: Laravel in **repo root** (replaces current README-only root) vs `backend/` subfolder with root kept for docs? *(Recommend root — repo is otherwise empty.)*
+3. Auth starter: **Breeze Blade** (recommended) vs plain Laravel auth scaffolding.
+4. Git: work directly on `main` (single dev, recommended) vs phase branches.
+5. Multi-company model: shared DB with `company_id` (recommended, doc §17 item 1) — confirm.
+6. Queue driver: `database` (simplest on XAMPP) — confirm.
+7. Should `.vscode/` be committed or gitignored?
+
+---
+
+## 10. CHANGE LOG (append only)
+- `2026-12-04` PLAN v1.0 created from `doc/Textile_ERP_System_Documentation.docx` v1.0 (20 Nov 2026). No code written. Phase 0 pending approval.
