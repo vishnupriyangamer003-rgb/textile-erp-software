@@ -9,50 +9,51 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — IN PROGRESS (owner approved with "start") · tasks 2.1 ✅ 2.2 ✅, 2.3 next** |
-| Code written | Phase 1 complete + audit trail + master schema |
-| Tests | **87 passed / 674 assertions**, Pint clean, `npm run build` green |
+| Phase | **2 — IN PROGRESS (owner approved with "start") · tasks 2.1 ✅ 2.2 ✅ 2.3 ✅, 2.4 next** |
+| Code written | Phase 1 complete + audit trail + master schema + typed-attribute validation |
+| Tests | **100 passed / 721 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-04 |
 
 ## WHERE I STOPPED
-**Phase 1 fully complete · Phase 2 approved by owner ("start") · tasks 2.1 + 2.2 done.**
+**Phase 1 fully complete · Phase 2 approved by owner ("start") · tasks 2.1 + 2.2 + 2.3 done.**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC (52 permissions / 5 roles,
   demo logins, password `password`), textile UI design system (Tailwind, owner choice over
   Bootstrap/DataTables), organisation masters with company scoping + switcher, route-derived
   authz matrix, `agent/TESTPLAN.md`. Docs: `agent/PLAN.md`, `agent/TESTPLAN.md`.
-- **Phase 2 task 2.1 — audit trail** (`0ae97dc`): `audit_logs` table (JSON `before`/`after`/`changed`,
-  `user_id`, `company_id`, IP, user agent, URL), `App\Support\Audit\AuditLogger` (cast-aware snapshots,
-  redaction of `config/audit.redact` keys) + `AuditObserver` attached globally from
-  `AppServiceProvider` to every class in `config/audit.auditable` (morph aliases registered there too).
-  Timestamp-only saves write nothing; audit rows share the model's transaction.
-  Tests: `tests/Feature/Audit/AuditLogTest.php` (8).
-- **Phase 2 task 2.2 — master schema** (this commit): 7 migrations —
-  `product_types → categories (self-referencing tree) → products (code + barcode unique per company)
-  → product_attributes (8 data types, is_variant/is_required/is_filterable) → attribute_options
-  → product_attribute_values (value + value_num mirror, one row per product×attribute)
-  → product_variants (combination JSON + combo_hash unique per product, SKU/barcode unique per
-  company)`; 8 models + shared `App\Models\Concerns\CompanyScoped` trait (`forCompany()` matches
-  NOTHING on a null scope, `active()`); `hasChildren()` delete guards on type/category/product;
-  all new models registered in `config/audit.php`; `MasterSchemaTest` (11 tests).
-  Gotcha fixed: MySQL 1071 "key too long" — dropped the index on `product_attribute_values.value` (TEXT).
-- ⚠️ **Gotcha:** Laravel caches the controller instance on the matched `Route`, so a
-  constructor-injected per-request value goes stale between requests in the same test app —
-  resolve request scope lazily (`app(CurrentCompany::class)` via `scope()`), as the org controllers do.
+- **Phase 2 task 2.1 — audit trail** (`0ae97dc`): `audit_logs` (JSON `before`/`after`/`changed`,
+  actor, IP, URL), `AuditLogger` + `AuditObserver` attached globally from `AppServiceProvider`
+  for every class in `config/audit.auditable`; redaction, no timestamp noise, shares the save
+  transaction. Tests: `AuditLogTest` (8).
+- **Phase 2 task 2.2 — master schema** (`68717b5`): 7 migrations —
+  `product_types → categories (self-referencing tree) → products → product_attributes
+  (8 data types) → attribute_options → product_attribute_values (value + value_num mirror)
+  → product_variants (combination JSON + combo_hash per product, SKU/barcode unique per company)`;
+  8 models + shared `App\Models\Concerns\CompanyScoped` trait (`forCompany()` matches NOTHING on a
+  null scope); `hasChildren()` delete guards; all audited. Tests: `MasterSchemaTest` (11).
+- **Phase 2 task 2.3 — typed-attribute validation** (this commit): `App\Support\Masters\TypedAttributeValidator`
+  — single authority for the 8 data types (text/number/decimal/measurement/dropdown/multiselect/bool/date):
+  option-membership checks, JSON+dedupe for multiselect, `1/0` bools, **strict ISO dates that refuse
+  2026-02-30 instead of rolling over**, value_num mirrors, canonical decimals; guards for required /
+  unknown code / inactive attribute / cross-company attributes; `laravelRules()` mirrors the service
+  for FormRequests (dropdown → `Rule::in`). Result object `TypedValues` (errors by code, normalized
+  by attribute id, `firstError()` for toasts). Tests: `TypedAttributeValidatorTest` (13).
+  **Suite: 100 passed / 721 assertions, Pint green.**
+- ⚠️ **Gotchas:** (1) Laravel caches the controller instance on the matched `Route` — resolve request
+  scope lazily via `app(CurrentCompany::class)`. (2) MySQL 1071 key-too-long → never index TEXT columns.
+  (3) `new DateTime('2026-02-30')` silently overflows — use `createFromFormat` + `getLastErrors()`.
 
 ## NEXT ACTION (for whoever resumes)
-1. Task **2.3 — typed-attribute validation service**: `TypedAttributeValidator` enforcing the 8
-   data types (text/number/decimal/dropdown/multiselect/bool/date/measurement incl. option
-   membership + numeric mirrors), usable from FormRequests; tests for each type + failure paths.
-   Then 2.4 variant engine (cartesian auto-combine, duplicate combo → friendly error, SKU generation
-   per company), 2.5 suppliers/customers, 2.6 masters UI (gate with `permission:masters.*` so the
-   authz matrix auto-covers it — remember only `organisation.*` routes are covered today, so the
-   pinned route count in `AuthzMatrixTest` will need updating when masters routes land), 2.7 test matrix.
-2. After each task: tests green → Pint → one commit with this file updated (R3/R5), then next task.
-3. Never re-run Phases 0/1 or tasks 2.1/2.2. Test command: `.\run-tests.ps1` · in-memory sqlite tests.
-4. Adding auditable models = `config/audit.php` (`auditable` + `morph_map`). New master tables need
-   the `CompanyScoped` trait + company-scoped unique keys like the existing ones.
+1. Task **2.4 — variant engine**: `VariantEngine` service — cartesian auto-combine of the product's
+   `is_variant && usesOptions()` attributes, `combo_hash` = sha1 of ordered attrId⇒value (idempotent
+   regenerate), SKU generation from product code + option sku tokens (unique **per company**),
+   duplicate-combo → friendly error (not a QueryException), barcode optional/auto. Tests: combination
+   count, idempotency, duplicate rejection message, SKU collision.
+2. Then 2.5 suppliers/customers, 2.6 masters UI (gate with `permission:masters.*` — remember to update
+   the pinned route count in `AuthzMatrixTest` when masters routes land), 2.7 test matrix + TESTPLAN rows.
+3. After each task: tests green → Pint → one commit with this file updated (R3/R5), then next task.
+4. Never re-run Phases 0/1 or tasks 2.1–2.3. Test command: `.\run-tests.ps1` · in-memory sqlite tests.
 
 ---
 
@@ -71,8 +72,8 @@
 | 1.0 | 1 | ~~Awaiting owner approval to start Phase 1~~ | ✅ | owner said "start" |
 | 2.1 | 2 | Audit-log service + global observer | ✅ | `audit_logs` (JSON before/after/changed, actor, IP, URL), `AuditLogger`, config-driven observer, redaction, transactional, 8 tests |
 | 2.2 | 2 | Master schema: types/categories/products/attributes/values/variants | ✅ | 7 migrations, 8 models + `CompanyScoped` trait, audited, 11 schema tests (87 total green) |
-| 2.3 | 2 | Typed-attribute validation service | 🔄 next | text/number/decimal/dropdown/multiselect/bool/date/measurement rules |
-| 2.4 | 2 | Variant engine (auto-combine, duplicate combo, SKU/barcode per company) | ⬜ pending | cartesian combine + combo hash + SKU uniqueness |
+| 2.3 | 2 | Typed-attribute validation service | ✅ | `TypedAttributeValidator` (8 types, required/unknown/inactive guards, `laravelRules()`, `TypedValues` result), 13 tests (100 total green) |
+| 2.4 | 2 | Variant engine (auto-combine, duplicate combo, SKU/barcode per company) | 🔄 next | cartesian combine + combo hash + SKU uniqueness |
 | 2.5 | 2 | Suppliers & customers masters | ⬜ pending | schema + models + CRUD |
 | 2.6 | 2 | Masters UI screens + nav (`permission:masters.*`) | ⬜ pending | product type/category/product/attribute/supplier/customer screens |
 | 2.7 | 2 | Phase 2 test matrix + TESTPLAN update | ⬜ pending | duplicate combo, typed validation, SKU scope, deactivate vs delete |
@@ -153,7 +154,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-04 | MiMo | **Phase 2 task 2.2**: master schema — 7 migrations, 8 models, CompanyScoped trait, combo/SKU unique guards, 11 tests (87 total green) | *(this commit)* |
+| 2026-12-04 | MiMo | **Phase 2 task 2.3**: typed-attribute validator — 8 data types, guards, laravelRules mirror, 13 tests (100 total green) | *(this commit)* |
+| 2026-12-04 | MiMo | **Phase 2 task 2.2**: master schema — 7 migrations, 8 models, CompanyScoped trait, combo/SKU unique guards, 11 tests (87 total green) | `68717b5` |
 | 2026-12-04 | MiMo | **Phase 2 task 2.1**: audit trail — `audit_logs` + `AuditLogger` + global observer + redaction + 8 tests (76 total green) | `0ae97dc` |
 | 2026-12-04 | MiMo | **Phase 1 task 1.4**: route-derived authz matrix (9 tests), CSRF/session/theme checks, `agent/TESTPLAN.md`; Phase 1 complete (68 tests green) | `dd74e65` |
 | 2026-12-04 | MiMo | **Phase 1 task 1.3**: org masters (4 CRUDs, company scoping middleware + switcher, scoped code uniqueness, delete guards, 15 tests, 59 total green) | `86715a0` |

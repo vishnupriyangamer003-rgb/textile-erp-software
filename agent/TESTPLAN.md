@@ -3,7 +3,7 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-04 — 87 tests, 674 assertions, 0 failures · Pint clean · `npm run build` green**
+> Last run: **2026-12-04 — 100 tests, 721 assertions, 0 failures · Pint clean · `npm run build` green**
 
 ---
 
@@ -40,6 +40,7 @@
 | `tests/Feature/Authz/AuthzMatrixTest` | 9 | **route-derived authz matrix**, guest redirects, CSRF token, session cookie, theme bootstrap |
 | `tests/Feature/Audit/AuditLogTest` | 8 | audit rows (create/update/delete, changed-keys only, no timestamp noise, redaction, transaction rollback) |
 | `tests/Feature/Masters/MasterSchemaTest` | 11 | master hierarchy, per-company code/barcode/SKU/combo uniqueness, typed attribute metadata, delete guards |
+| `tests/Feature/Masters/TypedAttributeValidatorTest` | 13 | all 8 data types pass/fail, required/unknown/inactive guards, company isolation, `laravelRules()` mirror |
 
 ---
 
