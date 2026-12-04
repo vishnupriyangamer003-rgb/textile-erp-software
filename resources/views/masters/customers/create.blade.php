@@ -7,7 +7,7 @@
 
     @include('masters._tabs')
 
-    <div class="max-w-3xl">
+    <div class="max-w-3xl" data-modal-content>
         @include('masters.partials.party-form', ['party' => [
             'model' => null,
             'routeBase' => 'masters.customers',

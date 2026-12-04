@@ -8,7 +8,7 @@
         </x-slot>
     </x-page-header>
 
-    <div class="max-w-3xl">
+    <div class="max-w-3xl" data-modal-content>
         <form method="post" action="{{ route('organisation.companies.update', $company) }}">
             @csrf
             @method('PUT')

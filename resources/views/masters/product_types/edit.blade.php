@@ -7,7 +7,7 @@
 
     @include('masters._tabs')
 
-    <div class="max-w-3xl">
+    <div class="max-w-3xl" data-modal-content>
         <form method="post" action="{{ route('masters.product-types.update', $productType) }}">
             @csrf
             @method('PUT')

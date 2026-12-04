@@ -80,7 +80,10 @@
         @if ($attributes->isEmpty())
             <p class="text-sm text-surface-soft">
                 No active attributes configured yet.
-                <a href="{{ route('masters.attributes.create') }}" class="font-semibold text-brand-600 hover:underline">Create an attribute</a>
+                <a href="{{ route('masters.attributes.create') }}"
+                   data-modal-form
+                   data-modal-title="New attribute"
+                   class="font-semibold text-brand-600 hover:underline">Create an attribute</a>
                 to capture GSM, Width, Colour, Size or custom specifications.
             </p>
         @else

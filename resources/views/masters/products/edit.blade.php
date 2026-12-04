@@ -12,7 +12,7 @@
         $manualOpen = (bool) old('_manual_variant');
     @endphp
 
-    <div class="space-y-8">
+    <div class="space-y-8" data-modal-content>
         <div class="max-w-4xl">
             <form method="post" action="{{ route('masters.products.update', $product) }}">
                 @csrf
@@ -26,7 +26,7 @@
                 :pad="false">
             <x-slot name="actions">
                 @can('masters.update')
-                    <form method="post" action="{{ route('masters.products.variants.sync', $product) }}">
+                    <form method="post" action="{{ route('masters.products.variants.sync', $product) }}" data-modal-stay>
                         @csrf
                         <button type="submit" class="btn-primary">Sync combinations</button>
                     </form>
@@ -128,7 +128,7 @@
                                 </td>
                                 @can('masters.update')
                                     <td class="text-right">
-                                        <form id="{{ $formId }}" method="post" action="{{ route('masters.products.variants.update', [$product, $variant]) }}">
+                                        <form id="{{ $formId }}" method="post" action="{{ route('masters.products.variants.update', [$product, $variant]) }}" data-modal-stay>
                                             @csrf
                                             @method('PUT')
                                             <input type="hidden" name="_variant_id" value="{{ $variant->id }}">
@@ -175,7 +175,7 @@
                         </button>
                     </div>
 
-                    <form x-show="open" x-cloak method="post" action="{{ route('masters.products.variants.store', $product) }}" class="mt-5 grid gap-4 sm:grid-cols-2">
+                    <form x-show="open" x-cloak method="post" action="{{ route('masters.products.variants.store', $product) }}" data-modal-stay class="mt-5 grid gap-4 sm:grid-cols-2">
                         @csrf
                         <input type="hidden" name="_manual_variant" value="1">
 

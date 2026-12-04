@@ -7,7 +7,7 @@
 
     @include('masters._tabs')
 
-    <div class="max-w-3xl">
+    <div class="max-w-3xl" data-modal-content>
         <form method="post" action="{{ route('masters.categories.store') }}">
             @csrf
             @include('masters.categories._form')
