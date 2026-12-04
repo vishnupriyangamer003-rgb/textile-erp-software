@@ -3,9 +3,14 @@
 namespace Tests\Feature\Authz;
 
 use App\Models\Branch;
+use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
+use App\Models\Product;
+use App\Models\ProductAttribute;
+use App\Models\ProductType;
+use App\Models\ProductVariant;
 use App\Models\Section;
 use App\Models\Supplier;
 use App\Models\User;
@@ -39,7 +44,7 @@ class AuthzMatrixTest extends TestCase
     /** Module namespace => pinned route count. */
     private const NAMESPACE_PINS = [
         'organisation' => 25, // 4 entities × 6 + switch-company
-        'masters' => 12,      // 2 entities × 6 (suppliers, customers)
+        'masters' => 39,      // 6 entities × 6 + variants sync/store/update
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -59,6 +64,16 @@ class AuthzMatrixTest extends TestCase
     private Supplier $supplier;
 
     private Customer $customer;
+
+    private ProductType $productType;
+
+    private Category $category;
+
+    private Product $product;
+
+    private ProductAttribute $attribute;
+
+    private ProductVariant $variant;
 
     protected function setUp(): void
     {
@@ -89,6 +104,38 @@ class AuthzMatrixTest extends TestCase
             'company_id' => $this->company->id,
             'code' => 'CUS-1',
             'name' => 'Matrix Knits',
+        ]);
+        $this->productType = ProductType::create([
+            'company_id' => $this->company->id,
+            'code' => 'FAB',
+            'name' => 'Fabric',
+        ]);
+        $this->category = Category::create([
+            'company_id' => $this->company->id,
+            'product_type_id' => $this->productType->id,
+            'code' => 'COT',
+            'name' => 'Cotton',
+        ]);
+        $this->product = Product::create([
+            'company_id' => $this->company->id,
+            'product_type_id' => $this->productType->id,
+            'category_id' => $this->category->id,
+            'code' => 'POP1',
+            'name' => 'Poplin',
+        ]);
+        $this->attribute = ProductAttribute::create([
+            'company_id' => $this->company->id,
+            'code' => 'GSM',
+            'name' => 'GSM',
+            'data_type' => 'measurement',
+        ]);
+        $this->variant = ProductVariant::create([
+            'company_id' => $this->company->id,
+            'product_id' => $this->product->id,
+            'sku' => 'POP1-STD',
+            'name' => 'Poplin Standard',
+            'combination' => ['manual' => ['code' => 'MANUAL', 'value' => 'Standard']],
+            'combo_hash' => sha1('matrix-std'),
         ]);
     }
 
@@ -121,6 +168,11 @@ class AuthzMatrixTest extends TestCase
             'section' => $this->section->id,
             'supplier' => $this->supplier->id,
             'customer' => $this->customer->id,
+            'product_type' => $this->productType->id,
+            'category' => $this->category->id,
+            'product' => $this->product->id,
+            'attribute' => $this->attribute->id,
+            'variant' => $this->variant->id,
         ];
 
         return preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($map[$m[1]] ?? $m[1]), $route->uri());

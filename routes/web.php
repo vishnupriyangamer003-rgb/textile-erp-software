@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\Masters\CategoryController;
 use App\Http\Controllers\Masters\CustomerController;
+use App\Http\Controllers\Masters\ProductAttributeController;
+use App\Http\Controllers\Masters\ProductController;
+use App\Http\Controllers\Masters\ProductTypeController;
 use App\Http\Controllers\Masters\SupplierController;
 use App\Http\Controllers\Organisation\BranchController;
 use App\Http\Controllers\Organisation\CompanyController;
@@ -94,6 +98,10 @@ Route::middleware(['auth', 'verified'])->prefix('masters')->name('masters.')->gr
     Route::middleware('permission:masters.view')->group(function () {
         Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
         Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('product-types', [ProductTypeController::class, 'index'])->name('product-types.index');
+        Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::get('products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('attributes', [ProductAttributeController::class, 'index'])->name('attributes.index');
     });
 
     Route::middleware('permission:masters.create')->group(function () {
@@ -102,6 +110,18 @@ Route::middleware(['auth', 'verified'])->prefix('masters')->name('masters.')->gr
 
         Route::get('customers/create', [CustomerController::class, 'create'])->name('customers.create');
         Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
+
+        Route::get('product-types/create', [ProductTypeController::class, 'create'])->name('product-types.create');
+        Route::post('product-types', [ProductTypeController::class, 'store'])->name('product-types.store');
+
+        Route::get('categories/create', [CategoryController::class, 'create'])->name('categories.create');
+        Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+
+        Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('products', [ProductController::class, 'store'])->name('products.store');
+
+        Route::get('attributes/create', [ProductAttributeController::class, 'create'])->name('attributes.create');
+        Route::post('attributes', [ProductAttributeController::class, 'store'])->name('attributes.store');
     });
 
     Route::middleware('permission:masters.update')->group(function () {
@@ -110,10 +130,30 @@ Route::middleware(['auth', 'verified'])->prefix('masters')->name('masters.')->gr
 
         Route::get('customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
         Route::put('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+
+        Route::get('product-types/{product_type}/edit', [ProductTypeController::class, 'edit'])->name('product-types.edit');
+        Route::put('product-types/{product_type}', [ProductTypeController::class, 'update'])->name('product-types.update');
+
+        Route::get('categories/{category}/edit', [CategoryController::class, 'edit'])->name('categories.edit');
+        Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+
+        Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::post('products/{product}/variants', [ProductController::class, 'syncVariants'])->name('products.variants.sync');
+        Route::post('products/{product}/variants/manual', [ProductController::class, 'storeVariant'])->name('products.variants.store');
+        Route::put('products/{product}/variants/{variant}', [ProductController::class, 'updateVariant'])->name('products.variants.update');
+
+        Route::get('attributes/{attribute}/edit', [ProductAttributeController::class, 'edit'])->name('attributes.edit');
+        Route::put('attributes/{attribute}', [ProductAttributeController::class, 'update'])->name('attributes.update');
     });
 
     Route::middleware('permission:masters.delete')->group(function () {
         Route::delete('suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
         Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+
+        Route::delete('product-types/{product_type}', [ProductTypeController::class, 'destroy'])->name('product-types.destroy');
+        Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+        Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+        Route::delete('attributes/{attribute}', [ProductAttributeController::class, 'destroy'])->name('attributes.destroy');
     });
 });

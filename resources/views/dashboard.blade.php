@@ -21,7 +21,7 @@
             <ul class="divide-y divide-surface-line/70">
                 @foreach ([
                     ['Phase 1', 'Shell, auth, RBAC, design system', 'success'],
-                    ['Phase 2', 'Dynamic masters: products, attributes, variants', 'neutral'],
+                    ['Phase 2', 'Dynamic masters: products, attributes, variants', 'success'],
                     ['Phase 3', 'Units, conversions, packages & rolls', 'neutral'],
                     ['Phase 4', 'Inventory ledger, balances, transfers', 'neutral'],
                     ['Phase 5', 'Purchase orders & goods receipt', 'neutral'],
@@ -49,9 +49,9 @@
                 </p>
 
                 <x-empty
-                    title="Masters are next"
-                    description="Products, suppliers, godowns and units arrive in Phase 2 — everything else builds on that master data."
-                    icon="tag"
+                    title="Units & packaging are next"
+                    description="Dynamic masters are ready — Phase 3 adds measurement units, conversions and variable packages/rolls."
+                    icon="ruler"
                 />
             </div>
         </x-card>

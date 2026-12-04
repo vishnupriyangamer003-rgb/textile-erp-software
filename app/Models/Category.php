@@ -67,17 +67,84 @@ class Category extends Model
         return $this->children()->exists() || $this->products()->exists();
     }
 
+    /**
+     * Ids of every category below this one (cycle guard for re-parenting).
+     * Iterative on purpose: a deep tree must not recurse per level.
+     *
+     * @return array<int, int>
+     */
+    public function descendantIds(): array
+    {
+        $ids = [];
+        $frontier = [$this->id];
+
+        while ($frontier !== []) {
+            $children = static::query()
+                ->whereIn('parent_id', $frontier)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->diff($ids)
+                ->reject(fn (int $id) => $id === $this->id)
+                ->values()
+                ->all();
+
+            if ($children === []) {
+                break;
+            }
+
+            $ids = array_merge($ids, $children);
+            $frontier = $children;
+        }
+
+        return $ids;
+    }
+
     /** "Fibre → Cotton → Combed" — breadcrumb for pickers and reports. */
     public function path(): string
     {
         $names = [$this->name];
+        $seen = [$this->id => true];
         $parent = $this->parent;
 
-        while ($parent !== null) {
+        while ($parent !== null && ! isset($seen[$parent->id])) {
+            $seen[$parent->id] = true;
             array_unshift($names, $parent->name);
             $parent = $parent->parent;
         }
 
         return implode(' → ', $names);
+    }
+
+    /**
+     * Build `id => "Root → Child → Leaf"` for every category in a company in
+     * one query so lists and pickers avoid N+1 lazy loading on deep trees.
+     *
+     * @return array<int, string>
+     */
+    public static function pathMapForCompany(?int $companyId): array
+    {
+        $all = static::query()
+            ->forCompany($companyId)
+            ->get(['id', 'parent_id', 'name'])
+            ->keyBy('id');
+
+        $paths = [];
+
+        foreach ($all as $id => $row) {
+            $names = [$row->name];
+            $seen = [$id => true];
+            $parentId = $row->parent_id;
+
+            while ($parentId !== null && $all->has($parentId) && ! isset($seen[$parentId])) {
+                $seen[$parentId] = true;
+                $parent = $all->get($parentId);
+                array_unshift($names, $parent->name);
+                $parentId = $parent->parent_id;
+            }
+
+            $paths[$id] = implode(' → ', $names);
+        }
+
+        return $paths;
     }
 }

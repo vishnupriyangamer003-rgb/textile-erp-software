@@ -9,42 +9,34 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — IN PROGRESS (owner approved with "start") · tasks 2.1–2.5 ✅, 2.6 next** |
-| Code written | Phase 1 complete + audit trail + master schema + typed validation + variant engine + suppliers/customers masters (CRUD, soft delete, shared party UI, seeder) |
-| Tests | **146 passed / 1,087 assertions**, Pint clean, `npm run build` green |
+| Phase | **2 — IN PROGRESS · tasks 2.1–2.6 ✅, 2.7 next** |
+| Code written | Phase 1 complete + audit trail + master schema + typed validation + variant engine + suppliers/customers + full Dynamic Masters UI (types, categories, attributes, products, inline/manual variants, MasterSeeder) |
+| Tests | **146 passed / 1,407 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-04 |
 
 ## WHERE I STOPPED
-**Phase 1 fully complete · Phase 2 approved by owner ("start") · tasks 2.1 → 2.5 done.**
+**Phase 1 fully complete · Phase 2 tasks 2.1 → 2.6 done · 2.7 (Phase 2 tests + MariaDB refresh + push) next.**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
-- **2.1 audit trail** (`0ae97dc`): `audit_logs` + `AuditLogger` + global `AuditObserver` from
-  `config/audit.auditable`; redaction, transactional, no timestamp noise. `AuditLogTest` (8).
-- **2.2 master schema** (`68717b5`): 7 migrations `product_types → categories (tree) → products →
-  product_attributes (8 types) → attribute_options → product_attribute_values → product_variants`;
-  8 models + `CompanyScoped` trait; `combo_hash` per product, `sku`/`barcode` per company.
-  `MasterSchemaTest` (11).
-- **2.3 typed-attribute validation** (`8811af3`): `App\Support\Masters\TypedAttributeValidator` +
-  `TypedValues` — 8 data types, required/unknown/inactive/company guards, `laravelRules()` mirror,
-  strict ISO dates (no 2026-02-30 rollover). `TypedAttributeValidatorTest` (13).
-- **2.4 variant engine** (`9ccd05c`): `App\Support\Masters\VariantEngine` (+ `VariantException`,
-  `VariantSyncResult`) — axes = `is_variant` ∧ option-based ∧ active ∧ company's own; cartesian
-  `combinations()`; `hash()` sha1 over ordered attrId=value; SKU = `PRODUCTCODE-OPT1-OPT2`
-  (option `skuToken()` → explicit code or value slug); `sync()` is idempotent, runs in **one
-  transaction** (a SKU collision rolls back half-generated sets) and *deactivates* stale combos —
-  never deletes (inventory will reference them later). Friendly `VariantException` for
-  duplicate combos/collisions instead of a QueryException 500. `VariantEngineTest` (14).
-- **2.5 suppliers & customers** (this commit): spec `agent/phase-2.5-spec.md` executed in full.
-  Migrations (`deleted_at` + `(company_id, deleted_at)` index), `SoftDeletes` on both models,
-  shared `masters/partials/party-form` + `party-index` (driven by a `$party` config array),
-  customer screens created, supplier `_form.blade.php` removed, sidebar "Masters" now links to
-  `masters.suppliers.index`, `PartySeeder` (3+3 per active company, one inactive each, idempotent —
-  verified by seeding a temp sqlite twice). Tests: `PartyMasterCases` trait with 15 cases used by
-  `SupplierMasterTest` + `CustomerMasterTest` (30 tests), `AuthzMatrixTest` now walks **two**
-  namespaces (organisation 25 routes / masters 12 routes, both pinned with their permission sets).
-  **Suite: 146 passed / 1,087 assertions, Pint green, build green.**
+- **2.1–2.5** (`0ae97dc` → `2ffed29`): audit trail (`AuditLogTest`), master schema (`MasterSchemaTest`),
+  typed validator (`TypedAttributeValidatorTest`), variant engine (`VariantEngineTest`),
+  suppliers/customers (`SupplierMasterTest` + `CustomerMasterTest`).
+- **2.6 masters UI & seeder** (this commit):
+  - Controllers & FormRequests (`ProductTypeController`, `CategoryController`, `ProductController`,
+    `ProductAttributeController`, `ProductVariantRequest`, plus `Category::descendantIds()` and
+    `Category::pathMapForCompany()`).
+  - Views under `resources/views/masters/{product_types,categories,attributes,products}/*` with
+    6-tab navigation (`_tabs.blade.php`), sidebar `active` pattern matching (`config/navigation.php`),
+    dashboard Phase 2 status update, `Value | CODE` option token parsing, data-type lock when values
+    exist, inactive historical attribute value preservation, `is_filterable` product list filters,
+    `VariantEngine::sync()` + inline variant edit (`sku`, `barcode`, `name`, `is_active`) + manual
+    variant creation (`combo_hash` uniqueness check).
+  - `MasterSeeder` (idempotent demo textile types, category tree, all 8 attribute types, products,
+    variants) wired into `DatabaseSeeder`.
+- `AuthzMatrixTest` updated to pin **39** `masters.*` routes with all 5 resource placeholders.
+  - **Suite: 146 passed / 1,407 assertions, Pint clean, `npm run build` green.**
 - ⚠️ **Gotchas:** (1) Laravel caches the controller instance on the matched `Route` — resolve scope
   lazily. (2) Never index TEXT (MySQL 1071). (3) `new DateTime('2026-02-30')` rolls over — use
   `createFromFormat` + `getLastErrors()`. (4) A `hasMany` relation already pins the FK, so a
@@ -53,22 +45,16 @@
   *combination* is keyed by axis id, intermediate option sets are lists. (6) `$model->fresh()`
   bypasses global scopes and still returns a **soft-deleted** row — assert trashing with a normal
   query, not `fresh()`/`is null`. (7) A soft-deleted party keeps its `(company_id, code)` unique
-  slot forever by design; never add trashed-filtering to the party `Rule::unique`.
+  slot forever by design; never add trashed-filtering to the party `Rule::unique`. (8) When using
+  inline `<form>` per table row in `.erp-table`, place `<form id="...">` inside a `<td>` and bind
+  row inputs via HTML5 `form="..."` (never wrap `<tr>` in `<form>`).
 
 ## NEXT ACTION (for whoever resumes)
-1. Task **2.6 — masters UI screens**: product types, categories (tree), products, typed attributes
-   and variants screens under `app/Http/Controllers/Masters/`, all gated
-   `permission:masters.view|create|update|delete`, reusing the `masters/partials` + design-system
-   components. Add the corresponding nav entries under Setup (the party tabs at
-   `masters/_tabs.blade.php` are the place to extend for the new master tabs).
-2. If 2.6 registers new `masters.*` routes, update the pinned counts in `AuthzMatrixTest`
-   (`NAMESPACE_PINS` / `NAMESPACE_PERMISSIONS` — currently organisation 25, masters 12).
-3. Then **2.7 phase-2 test matrix** + TESTPLAN §5 phase-2 rows.
-4. After each task: tests green → Pint → one commit with this file updated (R3/R5), then next task.
-5. Never re-run Phases 0/1 or tasks 2.1–2.5. Test command: `.\run-tests.ps1` · in-memory sqlite.
-6. ⚠️ The `suppliers`/`customers` migrations were edited in place (soft deletes) while still
-   uncommitted — the dev MariaDB needs an owner-supervised `php artisan migrate:fresh` before the
-   app can be clicked through. Tests are unaffected (in-memory sqlite).
+1. Task **2.7 — Phase 2 test matrix** (`ProductTypeMasterTest`, `CategoryMasterTest`,
+   `ProductAttributeMasterTest`, `ProductMasterTest`, `DatabaseSeeder` idempotency) + `TESTPLAN.md` §5
+   Phase 2 rows.
+2. Refresh & seed local dev MariaDB (`php artisan migrate:fresh --seed`, double-seed idempotency check,
+   Apache live smoke check), commit 2.7, and `git push origin main`.
 
 ---
 
@@ -90,8 +76,8 @@
 | 2.3 | 2 | Typed-attribute validation service | ✅ | `TypedAttributeValidator` (8 types, required/unknown/inactive guards, `laravelRules()`, `TypedValues` result), 13 tests (100 total green) |
 | 2.4 | 2 | Variant engine (auto-combine, duplicate combo, SKU/barcode per company) | ✅ | `VariantEngine` — cartesian combine, idempotent sync, deactivate-stale, txn-safe SKU collisions, 14 tests |
 | 2.5 | 2 | Suppliers & customers masters | ✅ | soft deletes, shared `masters/partials/party-*` UI, customer screens, nav link, `PartySeeder`, 30 party tests + 2-namespace authz matrix |
-| 2.6 | 2 | Masters UI screens + nav (`permission:masters.*`) | 🔄 next | product type/category/product/attribute screens (suppliers/customers done in 2.5) |
-| 2.7 | 2 | Phase 2 test matrix + TESTPLAN update | ⬜ pending | duplicate combo, typed validation, SKU scope, deactivate vs delete |
+| 2.6 | 2 | Masters UI screens + nav (`permission:masters.*`) | ✅ | product type/category/attribute/product/variant CRUD UI, 6-tab nav, filterable attrs, `MasterSeeder`, 39-route `masters` authz matrix |
+| 2.7 | 2 | Phase 2 test matrix + TESTPLAN update | 🔄 next | HTTP master CRUD tests, cycle guard, variant manual/inline tests, seeder idempotency, TESTPLAN §5 |
 | 3.x | 3 | Units, conversions, packages/rolls | ⬜ pending | |
 | 4.x | 4 | StockPostingService + ledger/balances | ⬜ pending | |
 | 5.x | 5 | Purchase + GRN | ⬜ pending | |
@@ -169,7 +155,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-04 | Buffy | **Phase 2 task 2.5**: suppliers & customers — soft deletes, shared party partials, customer screens, nav link, `PartySeeder`, `PartyMasterCases` + 2 suites, namespace-driven authz matrix, docs (146 tests green) | *(this commit)* |
+| 2026-12-04 | Antigravity | **Phase 2 task 2.6**: dynamic masters UI (product types, categories, attributes, products, inline + manual variants), 6-tab nav, `MasterSeeder`, 39-route `AuthzMatrixTest` (146 tests / 1,407 assertions green) | *(this commit)* |
+| 2026-12-04 | Buffy | **Phase 2 task 2.5**: suppliers & customers — soft deletes, shared party partials, customer screens, nav link, `PartySeeder`, `PartyMasterCases` + 2 suites, namespace-driven authz matrix, docs (146 tests green) | `2ffed29` |
 | 2026-12-04 | MiMo | **Phase 2 task 2.4**: variant engine — cartesian combine, idempotent transactional sync, SKU tokens, deactivate-stale, 14 tests (114 total green) | `9ccd05c` |
 | 2026-12-04 | MiMo | **Phase 2 task 2.3**: typed-attribute validator — 8 data types, guards, laravelRules mirror, 13 tests (100 total green) | `8811af3` |
 | 2026-12-04 | MiMo | **Phase 2 task 2.2**: master schema — 7 migrations, 8 models, CompanyScoped trait, combo/SKU unique guards, 11 tests (87 total green) | `68717b5` |

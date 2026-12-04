@@ -27,7 +27,7 @@
 
             @foreach ($group['items'] as $item)
                 @if ($item['route'])
-                    @php($isActive = request()->routeIs($item['route']))
+                    @php($isActive = request()->routeIs($item['active'] ?? $item['route']))
 
                     <a href="{{ route($item['route']) }}"
                        @class(['nav-item', 'is-active' => $isActive])
@@ -53,7 +53,7 @@
     <div class="border-t border-surface-line px-5 py-3">
         <p class="text-[11px] leading-relaxed text-surface-soft">
             {{ config('app.name') }} · v0.1<br>
-            Laravel 12 · Phase 1
+            Laravel 12 · Phase 2
         </p>
     </div>
 </aside>

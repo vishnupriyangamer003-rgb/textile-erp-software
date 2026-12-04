@@ -22,8 +22,9 @@ class DatabaseSeeder extends Seeder
 
         $company = $this->seedOrganisation();
 
-        // Phase 2 task 2.5 — demo suppliers/customers for every active company.
+        // Phase 2 tasks 2.5 & 2.6 — demo parties and dynamic masters per active company.
         $this->call(PartySeeder::class);
+        $this->call(MasterSeeder::class);
 
         // Local demo logins — development only, never assume these exist in production.
         $demoUsers = [

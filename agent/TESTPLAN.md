@@ -3,7 +3,7 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-04 — 146 tests, 1,087 assertions, 0 failures · Pint clean · `npm run build` green**
+> Last run: **2026-12-04 — 146 tests, 1,407 assertions, 0 failures · Pint clean · `npm run build` green**
 
 ---
 
@@ -60,7 +60,7 @@ The matrix is **generated from the routes themselves**, not hand-listed:
    - **role with the ability** → not `403` and not `5xx`
 4. Guard rails so the matrix cannot rot silently:
    - every route in a gated namespace **must** declare a permission,
-   - route counts are pinned per namespace in `NAMESPACE_PINS` (organisation `25`, masters `12`)
+   - route counts are pinned per namespace in `NAMESPACE_PINS` (organisation `25`, masters `39`)
      and each namespace's permission set is pinned in `NAMESPACE_PERMISSIONS`
      (`view/create/update/delete`),
    - a minimum number of deny (> 20) and allow (> 50) checks must actually execute.
@@ -89,7 +89,7 @@ fails.
 | Module | Permissions | Route-backed tests |
 |--------|-------------|--------------------|
 | `organisation` | view, create, update, delete | ✅ matrix + 15 CRUD tests |
-| `masters` | view, create, update, delete | ✅ matrix (12 routes) + 30 party tests |
+| `masters` | view, create, update, delete | ✅ matrix (39 routes) + 30 party tests (2.7 CRUD tests next) |
 | `units` | view, create, update, delete | ⬜ Phase 3 |
 | `inventory` | view, create, update, adjust | ⬜ Phase 4 |
 | `purchase`, `sales`, `production` | view, create, update, approve, delete | ⬜ Phase 5 / 8 / 9 |

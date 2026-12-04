@@ -1,5 +1,9 @@
 @php
     $tabs = [
+        ['label' => 'Products', 'route' => 'masters.products.index', 'pattern' => 'masters.products.*'],
+        ['label' => 'Product types', 'route' => 'masters.product-types.index', 'pattern' => 'masters.product-types.*'],
+        ['label' => 'Categories', 'route' => 'masters.categories.index', 'pattern' => 'masters.categories.*'],
+        ['label' => 'Attributes', 'route' => 'masters.attributes.index', 'pattern' => 'masters.attributes.*'],
         ['label' => 'Suppliers', 'route' => 'masters.suppliers.index', 'pattern' => 'masters.suppliers.*'],
         ['label' => 'Customers', 'route' => 'masters.customers.index', 'pattern' => 'masters.customers.*'],
     ];

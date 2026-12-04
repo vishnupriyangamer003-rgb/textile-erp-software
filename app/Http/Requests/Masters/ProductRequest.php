@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Requests\Masters;
+
+use App\Support\CurrentCompany;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class ProductRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        $product = $this->route('product');
+        $companyId = app(CurrentCompany::class)->id();
+        $productTypeId = $this->input('product_type_id');
+
+        return [
+            'product_type_id' => [
+                'required', 'integer',
+                Rule::exists('product_types', 'id')->where('company_id', $companyId),
+            ],
+            'category_id' => [
+                'nullable', 'integer',
+                Rule::exists('categories', 'id')->where(
+                    fn ($query) => $query->where('company_id', $companyId)
+                        ->where('product_type_id', $productTypeId),
+                ),
+            ],
+            'name' => ['required', 'string', 'max:150'],
+            'code' => [
+                'required', 'string', 'max:64',
+                'regex:/^[A-Z0-9_-]+$/',
+                Rule::unique('products', 'code')
+                    ->where('company_id', $companyId)
+                    ->ignore($product?->id),
+            ],
+            'barcode' => [
+                'nullable', 'string', 'max:64',
+                Rule::unique('products', 'barcode')
+                    ->where('company_id', $companyId)
+                    ->ignore($product?->id),
+            ],
+            'description' => ['nullable', 'string', 'max:255'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    public function prepareForValidation(): void
+    {
+        if (is_string($this->input('code'))) {
+            $this->merge(['code' => strtoupper(trim($this->input('code')))]);
+        }
+
+        if ($this->input('barcode') === '') {
+            $this->merge(['barcode' => null]);
+        }
+
+        if ($this->input('category_id') === '') {
+            $this->merge(['category_id' => null]);
+        }
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'code' => 'product code',
+            'product_type_id' => 'product type',
+            'category_id' => 'category',
+        ];
+    }
+}

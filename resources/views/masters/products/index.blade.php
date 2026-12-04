@@ -1,0 +1,166 @@
+<x-app-layout title="Products">
+    <x-page-header
+        title="Products"
+        subtitle="Core goods master across yarn, fabric, garments, dyes and spares, with typed attributes and variants."
+    >
+        <x-slot name="actions">
+            @can('masters.create')
+                <a href="{{ route('masters.products.create') }}" class="btn-primary">
+                    <x-icon name="plus" :size="16" /> New product
+                </a>
+            @endcan
+        </x-slot>
+    </x-page-header>
+
+    @include('masters._tabs')
+
+    @php
+        $hasFilters = request()->filled('q')
+            || request()->filled('product_type_id')
+            || request()->filled('category_id')
+            || collect($attrFilters)->filter(fn ($v) => $v !== null && trim((string) $v) !== '')->isNotEmpty();
+    @endphp
+
+    <x-card :pad="false">
+        <div class="border-b border-surface-line p-4">
+            <form method="get" class="space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="search" name="q" value="{{ request('q') }}" placeholder="Search name, code or barcode…"
+                           class="field w-full py-1.5 sm:w-64" aria-label="Search products">
+
+                    <select name="product_type_id" class="field w-full py-1.5 sm:w-48" aria-label="Filter by product type">
+                        <option value="">All product types</option>
+                        @foreach ($productTypes as $type)
+                            <option value="{{ $type->id }}" @selected((string) request('product_type_id') === (string) $type->id)>
+                                {{ $type->name }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <select name="category_id" class="field w-full py-1.5 sm:w-56" aria-label="Filter by category">
+                        <option value="">All categories</option>
+                        @foreach ($categories as $cat)
+                            <option value="{{ $cat->id }}" @selected((string) request('category_id') === (string) $cat->id)>
+                                {{ $categoryPaths[$cat->id] ?? $cat->name }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <button type="submit" class="btn-secondary">Filter</button>
+                    @if ($hasFilters)
+                        <a href="{{ route('masters.products.index') }}" class="btn-ghost">Clear</a>
+                    @endif
+                </div>
+
+                @if ($filterableAttributes->isNotEmpty())
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-surface-soft">Attributes:</span>
+                        @foreach ($filterableAttributes as $attr)
+                            @php($currentVal = (string) ($attrFilters[$attr->code] ?? ''))
+                            @if ($attr->usesOptions())
+                                <select name="attr[{{ $attr->code }}]" class="field w-auto py-1 text-xs"
+                                        aria-label="Filter by {{ $attr->name }}">
+                                    <option value="">{{ $attr->name }} (any)</option>
+                                    @foreach ($attr->options as $opt)
+                                        <option value="{{ $opt->value }}" @selected($currentVal === $opt->value)>
+                                            {{ $attr->name }}: {{ $opt->value }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @elseif ($attr->data_type === 'bool')
+                                <select name="attr[{{ $attr->code }}]" class="field w-auto py-1 text-xs"
+                                        aria-label="Filter by {{ $attr->name }}">
+                                    <option value="">{{ $attr->name }} (any)</option>
+                                    <option value="1" @selected($currentVal === '1')>{{ $attr->name }}: Yes</option>
+                                    <option value="0" @selected($currentVal === '0')>{{ $attr->name }}: No</option>
+                                </select>
+                            @else
+                                <input type="{{ $attr->isNumeric() ? 'number' : ($attr->data_type === 'date' ? 'date' : 'text') }}"
+                                       @if ($attr->isNumeric()) step="any" @endif
+                                       name="attr[{{ $attr->code }}]"
+                                       value="{{ $currentVal }}"
+                                       placeholder="{{ $attr->name }}{{ $attr->unit_hint ? ' ('.$attr->unit_hint.')' : '' }}"
+                                       class="field w-36 py-1 text-xs"
+                                       aria-label="Filter by {{ $attr->name }}">
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
+            </form>
+        </div>
+
+        @if ($products->isEmpty())
+            <x-empty
+                title="No products yet"
+                description="Create your first product, assign typed attributes, and generate or manage its SKU variants."
+                icon="box"
+            >
+                <x-slot name="action">
+                    @can('masters.create')
+                        <a href="{{ route('masters.products.create') }}" class="btn-primary">New product</a>
+                    @endcan
+                </x-slot>
+            </x-empty>
+        @else
+            <div class="overflow-x-auto">
+                <table class="erp-table">
+                    <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Product type</th>
+                        <th>Category</th>
+                        <th class="text-right">Active variants</th>
+                        <th>Status</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach ($products as $product)
+                        <tr>
+                            <td class="font-mono text-xs font-semibold text-surface-soft">{{ $product->code }}</td>
+                            <td>
+                                <span class="font-semibold">{{ $product->name }}</span>
+                                @if ($product->barcode)
+                                    <span class="block font-mono text-xs text-surface-soft">Barcode: {{ $product->barcode }}</span>
+                                @endif
+                            </td>
+                            <td class="text-surface-soft">{{ $product->productType?->name ?: '—' }}</td>
+                            <td class="text-surface-soft">
+                                {{ $product->category_id ? ($categoryPaths[$product->category_id] ?? $product->category?->name) : '—' }}
+                            </td>
+                            <td class="num">{{ $product->variants_count }}</td>
+                            <td>
+                                @if ($product->is_active)
+                                    <span class="pill pill-success">Active</span>
+                                @else
+                                    <span class="pill pill-neutral">Inactive</span>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-1">
+                                    @can('masters.update')
+                                        <a href="{{ route('masters.products.edit', $product) }}" class="btn-ghost">Edit</a>
+                                    @endcan
+                                    @can('masters.delete')
+                                        <form method="post" action="{{ route('masters.products.destroy', $product) }}"
+                                              onsubmit="return confirm('Delete product {{ $product->name }}?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn-ghost text-rose-600 hover:text-rose-700">Delete</button>
+                                        </form>
+                                    @endcan
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="border-t border-surface-line px-4 py-3">
+                {{ $products->links() }}
+            </div>
+        @endif
+    </x-card>
+</x-app-layout>
