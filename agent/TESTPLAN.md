@@ -3,7 +3,7 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-04 — 100 tests, 721 assertions, 0 failures · Pint clean · `npm run build` green**
+> Last run: **2026-12-04 — 114 tests, 766 assertions, 0 failures · Pint clean · `npm run build` green**
 
 ---
 
@@ -41,6 +41,7 @@
 | `tests/Feature/Audit/AuditLogTest` | 8 | audit rows (create/update/delete, changed-keys only, no timestamp noise, redaction, transaction rollback) |
 | `tests/Feature/Masters/MasterSchemaTest` | 11 | master hierarchy, per-company code/barcode/SKU/combo uniqueness, typed attribute metadata, delete guards |
 | `tests/Feature/Masters/TypedAttributeValidatorTest` | 13 | all 8 data types pass/fail, required/unknown/inactive guards, company isolation, `laravelRules()` mirror |
+| `tests/Feature/Masters/VariantEngineTest` | 14 | axes selection, cartesian combine, idempotent sync, deactivate/reactivate, SKU tokens, both collision errors |
 
 ---
 
@@ -101,7 +102,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | Phase | Must-hold logic | Status |
 |-------|-----------------|--------|
 | 1 | unauthenticated → redirect; denied permission → 403; company scope isolation; session/CSRF present; theme persists | ✅ |
-| 2 | duplicate variant combo rejected, typed attribute validation, SKU uniqueness per company, deactivate vs delete | ⬜ |
+| 2 | duplicate variant combo rejected ✅, typed attribute validation ✅, SKU uniqueness per company ✅, deactivate vs delete (UI, 2.6) ⬜ | 🔄 |
 | 3 | kg↔g / m↔cm / m²↔ft² conversions, kg↔m **rejected**, product-specific override, rounding, variable roll partial issue, package sum == aggregate balance, lineage integrity | ⬜ |
 | 4 | atomic posting (forced exception rolls both back), negative stock blocked, transfer reconciles both sides, concurrent double-issue never oversells, posted rows immutable, balance == Σ ledger | ⬜ |
 | 5 | allocation sum == accepted qty, partial receipt math, override permission + audit row, quality-held qty not issuable | ⬜ |
