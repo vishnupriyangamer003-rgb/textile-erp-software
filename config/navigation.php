@@ -1,0 +1,58 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Sidebar navigation (single source of truth)
+|--------------------------------------------------------------------------
+| Every module link is permission-gated: an item is only rendered when the
+| authenticated user passes Gate::allows($permission). Items without a route
+| are shown as disabled placeholders so operators can see the roadmap
+| (PLAN.md §3 module map) without clicking into a 404.
+|
+| 'accent' maps to tailwind.config.js -> theme.extend.colors.module
+*/
+
+return [
+    [
+        'label' => 'Overview',
+        'items' => [
+            ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'grid', 'permission' => null],
+            ['label' => 'Approvals queue', 'route' => null, 'icon' => 'check', 'permission' => 'approvals.approve', 'phase' => 'Phase 11'],
+        ],
+    ],
+    [
+        'label' => 'Setup',
+        'items' => [
+            ['label' => 'Organisation', 'route' => null, 'icon' => 'building', 'permission' => 'organisation.view', 'accent' => 'purchase', 'phase' => 'Phase 1.3'],
+            ['label' => 'Masters', 'route' => null, 'icon' => 'tag', 'permission' => 'masters.view', 'accent' => 'inventory', 'phase' => 'Phase 2'],
+            ['label' => 'Units & packaging', 'route' => null, 'icon' => 'ruler', 'permission' => 'units.view', 'accent' => 'inventory', 'phase' => 'Phase 3'],
+        ],
+    ],
+    [
+        'label' => 'Operations',
+        'items' => [
+            ['label' => 'Inventory', 'route' => null, 'icon' => 'box', 'permission' => 'inventory.view', 'accent' => 'inventory', 'phase' => 'Phase 4'],
+            ['label' => 'Stock adjustments', 'route' => null, 'icon' => 'sliders', 'permission' => 'inventory.adjust', 'accent' => 'inventory', 'phase' => 'Phase 4'],
+            ['label' => 'Purchase & GRN', 'route' => null, 'icon' => 'cart', 'permission' => 'purchase.view', 'accent' => 'purchase', 'phase' => 'Phase 5'],
+            ['label' => 'Quality', 'route' => null, 'icon' => 'shield', 'permission' => 'quality.view', 'accent' => 'quality', 'phase' => 'Phase 6'],
+            ['label' => 'Formulas & BOM', 'route' => null, 'icon' => 'function', 'permission' => 'formulas.view', 'accent' => 'formula', 'phase' => 'Phase 7'],
+            ['label' => 'Sales', 'route' => null, 'icon' => 'receipt', 'permission' => 'sales.view', 'accent' => 'sales', 'phase' => 'Phase 8'],
+            ['label' => 'Production', 'route' => null, 'icon' => 'cog', 'permission' => 'production.view', 'accent' => 'production', 'phase' => 'Phase 9'],
+            ['label' => 'WIP & routes', 'route' => null, 'icon' => 'route', 'permission' => 'wip.view', 'accent' => 'wip', 'phase' => 'Phase 10'],
+        ],
+    ],
+    [
+        'label' => 'Insight & control',
+        'items' => [
+            ['label' => 'Reports', 'route' => null, 'icon' => 'chart', 'permission' => 'reports.view', 'accent' => 'sales', 'phase' => 'Phase 11'],
+            ['label' => 'Audit log', 'route' => null, 'icon' => 'history', 'permission' => 'audit.view', 'phase' => 'Phase 11'],
+        ],
+    ],
+    [
+        'label' => 'Administration',
+        'items' => [
+            ['label' => 'Profile', 'route' => 'profile.edit', 'icon' => 'user', 'permission' => null],
+            ['label' => 'Roles & permissions', 'route' => null, 'icon' => 'key', 'permission' => 'settings.view', 'phase' => 'Phase 11'],
+        ],
+    ],
+];

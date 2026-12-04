@@ -1,3 +1,232 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ------------------------------------------------------------------
+   Textile ERP design tokens
+   Light is the default; toggling .dark on <html> flips every surface.
+   Values are RGB triplets so Tailwind's /opacity syntax keeps working.
+------------------------------------------------------------------- */
+:root {
+    --surface-base: 244 247 251;   /* app background  */
+    --surface-card: 255 255 255;   /* cards, tables   */
+    --surface-muted: 241 245 249;  /* zebra rows, chips */
+    --surface-line: 226 232 240;   /* borders         */
+    --surface-ink: 15 23 42;       /* primary text    */
+    --surface-soft: 100 116 139;   /* secondary text  */
+    --brand-glow: 99 102 241 / 0.14;
+}
+
+.dark {
+    --surface-base: 11 16 32;
+    --surface-card: 19 26 45;
+    --surface-muted: 30 41 59;
+    --surface-line: 42 55 79;
+    --surface-ink: 226 232 240;
+    --surface-soft: 148 163 184;
+    --brand-glow: 99 102 241 / 0.28;
+}
+
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-surface-base text-surface-ink antialiased;
+        font-feature-settings: 'cv11', 'ss01';
+    }
+
+    ::selection {
+        @apply bg-brand-500/25 text-surface-ink;
+    }
+
+    /* Slim, themed scrollbars for long operational lists */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(var(--surface-line)) transparent;
+    }
+
+    *::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+        @apply rounded-full bg-surface-line;
+        border: 3px solid transparent;
+        background-clip: content-box;
+    }
+
+    *::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    :focus-visible {
+        @apply outline-none ring-2 ring-brand-500/60 ring-offset-2 ring-offset-surface-base;
+    }
+}
+
+@layer components {
+    /* ---------------- Layout shell ---------------- */
+    .erp-page {
+        @apply mx-auto w-full max-w-[1600px] px-5 py-6 lg:px-8 lg:py-8;
+    }
+
+    .erp-card {
+        @apply rounded-xl border border-surface-line bg-surface-card shadow-card;
+    }
+
+    .erp-card-pad {
+        @apply p-5;
+    }
+
+    .erp-section-title {
+        @apply mb-4 flex items-center justify-between gap-3;
+    }
+
+    /* ---------------- Buttons ---------------- */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold
+               transition duration-150 disabled:cursor-not-allowed disabled:opacity-50
+               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50;
+    }
+
+    .btn-primary {
+        @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800;
+    }
+
+    .btn-secondary {
+        @apply btn border border-surface-line bg-surface-card text-surface-ink hover:bg-surface-muted;
+    }
+
+    .btn-ghost {
+        @apply btn text-surface-soft hover:bg-surface-muted hover:text-surface-ink;
+    }
+
+    .btn-danger {
+        @apply btn bg-rose-600 text-white hover:bg-rose-700;
+    }
+
+    /* ---------------- Badges / pills ---------------- */
+    .pill {
+        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    }
+
+    .pill-neutral {
+        @apply pill bg-surface-muted text-surface-soft;
+    }
+
+    .pill-success {
+        @apply pill bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300;
+    }
+
+    .pill-warning {
+        @apply pill bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300;
+    }
+
+    .pill-danger {
+        @apply pill bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300;
+    }
+
+    .pill-info {
+        @apply pill bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300;
+    }
+
+    /* ---------------- Navigation ---------------- */
+    .nav-item {
+        @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-surface-soft
+               transition hover:bg-surface-muted hover:text-surface-ink;
+    }
+
+    .nav-item.is-active {
+        @apply bg-brand-600/10 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300;
+    }
+
+    .nav-item.is-disabled {
+        @apply cursor-default opacity-45;
+    }
+
+    .nav-group-label {
+        @apply px-3 pb-1.5 pt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-surface-soft/70;
+    }
+
+    /* ---------------- Tables (modern grid) ---------------- */
+    .erp-table {
+        @apply w-full border-collapse text-sm;
+    }
+
+    .erp-table thead th {
+        @apply whitespace-nowrap border-b border-surface-line bg-surface-muted/70 px-4 py-3 text-left
+               text-[11px] font-bold uppercase tracking-wider text-surface-soft;
+    }
+
+    .erp-table tbody td {
+        @apply border-b border-surface-line/70 px-4 py-3 align-middle text-surface-ink;
+    }
+
+    .erp-table tbody tr {
+        @apply transition hover:bg-surface-muted/60;
+    }
+
+    .erp-table tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+    .erp-table .num {
+        @apply font-mono text-right tabular-nums;
+    }
+
+    /* ---------------- Forms ---------------- */
+    .field {
+        @apply block w-full rounded-lg border-surface-line bg-surface-card text-sm text-surface-ink
+               placeholder:text-surface-soft/70 focus:border-brand-500 focus:ring-brand-500/40;
+    }
+
+    .field-label {
+        @apply mb-1.5 block text-sm font-semibold text-surface-ink;
+    }
+
+    /* ---------------- States ---------------- */
+    .empty-state {
+        @apply flex flex-col items-center justify-center gap-3 px-6 py-14 text-center;
+    }
+
+    .empty-state h3 {
+        @apply text-base font-semibold text-surface-ink;
+    }
+
+    .empty-state p {
+        @apply max-w-md text-sm text-surface-soft;
+    }
+
+    .skeleton {
+        @apply relative overflow-hidden rounded-md bg-surface-muted;
+    }
+
+    .skeleton::after {
+        content: '';
+        @apply absolute inset-0 -translate-x-full animate-[shimmer_1.4s_infinite] bg-gradient-to-r
+               from-transparent via-white/60 to-transparent;
+    }
+
+    .dark .skeleton::after {
+        @apply via-white/10;
+    }
+
+    /* KPI tile */
+    .kpi {
+        @apply erp-card relative overflow-hidden p-5;
+    }
+
+    .kpi::before {
+        content: '';
+        @apply absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-500 to-brand-300 opacity-70;
+    }
+}
+
+@layer utilities {
+    .text-balance {
+        text-wrap: balance;
+    }
+}

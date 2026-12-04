@@ -9,25 +9,35 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **1 — in progress (task 1.1 ✅, 1.2 next)** |
-| Code written | Laravel skeleton + Breeze auth + Spatie RBAC (52 permissions, 5 roles) |
-| Tests | **36 passed / 149 assertions**, Pint clean (`.\run-tests.ps1`) |
+| Phase | **1 — in progress (tasks 1.1 ✅, 1.2 ✅, 1.3 next)** |
+| Code written | Laravel + Breeze auth + Spatie RBAC + textile UI shell/design system |
+| Tests | **44 passed / 236 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-04 |
 
 ## WHERE I STOPPED
-Task **1.1 complete**: Breeze 2.4.2 (Blade) installed, spatie/laravel-permission 6.25.0 installed,
-permission tables migrated (+`description` column), `RolePermissionSeeder` created (52 permissions /
-5 roles), `Gate::before` super-admin override in `AppServiceProvider`, 4 demo logins seeded,
-`tests/Feature/RbacTest.php` (11 tests) added. Full suite 36/36 green, Pint green.
-Everything above is committed together with this STATUS update.
+Tasks **1.1 and 1.2 complete**.
+- **1.1**: Breeze 2.4.2 (Blade), spatie/laravel-permission 6.25.0, 52 permissions / 5 roles,
+  idempotent `RolePermissionSeeder`, `Gate::before` super-admin override, 4 demo logins
+  (password `password`), `tests/Feature/RbacTest.php` (11 tests). Commit `c64bc21`.
+- **1.2** (owner chose *"Tailwind only + modern grid"* over Bootstrap/DataTables): textile design
+  system on Tailwind — `tailwind.config.js` (brand/module/surface CSS-var tokens, dark mode),
+  `resources/css/app.css` (buttons/pills/tables/KPI/skeleton/nav classes), `AppLayout` shell
+  (sidebar + topbar + flash toasts), `config/navigation.php` permission-filtered nav rendered via
+  `AppLayout::navGroups()`, components `icon` (25 inline SVGs), `page-header`, `kpi`, `card`,
+  `empty`, themed dashboard, Alpine theme store (persisted light/dark),
+  `tests/Feature/Ui/ShellTest.php` (8 tests). Suite 44/44 green, Pint green, build green,
+  live login page 200 with new hashed assets.
 
 ## NEXT ACTION (for whoever resumes)
-1. Task **1.2 — UI design system**: textile-themed layout (sidebar/topbar/theme toggle/toasts/
-   KPI cards/DataTables wrapper), replace Breeze's default look. See `PLAN.md` §1 "UI direction".
-2. Then 1.3 (company/branch/department/section masters CRUD + policies) and 1.4 (authz test matrix).
-3. Never re-run Phase 0 or 1.1. Test command: `.\run-tests.ps1`.
+1. Task **1.3 — Company/branch/department/section masters**: migrations, models, controllers,
+   CRUD + policies + tests (PLAN.md §4 Phase 1.3). Wire the "Organisation" nav item
+   (currently `route => null`, phase badge "Phase 1.3").
+2. Then 1.4 — authz test matrix + `agent/TESTPLAN.md` (PLAN.md §8).
+3. Never re-run Phase 0, 1.1 or 1.2. Test command: `.\run-tests.ps1`.
 4. Tests run on **in-memory sqlite** (phpunit.xml) — dev MySQL is never wiped by tests.
+5. UI conventions to reuse: `.erp-page`, `.erp-card`, `.btn-*`, `.pill-*`, `.erp-table`,
+   `.field`, `<x-page-header>`, `<x-kpi>`, `<x-card>`, `<x-empty>`, `<x-icon name=…>`.
 
 ---
 
@@ -40,7 +50,7 @@ Everything above is committed together with this STATUS update.
 | 0.3 | 0 | Frontend deps + build pipeline | ✅ | `npm install` (0 vulns) + `npm run build` green |
 | 0.4 | 0 | Smoke tests green + `run-tests.ps1` | ✅ | 2/2 tests PASS, Pint PASS, Apache 200 verified |
 | 1.1 | 1 | Breeze auth + roles/permissions seed | ✅ | Breeze 2.4.2 + Spatie 6.25, 52 perms / 5 roles, 11 RBAC tests, 36 tests total green |
-| 1.2 | 1 | Layout + UI design system (M13) | 🔄 next | |
+| 1.2 | 1 | Layout + UI design system (M13) | ✅ | Tailwind 4 theme (light/dark), sidebar/topbar shell, 8 components, 8 shell tests, 44 tests total green |
 | 1.3 | 1 | Company/branch/department/section masters | ⬜ pending | |
 | 1.4 | 1 | Authz test matrix | ⬜ pending | |
 | 1.0 | 1 | ~~Awaiting owner approval to start Phase 1~~ | ✅ | owner said "start" |
@@ -121,7 +131,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-04 | MiMo | **Phase 1 task 1.1**: Breeze + Spatie RBAC, 52 perms / 5 roles, seeder, Gate override, 11 RBAC tests (36 total green) | *(this commit)* |
+| 2026-12-04 | MiMo | **Phase 1 task 1.2**: textile UI design system (theme tokens, shell, nav, components, 8 shell tests, 44 total green) | *(this commit)* |
+| 2026-12-04 | MiMo | **Phase 1 task 1.1**: Breeze + Spatie RBAC, 52 perms / 5 roles, seeder, Gate override, 11 RBAC tests (36 total green) | `c64bc21` |
 | 2026-12-04 | MiMo | Moved `PLAN.md` + `STATUS.md` into `agent/` folder (README kept at repo root), fixed path refs | `2daa87a` |
 | 2026-12-04 | MiMo | **Phase 0 done**: Composer + Laravel 12 + DB + vite + tests green + Apache verified; notes updated | `61298b0` |
 | 2026-12-04 | MiMo | Read requirement doc, wrote `PLAN.md` + `STATUS.md`, no code | `fb5de65` |
