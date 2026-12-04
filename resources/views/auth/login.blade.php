@@ -1,47 +1,108 @@
 <x-guest-layout>
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+    {{-- Page heading --}}
+    <div class="mb-7">
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">
+            Sign in
+        </p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-surface-ink">
+            Welcome back
+        </h1>
+        <p class="mt-1.5 text-sm text-surface-soft">
+            Enter your username or email to access your workspace.
+        </p>
+    </div>
 
-    <form method="POST" action="{{ route('login') }}">
+    <!-- Session Status -->
+    <x-auth-session-status class="mb-5" :status="session('status')" />
+
+    <form method="POST" action="{{ route('login') }}"
+          class="space-y-5"
+          x-data="{ signingIn: false, showPassword: false }"
+          @submit="signingIn = true">
         @csrf
 
-        <!-- Email Address -->
+        <!-- Username or Email Address -->
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
+            <x-input-label for="email" :value="__('Username or email')" />
+            <div class="relative mt-1.5">
+                <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-surface-soft">
+                    <x-icon name="user" :size="17" />
+                </span>
+                <x-text-input id="email"
+                              class="block w-full py-2.5 ps-10 pe-3.5 text-sm"
+                              type="text"
+                              name="email"
+                              :value="old('email')"
+                              required
+                              autofocus
+                              autocomplete="username"
+                              placeholder="username or name@company.com" />
+            </div>
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
         <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+        <div>
+            <div class="flex items-center justify-between gap-2">
+                <x-input-label for="password" :value="__('Password')" />
+                @if (Route::has('password.request'))
+                    <a class="text-xs font-medium text-brand-600 transition hover:text-brand-700 focus:outline-none focus:underline dark:text-brand-400 dark:hover:text-brand-300"
+                       href="{{ route('password.request') }}">
+                        {{ __('Forgot your password?') }}
+                    </a>
+                @endif
+            </div>
 
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
+            <div class="relative mt-1.5">
+                <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-surface-soft">
+                    <x-icon name="lock" :size="17" />
+                </span>
+                <x-text-input id="password"
+                              class="block w-full py-2.5 ps-10 pe-11 text-sm"
+                              x-bind:type="showPassword ? 'text' : 'password'"
+                              name="password"
+                              required
+                              autocomplete="current-password"
+                              placeholder="Enter your password" />
+                <button type="button"
+                        class="absolute inset-y-0 right-1.5 my-auto flex h-8 w-8 items-center justify-center rounded-md text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
+                        @click="showPassword = ! showPassword"
+                        x-bind:aria-pressed="showPassword.toString()"
+                        x-bind:aria-label="showPassword ? 'Hide password' : 'Show password'">
+                    <span x-show="! showPassword"><x-icon name="eye" :size="17" /></span>
+                    <span x-show="showPassword" x-cloak><x-icon name="eye-off" :size="17" /></span>
+                </button>
+            </div>
 
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
         <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
+        <div class="flex items-center justify-between">
+            <label for="remember_me" class="inline-flex cursor-pointer items-center gap-2.5 select-none">
+                <input id="remember_me"
+                       type="checkbox"
+                       class="h-4 w-4 rounded border-surface-line bg-surface-card text-brand-600 shadow-sm focus:ring-brand-500/40"
+                       name="remember">
+                <span class="text-sm text-surface-soft">{{ __('Remember me') }}</span>
             </label>
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
+        <!-- Submit -->
+        <div class="pt-1">
+            <button type="submit"
+                    class="btn-primary w-full py-2.5 text-sm font-semibold shadow-md shadow-brand-600/20"
+                    x-bind:disabled="signingIn">
+                <span class="inline-flex items-center gap-2" x-show="! signingIn">
+                    <span>{{ __('Log in') }}</span>
+                    <x-icon name="arrow-right" :size="16" />
+                </span>
+                <span class="inline-flex items-center gap-2" x-show="signingIn" x-cloak aria-live="polite">
+                    <img src="{{ asset('assets/gif/spinner-light.gif') }}" alt="" width="16" height="16"
+                         class="h-4 w-4" decoding="async" />
+                    <span>Signing in…</span>
+                </span>
+            </button>
         </div>
     </form>
 </x-guest-layout>

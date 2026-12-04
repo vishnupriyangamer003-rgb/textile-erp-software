@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Masters\CategoryController;
 use App\Http\Controllers\Masters\CustomerController;
 use App\Http\Controllers\Masters\ProductAttributeController;
@@ -13,9 +14,9 @@ use App\Http\Controllers\Organisation\SectionController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [AuthenticatedSessionController::class, 'create'])
+    ->middleware('guest')
+    ->name('home');
 
 Route::get('/dashboard', function () {
     return view('dashboard');

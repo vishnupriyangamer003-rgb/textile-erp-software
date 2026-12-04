@@ -32,6 +32,23 @@
         -webkit-tap-highlight-color: transparent;
     }
 
+    /* Alpine: hide x-cloak elements until Alpine boots (prevents flash). */
+    [x-cloak] {
+        display: none !important;
+    }
+
+    /* Smooth in-page scrolling for landing anchors, motion permitting. */
+    @media (prefers-reduced-motion: no-preference) {
+        html {
+            scroll-behavior: smooth;
+        }
+    }
+
+    /* Landing anchors clear the sticky glass nav. */
+    section[id] {
+        scroll-margin-top: 6rem;
+    }
+
     body {
         @apply bg-surface-base text-surface-ink antialiased;
         font-feature-settings: 'cv11', 'ss01';
@@ -223,10 +240,141 @@
         content: '';
         @apply absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-500 to-brand-300 opacity-70;
     }
+
+    /* ---------------- Auth shell — asymmetric split & weave ---------------- */
+    .auth-card {
+        @apply rounded-2xl border border-surface-line/90 bg-surface-card/90 shadow-pop backdrop-blur-2xl;
+    }
+
+    .dark .auth-card {
+        @apply border-white/10 bg-surface-card/85;
+    }
+
+    .auth-card::before {
+        content: '';
+        @apply pointer-events-none absolute inset-x-0 top-0 h-px rounded-2xl
+               bg-gradient-to-r from-transparent via-white/90 to-transparent;
+    }
+
+    .dark .auth-card::before {
+        @apply via-white/20;
+    }
+
+    .weave-grid {
+        background-image:
+            linear-gradient(to right, rgba(99, 102, 241, 0.06) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(99, 102, 241, 0.06) 1px, transparent 1px);
+        background-size: 36px 36px;
+        mask-image: radial-gradient(ellipse 80% 75% at 50% 48%, black 40%, transparent 100%);
+    }
+
+    .dark .weave-grid {
+        background-image:
+            linear-gradient(to right, rgba(129, 140, 248, 0.08) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(129, 140, 248, 0.08) 1px, transparent 1px);
+    }
+
+    /* ---------------- Landing / atmospheric utilities ---------------- */
+
+    /* Base frosted panel */
+    .glass {
+        @apply rounded-2xl border border-white/60 bg-white/55 shadow-pop backdrop-blur-xl;
+    }
+
+    /* Denser variant — sticky nav, modal-ish panels */
+    .glass-strong {
+        @apply rounded-2xl border border-white/70 bg-white/75 shadow-pop backdrop-blur-2xl;
+    }
+
+    .dark .glass {
+        @apply border-white/10 bg-surface-card/50;
+    }
+
+    .dark .glass-strong {
+        @apply border-white/10 bg-surface-card/70;
+    }
+
+    /* Hairline highlight along the top edge, like light catching glass */
+    .glass::before {
+        content: '';
+        @apply pointer-events-none absolute inset-x-0 top-0 h-px rounded-2xl
+               bg-gradient-to-r from-transparent via-white/90 to-transparent;
+    }
+
+    .dark .glass::before {
+        @apply via-white/25;
+    }
+
+    /* Gradient headline — indigo → violet → cyan, the module palette */
+    .gradient-text {
+        @apply bg-gradient-to-r from-brand-600 via-violet-600 to-cyan-500 bg-clip-text text-transparent;
+    }
+
+    .dark .gradient-text {
+        @apply from-brand-400 via-violet-400 to-cyan-400;
+    }
+
+    /* Colourful backdrop mesh — soft blooms of every module accent.
+       Alpha only, so it composites over --surface-base in both themes. */
+    .mesh-bg {
+        background-image:
+            radial-gradient(45% 40% at 12% 8%, rgba(99, 102, 241, 0.30), transparent 65%),
+            radial-gradient(40% 38% at 88% 4%, rgba(13, 148, 136, 0.26), transparent 65%),
+            radial-gradient(42% 36% at 78% 62%, rgba(245, 158, 11, 0.22), transparent 65%),
+            radial-gradient(40% 40% at 8% 72%, rgba(225, 29, 72, 0.20), transparent 65%),
+            radial-gradient(38% 36% at 50% 100%, rgba(124, 58, 237, 0.22), transparent 65%),
+            radial-gradient(36% 34% at 96% 92%, rgba(8, 145, 178, 0.22), transparent 65%);
+    }
+
+    .dark .mesh-bg {
+        background-image:
+            radial-gradient(45% 40% at 12% 8%, rgba(99, 102, 241, 0.34), transparent 65%),
+            radial-gradient(40% 38% at 88% 4%, rgba(13, 148, 136, 0.28), transparent 65%),
+            radial-gradient(42% 36% at 78% 62%, rgba(245, 158, 11, 0.20), transparent 65%),
+            radial-gradient(40% 40% at 8% 72%, rgba(225, 29, 72, 0.20), transparent 65%),
+            radial-gradient(38% 36% at 50% 100%, rgba(124, 58, 237, 0.26), transparent 65%),
+            radial-gradient(36% 34% at 96% 92%, rgba(8, 145, 178, 0.24), transparent 65%);
+    }
+
+    /* Scroll-reveal target. Added by JS only when motion is allowed,
+       so a JS failure or reduced-motion preference leaves content visible. */
+    .reveal-init {
+        @apply opacity-0 transition-all duration-700 ease-out;
+        transform: translateY(18px);
+    }
+
+    .reveal-init.is-visible {
+        @apply opacity-100;
+        transform: translateY(0);
+    }
+
+    /* Module tint chip used across landing tiles */
+    .tint-dot {
+        @apply h-2.5 w-2.5 rounded-full ring-2 ring-white/70;
+    }
 }
 
 @layer utilities {
     .text-balance {
         text-wrap: balance;
+    }
+}
+
+/* ------------------------------------------------------------------
+   Motion safety — one switch for every decorative transition.
+------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .reveal-init {
+        @apply opacity-100;
+        transform: none;
     }
 }

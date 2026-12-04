@@ -1,5 +1,17 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('password.store') }}">
+    <div class="mb-6">
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">
+            Security
+        </p>
+        <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-surface-ink">
+            Choose a new password
+        </h1>
+        <p class="mt-1.5 text-sm text-surface-soft">
+            Enter your email and set a new password for your account.
+        </p>
+    </div>
+
+    <form method="POST" action="{{ route('password.store') }}" class="space-y-4">
         @csrf
 
         <!-- Password Reset Token -->
@@ -8,32 +20,45 @@
         <!-- Email Address -->
         <div>
             <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
+            <div class="relative mt-1.5">
+                <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-surface-soft">
+                    <x-icon name="mail" :size="17" />
+                </span>
+                <x-text-input id="email" class="block w-full py-2.5 ps-10 pe-3.5 text-sm" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
+            </div>
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
         <!-- Password -->
-        <div class="mt-4">
+        <div>
             <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
+            <div class="relative mt-1.5">
+                <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-surface-soft">
+                    <x-icon name="lock" :size="17" />
+                </span>
+                <x-text-input id="password" class="block w-full py-2.5 ps-10 pe-3.5 text-sm" type="password" name="password" required autocomplete="new-password" />
+            </div>
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
         <!-- Confirm Password -->
-        <div class="mt-4">
+        <div>
             <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                                type="password"
-                                name="password_confirmation" required autocomplete="new-password" />
-
+            <div class="relative mt-1.5">
+                <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-surface-soft">
+                    <x-icon name="lock" :size="17" />
+                </span>
+                <x-text-input id="password_confirmation" class="block w-full py-2.5 ps-10 pe-3.5 text-sm"
+                              type="password"
+                              name="password_confirmation" required autocomplete="new-password" />
+            </div>
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
+        <div class="pt-1">
+            <button type="submit" class="btn-primary w-full py-2.5 text-sm font-semibold shadow-md shadow-brand-600/20">
                 {{ __('Reset Password') }}
-            </x-primary-button>
+            </button>
         </div>
     </form>
 </x-guest-layout>
