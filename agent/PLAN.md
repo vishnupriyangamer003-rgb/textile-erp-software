@@ -2,7 +2,7 @@
 
 > **Status:** PLAN v1.0 — awaiting owner approval before any code is written.
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
-> **Live task board / handoff log:** see `STATUS.md` in repo root.
+> **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
 
 ---
 
@@ -178,13 +178,13 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 3. **Update `STATUS.md` in the same commit** — task board + "where I stopped" + next action (R5).
 4. Never force-push; never rewrite pushed history.
 
-## 7. FILE MAP (project notes)
+## 7. FILE MAP (project notes — everything below lives in `agent/`, `README.md` stays at repo root)
 | File | Purpose |
 |------|---------|
-| `PLAN.md` | this master plan (append-only changes) |
-| `STATUS.md` | live task board, session log, handoff point |
-| `TESTPLAN.md` | full logical test matrix + manual UAT checklist *(created with Phase 1)* |
-| `RUNBOOK.md` | install/run/backup/deploy steps *(Phase 12)* |
+| `agent/PLAN.md` | this master plan (append-only changes) |
+| `agent/STATUS.md` | live task board, session log, handoff point |
+| `agent/TESTPLAN.md` | full logical test matrix + manual UAT checklist *(created with Phase 1)* |
+| `agent/RUNBOOK.md` | install/run/backup/deploy steps *(Phase 12)* |
 | `doc/*` | client requirement documents (read-only source) |
 
 ---

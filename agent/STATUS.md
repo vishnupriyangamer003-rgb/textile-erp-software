@@ -86,15 +86,16 @@ Live app: `http://localhost/vichu/textlieserp/public/` (XAMPP Apache, health `/u
 
 ## PROJECT FILE MAP
 ```
-README.md        # repo readme
-PLAN.md          # master plan: rules of engagement, phases, test matrix, decisions
-STATUS.md        # THIS file — task board + agent handoff
-run-tests.ps1    # one-shot test runner (tests + Pint)
+README.md            # repo readme — stays at repo ROOT
+agent/PLAN.md        # master plan: rules of engagement, phases, test matrix, decisions
+agent/STATUS.md       # THIS file — task board + agent handoff
+agent/TESTPLAN.md    # test matrix (Phase 1+)     agent/RUNBOOK.md  # ops (Phase 12)
+run-tests.ps1        # one-shot test runner (tests + Pint)
 app/ routes/ resources/ database/ config/ tests/   # Laravel 12 skeleton (Phase 0)
-doc/             # requirement docs (READ ONLY): client overview pdf/pptx,
-                 # functional documentation pdf, system documentation docx/pdf
-.vscode/         # editor settings (tracked — owner confirmed)
-.env             # LOCAL config, git-ignored — never commit
+doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
+                     # functional documentation pdf, system documentation docx/pdf
+.vscode/             # editor settings (tracked — owner confirmed)
+.env                 # LOCAL config, git-ignored — never commit
 ```
 
 ## DECISIONS (owner approved 2026-12-04) — ALL RESOLVED
@@ -117,7 +118,8 @@ doc/             # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-04 | MiMo | **Phase 0 done**: Composer + Laravel 12 + DB + vite + tests green + Apache verified; notes updated | *(this commit)* |
+| 2026-12-04 | MiMo | Moved `PLAN.md` + `STATUS.md` into `agent/` folder (README kept at repo root), fixed path refs | *(this commit)* |
+| 2026-12-04 | MiMo | **Phase 0 done**: Composer + Laravel 12 + DB + vite + tests green + Apache verified; notes updated | `61298b0` |
 | 2026-12-04 | MiMo | Read requirement doc, wrote `PLAN.md` + `STATUS.md`, no code | `fb5de65` |
 | 2026-12-04 | MiMo | Pushed `doc/` requirement documents | `79eb3d8` |
 | 2026-12-04 | MiMo | Repo init + README | `2370d1e` |
