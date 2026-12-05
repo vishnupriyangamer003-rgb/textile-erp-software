@@ -531,7 +531,16 @@ class PackageService
     {
         $next = (int) InventoryPackage::query()->max('id') + 1;
 
-        return 'PKG-'.str_pad((string) $next, 6, '0', STR_PAD_LEFT);
+        do {
+            $candidate = 'PKG-'.str_pad((string) $next, 6, '0', STR_PAD_LEFT);
+            $next++;
+        } while (
+            InventoryPackage::query()
+                ->where('package_code', $candidate)
+                ->exists()
+        );
+
+        return $candidate;
     }
 
     private function fmt(float $value): string
