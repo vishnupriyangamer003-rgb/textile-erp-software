@@ -52,8 +52,8 @@ class AuthzMatrixTest extends TestCase
         'organisation' => 25, // 4 entities × 6 + switch-company
         'masters' => 39,      // 6 entities × 6 + variants sync/store/update
         'units' => 8,         // catalogue: index + create/store + edit/update + delete + conversion store/delete
-        'packages' => 10,     // index/create/store/show + issue/split/relabel/merge/close/reject
-        'inventory' => 9,     // godowns: index + create/store/edit/update/destroy + location store/update/destroy
+        'packages' => 11,     // index/create/store/show + issue/split/relabel/merge/close/reject/transfer
+        'inventory' => 13,    // godowns (9) + stock/movements enquiry (2) + adjustments create/store (2)
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */

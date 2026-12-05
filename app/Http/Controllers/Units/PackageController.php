@@ -4,15 +4,20 @@ namespace App\Http\Controllers\Units;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Units\PackageRequest;
+use App\Models\Godown;
 use App\Models\InventoryPackage;
+use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Unit;
 use App\Support\CurrentCompany;
+use App\Support\Inventory\InventoryException;
+use App\Support\Inventory\StockPostingService;
 use App\Support\Units\PackageException;
 use App\Support\Units\PackageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -92,6 +97,12 @@ class PackageController extends Controller
         return view('packages.show', [
             'package' => $package,
             'siblings' => $siblingCodes,
+            'godowns' => Godown::query()
+                ->forCompany($package->company_id)
+                ->where('is_active', true)
+                ->with(['locations' => fn ($query) => $query->where('is_active', true)->orderBy('code')])
+                ->orderBy('code')
+                ->get(),
             'aggregate' => app(PackageService::class)->aggregateAvailable(
                 (int) $package->company_id,
                 (int) $package->product_id,
@@ -200,6 +211,104 @@ class PackageController extends Controller
         ]);
 
         return $this->run($package, fn () => app(PackageService::class)->reject($package, $data['reason'], auth()->id()), 'Package rejected.');
+    }
+
+    /**
+     * Move the package's stock to another godown/location (Phase 4).
+     *
+     * ONE operation writes TWO records inside one transaction: the package
+     * journal entry ({@see PackageService::transfer}) and the stock ledger
+     * ({@see StockPostingService} — transfer rows when the package already
+     * sits at an address, a first `inward` when it was never addressed).
+     * Any refusal (closed package, unknown address, insufficient balance)
+     * rolls the whole thing back, so the package never points at an address
+     * whose ledger disagrees.
+     */
+    public function transfer(Request $request, InventoryPackage $package): RedirectResponse
+    {
+        $this->denyUnlessInScope($package);
+
+        $data = $request->validate([
+            'godown_id' => ['required', 'integer', Rule::exists('godowns', 'id')
+                ->where('company_id', $package->company_id)],
+            'location_id' => ['nullable', 'integer', Rule::exists('locations', 'id')
+                ->where('company_id', $package->company_id)],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        if ($package->status !== InventoryPackage::STATUS_OPEN) {
+            return back()->with('error', 'Only open packages can be transferred.');
+        }
+
+        $godownId = (int) $data['godown_id'];
+        $locationId = $data['location_id'] ?? null;
+        $locationId = $locationId !== null ? (int) $locationId : null;
+
+        if ($locationId !== null) {
+            $locationBelongs = Location::query()
+                ->where('id', $locationId)
+                ->where('godown_id', $godownId)
+                ->exists();
+
+            if (! $locationBelongs) {
+                return back()->with('error', 'That location does not belong to the chosen godown.');
+            }
+        }
+
+        if ((int) $package->godown_id === $godownId
+            && (int) ($package->location_id ?? 0) === ($locationId ?? 0)
+        ) {
+            return back()->with('error', 'The package already sits at that address.');
+        }
+
+        $quantity = (float) $package->available_quantity;
+
+        if ($quantity <= 0) {
+            return back()->with('error', 'This package has no quantity left to move.');
+        }
+
+        try {
+            DB::transaction(function () use ($package, $godownId, $locationId, $quantity) {
+                $stock = app(StockPostingService::class);
+
+                if ($package->godown_id === null) {
+                    // First addressing: the package's stock only now enters
+                    // the ledger — posted as an inward at the target address.
+                    $stock->receive([
+                        'company_id' => $package->company_id,
+                        'product_id' => $package->product_id,
+                        'product_variant_id' => $package->product_variant_id,
+                        'godown_id' => $godownId,
+                        'location_id' => $locationId,
+                        'quantity' => $quantity,
+                        'package_id' => $package->id,
+                        'reference' => 'PKG '.$package->package_code,
+                        'note' => 'Package first addressed',
+                        'user_id' => auth()->id(),
+                    ]);
+                } else {
+                    $stock->transfer([
+                        'company_id' => $package->company_id,
+                        'product_id' => $package->product_id,
+                        'product_variant_id' => $package->product_variant_id,
+                        'package_id' => $package->id,
+                        'from_godown_id' => (int) $package->godown_id,
+                        'from_location_id' => $package->location_id,
+                        'to_godown_id' => $godownId,
+                        'to_location_id' => $locationId,
+                        'quantity' => $quantity,
+                        'reference' => 'PKG '.$package->package_code,
+                        'user_id' => auth()->id(),
+                    ]);
+                }
+
+                app(PackageService::class)->transfer($package, $godownId, $locationId, auth()->id(), $data['note'] ?? null);
+            });
+        } catch (InventoryException|PackageException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        return back()->with('success', 'Package moved to the new address.');
     }
 
     // -------------------------------------------------------------- internals

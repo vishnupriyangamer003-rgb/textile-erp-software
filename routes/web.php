@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Inventory\GodownController;
+use App\Http\Controllers\Inventory\StockController;
 use App\Http\Controllers\Masters\CategoryController;
 use App\Http\Controllers\Masters\CustomerController;
 use App\Http\Controllers\Masters\ProductAttributeController;
@@ -88,6 +89,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{package}/merge', [PackageController::class, 'merge'])->name('merge');
             Route::post('{package}/close', [PackageController::class, 'close'])->name('close');
             Route::post('{package}/reject', [PackageController::class, 'reject'])->name('reject');
+            // Phase 4: the address transfer the package journal always had —
+            // now also posting the stock ledger through StockPostingService.
+            Route::post('{package}/transfer', [PackageController::class, 'transfer'])->name('transfer');
         });
     });
 
@@ -104,6 +108,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::middleware('permission:inventory.view')->group(function () {
             Route::get('godowns', [GodownController::class, 'index'])->name('godowns.index');
+            Route::get('stock', [StockController::class, 'balances'])->name('stock.index');
+            Route::get('movements', [StockController::class, 'movements'])->name('movements.index');
         });
 
         Route::middleware('permission:inventory.create')->group(function () {
@@ -120,6 +126,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
 
         Route::middleware('permission:inventory.adjust')->group(function () {
+            Route::get('adjustments/create', [StockController::class, 'createAdjustment'])->name('adjustments.create');
+            Route::post('adjustments', [StockController::class, 'storeAdjustment'])->name('adjustments.store');
             Route::delete('godowns/{godown}', [GodownController::class, 'destroy'])->name('godowns.destroy');
             Route::delete('locations/{location}', [GodownController::class, 'destroyLocation'])->name('locations.destroy');
         });

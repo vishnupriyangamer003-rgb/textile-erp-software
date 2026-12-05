@@ -140,6 +140,51 @@
                         </form>
                     @endif
 
+                    <form method="post" action="{{ route('packages.transfer', $package) }}" class="sm:col-span-2">
+                        @csrf
+                        <p class="text-xs font-bold uppercase tracking-wide text-surface-soft">Transfer to another address</p>
+                        <div class="mt-2 flex flex-wrap items-end gap-2">
+                            <div class="grow">
+                                <label class="input-label" for="transfer-godown">Godown</label>
+                                <select id="transfer-godown" name="godown_id" class="field" required>
+                                    <option value="">Choose a godown…</option>
+                                    @foreach ($godowns as $godown)
+                                        <option value="{{ $godown->id }}"
+                                                @selected((string) old('godown_id') === (string) $godown->id)>
+                                            {{ $godown->code }} — {{ $godown->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="grow">
+                                <label class="input-label" for="transfer-location">Location</label>
+                                <select id="transfer-location" name="location_id" class="field">
+                                    <option value="">Godown level (no bin)</option>
+                                    @foreach ($godowns as $godown)
+                                        @foreach ($godown->locations as $location)
+                                            <option value="{{ $location->id }}" data-godown="{{ $godown->id }}"
+                                                    @selected((string) old('location_id') === (string) $location->id)>
+                                                {{ $godown->code }} · {{ $location->code }} — {{ $location->name }}
+                                            </option>
+                                        @endforeach
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="grow">
+                                <label class="input-label" for="transfer-note">Note</label>
+                                <input id="transfer-note" name="note" class="field" placeholder="Moved to dyeing store">
+                            </div>
+                            <button type="submit" class="btn-secondary shrink-0"
+                                    @if ($package->status !== 'open') disabled @endif>Move</button>
+                        </div>
+                        <p class="mt-1 text-xs text-surface-soft">
+                            Posts the ledger AND the package journal in one transaction.
+                            @if ($package->godown_id === null)
+                                This package has no address yet — the move posts its stock as a first receipt.
+                            @endif
+                        </p>
+                    </form>
+
                     <div class="sm:col-span-2 border-t border-surface-line pt-4">
                         <div class="flex flex-wrap items-center gap-3">
                             <form method="post" action="{{ route('packages.close', $package) }}"

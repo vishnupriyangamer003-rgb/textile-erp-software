@@ -32,8 +32,10 @@ return [
     [
         'label' => 'Operations',
         'items' => [
-            ['label' => 'Inventory', 'route' => 'inventory.godowns.index', 'active' => 'inventory.*', 'icon' => 'box', 'permission' => 'inventory.view', 'accent' => 'inventory'],
-            ['label' => 'Stock adjustments', 'route' => null, 'icon' => 'sliders', 'permission' => 'inventory.adjust', 'accent' => 'inventory', 'phase' => 'Phase 4'],
+            ['label' => 'Inventory', 'route' => 'inventory.godowns.index', 'active' => 'inventory.godowns.*', 'icon' => 'box', 'permission' => 'inventory.view', 'accent' => 'inventory'],
+            ['label' => 'Stock enquiry', 'route' => 'inventory.stock.index', 'active' => 'inventory.stock.*', 'icon' => 'box', 'permission' => 'inventory.view', 'accent' => 'inventory'],
+            ['label' => 'Stock adjustments', 'route' => 'inventory.adjustments.create', 'active' => 'inventory.adjustments.*', 'icon' => 'sliders', 'permission' => 'inventory.adjust', 'accent' => 'inventory'],
+            ['label' => 'Reservations', 'route' => null, 'icon' => 'receipt', 'permission' => 'inventory.view', 'accent' => 'inventory', 'phase' => 'Phase 4'],
             ['label' => 'Purchase & GRN', 'route' => null, 'icon' => 'cart', 'permission' => 'purchase.view', 'accent' => 'purchase', 'phase' => 'Phase 5'],
             ['label' => 'Quality', 'route' => null, 'icon' => 'shield', 'permission' => 'quality.view', 'accent' => 'quality', 'phase' => 'Phase 6'],
             ['label' => 'Formulas & BOM', 'route' => null, 'icon' => 'function', 'permission' => 'formulas.view', 'accent' => 'formula', 'phase' => 'Phase 7'],
