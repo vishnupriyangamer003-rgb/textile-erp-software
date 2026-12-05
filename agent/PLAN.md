@@ -1,6 +1,6 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.0 — awaiting owner approval before any code is written.
+> **Status:** PLAN v1.21 — Phases 0–5 DONE; **Phase 6 (Quality, M6)** is next.
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
 
@@ -146,33 +146,37 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - PO (mixed item classes, line validation, approval), GRN with received/accepted/rejected/pending, **auto destination suggestion + authorised override + split allocation**, quality hold.
 - **Tests:** allocation sum == accepted qty (over-allocation rejected), partial receipt vs PO pending math, override permission + audit row, quality-held qty not issuable.
 
-### PHASE 6 — Quality (M6)
+### PHASE 6 — Quality (M6) — *NEXT*
 - Configurable criteria by product type/item/receipt, measured results, pass/fail, hold → release/rework/reject disposition.
-- **Tests:** held stock invisible to available qty; disposition required to release; rework loop doesn't double-count.
+- **Clarity & Attach/Drop:** Direct GRN/lot → Inspection → Disposition link with explicit `held = released + reworked + rejected` preview, scoped godown/location release dropdowns, and drag-and-drop test certificates / defect photo attachments.
+- **Tests:** held stock invisible to available qty; disposition required to release; concurrent disposition locked (`lockForUpdate`); rework loop doesn't double-count; attachment MIME/size & detach audit enforced.
 
 ### PHASE 7 — Formula engine & BOM (M7)
 - Restricted tokenizer → parser → AST evaluator (numbers, vars, + - * / % ^, parens, approved functions, IF/ELSE), unit-aware inputs, wastage/min/max, rounding, preview, versioning + approval + effective dates, formula test-cases runner.
-- BOM: versions, multi-level, formula-linked items, substitutions.
+- BOM: versions, multi-level, formula-linked items, substitutions; scoped product/variant/unit dropdowns and attach/drop spec sheets.
 - **Tests:** doc §9.4 examples → 1890 m, 10 kg, 27 kg exact; division by zero, unknown var, unsafe input (`eval`, `system(`) rejected; incompatible unit input rejected; version snapshot stored; cyclic BOM detected; invalid version rejected at production.
 
 ### PHASE 8 — Sales (M8)
-- SO entry with unit conversion + availability check, allocation/reservation, production requirement when short, dispatch recording.
-- **Tests:** over-allocation blocked, available = on-hand − reserved, dispatch reduces FG, linkage to production order.
+- SO entry with unit conversion + availability check, allocation/reservation (including Phase 4 Reservations UI), production requirement when short, dispatch recording.
+- **Clarity & Attach/Drop:** Plain-language availability preview (`available = on-hand − reserved`), direct SO → Reservation/Production → Dispatch links, scoped godown/location/package dropdowns, and attach/drop customer PO/dispatch docs.
+- **Tests:** over-allocation blocked, available = on-hand − reserved, dispatch reduces FG via `StockPostingService`, linkage to production order, concurrent reservation/dispatch locked.
 
 ### PHASE 9 — Manufacturing (M9)
 - Order-based + stock-based methods, lifecycle (requirement → reserve/issue → progress → output), material issue/return/consumption/wastage, **excess output**: 1000 ordered / 1200 good → 1000 allocated + 200 balance stock.
+- **Clarity & Attach/Drop:** Direct Sales Order / Stock → Production Order → Issue/Return/Output links, explicit `consumed = issued − returned − wastage` & `output = allocated + balance` previews, separate Department/Stage/Location selectors, and attach/drop job-card/spec files.
 - **Tests:** issued−returned−wastage==consumed identity; excess output allocation sum; method restrictions per department; completion requires all stages.
 
 ### PHASE 10 — Routes & WIP (M10)
 - Configurable routes/stages/departments, stage inward/outward/transfer/return/reject, partial qty moves, stage & department balance summaries reconciling to ledger, route change behaviour for active orders.
+- **Clarity & Attach/Drop:** Separate Route/Stage, Department, and Location dropdowns (no mixed selector), direct stage-to-stage move preview, and attach/drop stage inspection/rework notes.
 - **Tests:** over-transfer blocked; dept+stage+location dimensions tracked separately; stage balance == ledger by stage; rework/scrap separate from good WIP; route change doesn't orphan in-flight orders.
 
 ### PHASE 11 — Reports, dashboards, approvals, notifications (M11/M12)
-- 10 report groups + 5 KPI dashboards, server-side grids (`.erp-table`), PDF/Excel export in queue, approval workflows, notifications, document sequences.
-- **Tests:** report numbers reconcile against ledger fixtures; export job idempotency; approval permission matrix.
+- 10 report groups + 5 KPI dashboards, server-side grids (`.erp-table`), PDF/Excel export in queue, approval workflows, notifications, document sequences, and centralized `attachments` management (drag-and-drop + safe detach/restore).
+- **Tests:** report numbers reconcile against ledger fixtures; export job idempotency; approval permission matrix; attachment access scoped by company + permission.
 
 ### PHASE 12 — Hardening & UAT
-- Security pass (authz on every endpoint, mass-assignment, file upload, CSRF, rate limits), performance (indexes, EXPLAIN on hot queries), backup/restore runbook, browser smoke tests, full manual UAT against `doc/*` §15 business rules.
+- Security pass (authz on every endpoint, mass-assignment, file upload/attach-drop, CSRF, rate limits), performance (indexes, EXPLAIN on hot queries), backup/restore runbook, browser smoke tests, full manual UAT against `doc/*` §15 business rules and §2.1 UX clarity checks.
 - **DoD:** 100% of §8 test matrix passing, zero open critical bugs, README + runbook updated (with permission).
 
 ---
@@ -256,3 +260,4 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - `2026-12-05` PLAN v1.18 — **Phase 4 COMPLETE (4.1 → 4.4).** Task 4.4 closes the phase: the package-move pair of writes (stock ledger first — `receive` on first addressing, two linked `transfer` legs otherwise — then the package journal entry, all in ONE `DB::transaction`) moves out of `PackageController::transfer` into **`App\Support\Inventory\PackageStockBridge::address()`** so the screen and the demo seeder can never tell two different truths. `DemoDataSeeder` gains the doc §7 stock story: godowns MAIN (bins A-01, A-02) and DYE (bin B-01) upserted by code; then — only while `stock_movements` is empty, because the ledger is append-only — open bale B-0001 gets its first address (inward + the package journal's `transfer` row, so **all 11 package movement types** now appear in the demo journal) and Cotton Poplin runs receipt GRN-204 91 m → issue SO-114 30 m → transfer DYE-07 45.5 m → −0.5 m correction with a reason: 6 ledger rows, 3 balances, 0 invariant violations. `DemoDataSeederTest` +1 test (addresses, first addressing, 4 ledger types, invariants, reasoned correction) and its idempotency test now also counts godowns/locations/stock rows. `migrate:fresh --seed` ran twice with identical output and a third re-seed added nothing; Apache smoke as `root` returned 200 for `/dashboard`, `/inventory/godowns`, `/inventory/stock`, `/inventory/movements`, `/inventory/adjustments/create`, `/packages`. Reservations UI stays with Sales (Phase 8). **Suite: 300 tests / 2,564 assertions, Pint clean.** Next: Phase 5 (Purchase & GRN).
 - `2026-12-05` PLAN v1.19 — **Phase 5 COMPLETE (5.1 → 5.5, owner approved Option A).** Delivered Purchase & GRN (M5) strictly quantity-only (zero finance/pricing/tax columns): (1) **5.1** 7 migrations (`purchase_orders`, `purchase_order_items`, `goods_receipts`, `goods_receipt_items`, `goods_receipt_allocations`, `goods_receipt_packages`, `products.default_godown_id`/`default_location_id`) with MariaDB-safe `< 64`-char index names, `decimal(20,6)` quantities, `restrictOnDelete()` on transactional FKs, `nullOnDelete()` on nullable branch/suggestion/default FKs; 6 new `CompanyScoped` models (`PurchaseOrder` with `SoftDeletes`, `PurchaseOrderItem` with canonical 7 `CLASSIFICATIONS` & `pendingQuantity()`, `GoodsReceipt`, `GoodsReceiptItem`, `GoodsReceiptAllocation`, `GoodsReceiptPackage`); all 6 registered in `config/audit.php`; active `Supplier::hasChildren()` + controller delete guards on `ProductController`, `GodownController`, and `UnitController`. (2) **5.2** `PurchaseException`, `DestinationSuggestionService` (`po_line_target` → `product_default` → `classification_default` [`stage_material` → `DYE`, else `MAIN`] → `company_fallback` → `none`, plus exact `isOverride()` refinement vs override rule), and `PurchaseOrderService` (`resolveStockUnit()` with packaging/unit-drift guards, `create`, `update`, `submit`, `approve`, `close`, `cancel` blocked once GRNs exist, `refreshReceiptProgress()`). (3) **5.3** `GoodsReceiptService` (`createDraft`, `post` locking header + PO items inside `DB::transaction()`, disjoint `received == accepted + rejected + held`, split conversion rounding reconciliation, `purchase.approve` + non-empty `override_reason` + `AuditLog('destination_overridden')`, `PackageService::create()` with `godown_id`/`location_id` set from birth + `StockPostingService::receive()` per package + loose remainder, `held_quantity` & `rejected_quantity` isolated from ledger, `heldStockTotal()`). (4) **5.4** `PurchaseOrderController`, `GoodsReceiptController`, `PurchaseOrderRequest`, `GoodsReceiptRequest`, product default destination fields on `ProductRequest`/`ProductController`/`_form`, 17 `purchase.*` routes, Blade views under `resources/views/purchase/`, live sidebar link, `AuthzMatrixTest` pinned (`purchase` 17 routes / 5 permissions), and 9 UI tests. (5) **5.5** `DemoDataSeeder::seedPurchaseAndGrn()` (loose-stock `PO-000001` partially received via `GRN-000001` with `MAIN`/`DYE` split, 5 kg QA hold on `COM40`, `destination_overridden` audit row attributed to `root`, plus approved `PO-000002` ready for GRN UI testing), `DemoDataSeederTest`, and Phase 5 docs close. Next: Phase 6 (Quality, M6).
 - `2026-12-05` PLAN v1.20 — **UX & Domain Clarity Standards added (§2.1)** per owner request: codified easy-to-understand plain-language previews, avoiding indirect confusion (explicit source→target links, separate Department/Stage/Location selectors, scoped dependent dropdowns), reusable drag-and-drop attach/detach support for documents/media, and advanced logical guards (state-machine, locking, idempotency, decimal reconciliation) for Phases 6–12.
+- `2026-12-05` PLAN v1.21 — **Updated §4 Phase Plan (Phases 6–12) & header status** to reflect current progress (Phases 0–5 DONE, Phase 6 next) and embed §2.1 clarity, direct-flow, scoped-dropdown, attach/drop, and advanced logical test requirements into each remaining phase.
