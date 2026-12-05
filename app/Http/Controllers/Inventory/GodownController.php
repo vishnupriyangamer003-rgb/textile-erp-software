@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Inventory\GodownRequest;
 use App\Http\Requests\Inventory\LocationRequest;
 use App\Models\Godown;
+use App\Models\GoodsReceiptAllocation;
 use App\Models\Location;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
@@ -100,9 +101,10 @@ class GodownController extends Controller
 
         $balances = StockBalance::where('godown_id', $godown->id)->count();
         $movements = StockMovement::where('godown_id', $godown->id)->count();
+        $allocations = GoodsReceiptAllocation::where('godown_id', $godown->id)->count();
 
-        if ($balances > 0 || $movements > 0) {
-            return back()->with('error', "{$godown->code} already has stock history ({$balances} balance(s), {$movements} movement(s)) — deactivate it instead.");
+        if ($balances > 0 || $movements > 0 || $allocations > 0) {
+            return back()->with('error', "{$godown->code} already has stock or receipt history ({$balances} balance(s), {$movements} movement(s), {$allocations} GRN allocation(s)) — deactivate it instead.");
         }
 
         $godown->delete();
@@ -141,10 +143,11 @@ class GodownController extends Controller
         abort_unless($location->company_id === $this->scope()->id(), 403, 'This location belongs to another company.');
 
         $used = StockBalance::where('location_id', $location->id)->count()
-            + StockMovement::where('location_id', $location->id)->count();
+            + StockMovement::where('location_id', $location->id)->count()
+            + GoodsReceiptAllocation::where('location_id', $location->id)->count();
 
         if ($used > 0) {
-            return back()->with('error', "{$location->code} still holds stock history — deactivate it instead.");
+            return back()->with('error', "{$location->code} still holds stock or receipt history — deactivate it instead.");
         }
 
         $location->delete();

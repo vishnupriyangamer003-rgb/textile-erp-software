@@ -50,14 +50,20 @@ class Supplier extends Model
         return $this->hasMany(PurchaseOrder::class);
     }
 
+    /** Goods receipts (M5), including standalone GRNs without a PO. */
+    public function goodsReceipts(): HasMany
+    {
+        return $this->hasMany(GoodsReceipt::class);
+    }
+
     /**
-     * True once orders reference this supplier — delete blocked, deactivate instead.
-     * Inert until M5 lands: `PurchaseOrder` does not exist yet, so the guard
-     * stays `false` and the delete succeeds (asserted by SupplierMasterTest).
+     * True once purchase orders or goods receipts reference this supplier —
+     * delete is blocked so historical documents stay intact; deactivate instead.
      */
     public function hasChildren(): bool
     {
-        return class_exists(PurchaseOrder::class) && $this->purchaseOrders()->exists();
+        return (class_exists(PurchaseOrder::class) && $this->purchaseOrders()->exists())
+            || (class_exists(GoodsReceipt::class) && $this->goodsReceipts()->exists());
     }
 
     /** One-line address for pickers and documents. */

@@ -19,6 +19,8 @@ class Product extends Model
         'code',
         'barcode',
         'description',
+        'default_godown_id',
+        'default_location_id',
         'is_active',
     ];
 
@@ -28,6 +30,8 @@ class Product extends Model
             'company_id' => 'integer',
             'product_type_id' => 'integer',
             'category_id' => 'integer',
+            'default_godown_id' => 'integer',
+            'default_location_id' => 'integer',
             'is_active' => 'boolean',
         ];
     }
@@ -45,6 +49,16 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function defaultGodown(): BelongsTo
+    {
+        return $this->belongsTo(Godown::class, 'default_godown_id');
+    }
+
+    public function defaultLocation(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'default_location_id');
     }
 
     public function attributeValues(): HasMany

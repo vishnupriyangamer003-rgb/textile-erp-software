@@ -6,6 +6,10 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
+use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptAllocation;
+use App\Models\GoodsReceiptItem;
+use App\Models\GoodsReceiptPackage;
 use App\Models\InventoryPackage;
 use App\Models\Product;
 use App\Models\ProductAttribute;
@@ -14,6 +18,8 @@ use App\Models\ProductType;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
 use App\Models\ProductVariant;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
 use App\Models\Section;
 use App\Models\Supplier;
 use App\Models\Unit;
@@ -54,6 +60,13 @@ return [
         ProductUnitSetting::class,
         ProductUnitConversion::class,
         InventoryPackage::class,
+        // Phase 5 — purchase & GRN
+        PurchaseOrder::class,
+        PurchaseOrderItem::class,
+        GoodsReceipt::class,
+        GoodsReceiptItem::class,
+        GoodsReceiptAllocation::class,
+        GoodsReceiptPackage::class,
     ],
 
     /*
@@ -96,5 +109,11 @@ return [
         ProductUnitSetting::class => 'product_unit_setting',
         ProductUnitConversion::class => 'product_unit_conversion',
         InventoryPackage::class => 'inventory_package',
+        PurchaseOrder::class => 'purchase_order',
+        PurchaseOrderItem::class => 'purchase_order_item',
+        GoodsReceipt::class => 'goods_receipt',
+        GoodsReceiptItem::class => 'goods_receipt_item',
+        GoodsReceiptAllocation::class => 'goods_receipt_allocation',
+        GoodsReceiptPackage::class => 'goods_receipt_package',
     ],
 ];

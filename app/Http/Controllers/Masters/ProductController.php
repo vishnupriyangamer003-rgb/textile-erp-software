@@ -6,11 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Masters\ProductRequest;
 use App\Http\Requests\Masters\ProductVariantRequest;
 use App\Models\Category;
+use App\Models\Godown;
+use App\Models\GoodsReceiptItem;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
 use App\Models\ProductType;
 use App\Models\ProductVariant;
+use App\Models\PurchaseOrderItem;
+use App\Models\StockBalance;
+use App\Models\StockMovement;
 use App\Support\CurrentCompany;
 use App\Support\Masters\TypedAttributeValidator;
 use App\Support\Masters\VariantEngine;
@@ -138,6 +143,15 @@ class ProductController extends Controller
             return back()->with('error', 'This product already has variants — deactivate it instead of deleting.');
         }
 
+        $usedInPurchaseOrders = PurchaseOrderItem::where('product_id', $product->id)->count();
+        $usedInGoodsReceipts = GoodsReceiptItem::where('product_id', $product->id)->count();
+        $usedInStockBalances = StockBalance::where('product_id', $product->id)->count();
+        $usedInStockMovements = StockMovement::where('product_id', $product->id)->count();
+
+        if ($usedInPurchaseOrders > 0 || $usedInGoodsReceipts > 0 || $usedInStockBalances > 0 || $usedInStockMovements > 0) {
+            return back()->with('error', 'This product is referenced by purchase orders, goods receipts, or stock history — deactivate it instead of deleting.');
+        }
+
         $product->delete();
 
         return redirect()->route('masters.products.index')
@@ -246,6 +260,12 @@ class ProductController extends Controller
             'values' => $product === null
                 ? collect()
                 : $product->attributeValues()->get()->keyBy('product_attribute_id'),
+            'godowns' => Godown::query()
+                ->forCompany($companyId)
+                ->where('is_active', true)
+                ->with(['locations' => fn ($query) => $query->where('is_active', true)->orderBy('code')])
+                ->orderBy('code')
+                ->get(),
         ];
     }
 

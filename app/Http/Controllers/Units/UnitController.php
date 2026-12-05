@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Units;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Units\ConversionRequest;
 use App\Http\Requests\Units\UnitRequest;
+use App\Models\GoodsReceiptItem;
+use App\Models\GoodsReceiptPackage;
 use App\Models\InventoryPackage;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
+use App\Models\PurchaseOrderItem;
 use App\Models\Unit;
 use App\Models\UnitCategory;
 use App\Models\UnitConversion;
@@ -102,6 +105,10 @@ class UnitController extends Controller
                 ->orWhere('to_unit_id', $unit->id)->count(),
             'package' => InventoryPackage::where('package_type_id', $unit->id)
                 ->orWhere('stock_unit_id', $unit->id)->count(),
+            'purchase order line' => PurchaseOrderItem::where('unit_id', $unit->id)->count(),
+            'goods receipt line' => GoodsReceiptItem::where('unit_id', $unit->id)
+                ->orWhere('stock_unit_id', $unit->id)->count(),
+            'goods receipt package' => GoodsReceiptPackage::where('package_type_id', $unit->id)->count(),
         ];
 
         $usedIn = collect($references)
