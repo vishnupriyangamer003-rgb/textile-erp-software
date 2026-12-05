@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 (inventory ledger) 🔄 IN PROGRESS — 4.1 done, active goal "complete all phases"** |
-| Code written | Phase 1+2+3 complete + **Phase 4: godowns/locations/stock_balances/stock_movements schema, `Godown`/`Location`/`StockBalance`/`StockMovement` models (immutable ledger), `StockPostingService` (atomic post/transfer/reserve + invariants)** |
-| Tests | **271 passed / 2,223 assertions**, Pint clean |
+| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 (inventory ledger) 🔄 IN PROGRESS — 4.1 + 4.2 done, active goal "complete all phases"** |
+| Code written | Phase 1+2+3 complete + **Phase 4: ledger schema (godowns/locations/stock_balances/stock_movements), `StockPostingService`, godown/location UI (`/inventory/godowns`, 9 routes, `inventory.*` gates), nav entry live** |
+| Tests | **283 passed / 2,397 assertions**, Pint clean |
 | Blockers | none |
 | Last updated | 2026-12-05 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 (inventory ledger) 🔄 4.1 DONE this session (schema + `StockPostingService` + 15 tests) — resumed under the active goal "complete all phases".**
+**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 (inventory ledger) 🔄 4.1 (schema + `StockPostingService`) and 4.2 (godown/location UI) DONE this session — resumed under the active goal "complete all phases".**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
@@ -94,14 +94,14 @@
   "run after migration" hook must match the top-level command names too, and skip `migrate:rollback`.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Continue Phase 4 (4.2 → 4.4)** under the active session goal *"complete all phases"*
+1. **Continue Phase 4 (4.3 → 4.4)** under the active session goal *"complete all phases"*
    (treated as the Phase 4+ owner approval). Remaining per `agent/PLAN.md` §PHASE 4:
-   4.2 godown/location CRUD UI + `inventory` nav entries + authz pin (`inventory.*` permissions
-   already seeded), 4.3 wire package transfers to `StockPostingService` (the `godown_id`/
-   `location_id` placeholder columns in `inventory_packages` now have real FKs) + stock
-   enquiry/ledger screens, 4.4 Phase 4 close (TESTPLAN §4/§5 rows, PLAN changelog, DB refresh,
-   Apache smoke) — then phases 5 → 12 in order, one commit per finished task (R5).
-2. Phase 4 4.1 is **done**: 4 migrations, 4 models, `StockPostingService` (15 tests, 271 total).
+   4.3 stock enquiry/ledger UI (balances per product + movement journal) **and** wiring package
+   transfers to `StockPostingService` (the `godown_id`/`location_id` placeholder columns in
+   `inventory_packages` now have real FKs), 4.4 Phase 4 close (TESTPLAN rows, PLAN changelog, DB
+   refresh, Apache smoke) — then phases 5 → 12 in order, one commit per finished task (R5).
+2. Done so far: **4.1** ledger schema + `StockPostingService` (15 tests), **4.2** godown/location
+   UI + 9 `inventory.*` routes + nav + authz pin (12 tests). Suite: **283 tests / 2,397 assertions.**
 
 ---
 
@@ -131,7 +131,7 @@
 | 3.4 | 3 | Units & packaging UI + routes + nav | ✅ | `d9d919d` `/units` + `/packages` (18 routes, `units.*` abilities), 2 nav entries, `AuthzMatrixTest` pins `units` 8 / `packages` 10, 25 UI tests |
 | 3.5 | 3 | Phase 3 close: DB refresh + TESTPLAN §5 + push | ✅ | *(this commit)* `migrate:fresh --seed` ×2 idempotent (9/29/52 re-seeded), Apache smoke `/units` `/units/create` `/packages` `/packages/create` all 200 as root, TESTPLAN §4+§5 ✅, PLAN v1.13 |
 | 4.1 | 4 | Ledger schema + `StockPostingService` | ✅ | *(this commit)* `godowns`/`locations`/`stock_balances`/`stock_movements` (append-only, immutable model events), `StockPostingService` post/receive/issue/reserve/release/transfer + `violations()`/`assertInvariants()`, 15 tests |
-| 4.2 | 4 | Godown/location UI + nav + authz pin | ⬜ pending | |
+| 4.2 | 4 | Godown/location UI + nav + authz pin | ✅ | *(this commit)* `/inventory/godowns` (9 routes: index/create/store/edit/update/destroy + location store/update/destroy), `GodownRequest`/`LocationRequest`, `inventory` namespace pinned in `AuthzMatrixTest` (9 routes / adjust+create+update+view), nav "Inventory" now a live link, 12 UI tests, Apache smoke 200 |
 | 4.3 | 4 | Stock enquiry UI + package transfer wiring | ⬜ pending | |
 | 4.4 | 4 | Phase 4 close: TESTPLAN §4/§5 + DB refresh + smoke | ⬜ pending | |
 | 5.x | 5 | Purchase + GRN | ⬜ pending | |
@@ -210,7 +210,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-05 | MiMo | **Phase 4 task 4.1**: `godowns`/`locations`/`stock_balances`/`stock_movements` + models + `StockPostingService` (atomic single-writer: post/receive/issue/reserve/release/transfer, negative-stock + reservation capacity guards, `violations()` invariant check, immutable ledger), 15 tests — 271 tests / 2,223 assertions green | *(this commit)* |
+| 2026-12-05 | MiMo | **Phase 4 task 4.2**: godown/location screens (`/inventory/godowns`, 9 routes under `inventory.*` gates), requests with company-scoped/per-godown code uniqueness, delete guards for stock history, nav link, `inventory` authz pin (283 tests / 2,397 assertions green), Apache smoke | *(this commit)* |
+| 2026-12-05 | MiMo | **Phase 4 task 4.1**: `godowns`/`locations`/`stock_balances`/`stock_movements` + models + `StockPostingService` (atomic single-writer: post/receive/issue/reserve/release/transfer, negative-stock + reservation capacity guards, `violations()` invariant check, immutable ledger), 15 tests — 271 tests / 2,223 assertions green | `01b44e0` |
 | 2026-12-05 | MiMo | **Demo data with migrations**: `DemoDataSeeder` (unit roles, product conversions, 4 package stories / 7 packages / 18 journal rows) auto-seeded after local `migrate`/`migrate:fresh`/`migrate:refresh`; fixed unguarded-mass-assignment leak in `PackageService::split()` (256 tests green) | *(this commit)* |
 | 2026-12-05 | MiMo | **Phase 3 COMPLETE (3.1 → 3.5)**: unit schema + catalogue seeder, `UnitConverter`, `PackageService` + append-only movement journal, catalogue/package UI + 18 routes + nav + authz re-pin, DB refresh ×2 + Apache smoke + TESTPLAN/PLAN docs (248 tests / 2,125 assertions green) | `feadde4` `5a16ff1` `f7f30c5` `d9d919d` `30739fa` |
 | 2026-12-05 | MiMo | **Phase 2 closed (2.7)**: verified 168-test suite (incl. remote UI/auth commits), committed pending cross-company `authorize()` guards, lockfile name + Pint fixes, STATUS/TESTPLAN updated; Phase 3 approved & queued | `6f74c7a` `851e1ac` `d13716b` |

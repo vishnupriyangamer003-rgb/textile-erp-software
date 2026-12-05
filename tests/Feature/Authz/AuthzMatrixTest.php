@@ -7,7 +7,9 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
+use App\Models\Godown;
 use App\Models\InventoryPackage;
+use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductType;
@@ -51,6 +53,7 @@ class AuthzMatrixTest extends TestCase
         'masters' => 39,      // 6 entities × 6 + variants sync/store/update
         'units' => 8,         // catalogue: index + create/store + edit/update + delete + conversion store/delete
         'packages' => 10,     // index/create/store/show + issue/split/relabel/merge/close/reject
+        'inventory' => 9,     // godowns: index + create/store/edit/update/destroy + location store/update/destroy
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -61,6 +64,9 @@ class AuthzMatrixTest extends TestCase
         // Packages are lifecycle operations on stock: no destructive delete
         // route — closure and rejection live under units.update.
         'packages' => ['units.create', 'units.update', 'units.view'],
+        // Destructive deletes are `adjust` — inventory has no delete action
+        // in RolePermissionSeeder, and removing an address IS an adjustment.
+        'inventory' => ['inventory.adjust', 'inventory.create', 'inventory.update', 'inventory.view'],
     ];
 
     private Company $company;
@@ -90,6 +96,10 @@ class AuthzMatrixTest extends TestCase
     private UnitConversion $conversion;
 
     private InventoryPackage $package;
+
+    private Godown $godown;
+
+    private Location $location;
 
     protected function setUp(): void
     {
@@ -171,6 +181,16 @@ class AuthzMatrixTest extends TestCase
             'available_quantity' => 45.5,
             'status' => 'open',
         ]);
+
+        // Phase 4 — a stock address so the inventory route namespace can
+        // resolve its {godown} / {location} placeholders.
+        $this->godown = Godown::create(['company_id' => $this->company->id, 'code' => 'GW1', 'name' => 'Main Store']);
+        $this->location = Location::create([
+            'company_id' => $this->company->id,
+            'godown_id' => $this->godown->id,
+            'code' => 'A-01',
+            'name' => 'Rack A1',
+        ]);
     }
 
     /** @return Collection<int, RoutingRoute> */
@@ -210,6 +230,8 @@ class AuthzMatrixTest extends TestCase
             'unit' => $this->unit->id,
             'conversion' => $this->conversion->id,
             'package' => $this->package->id,
+            'godown' => $this->godown->id,
+            'location' => $this->location->id,
         ];
 
         return preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($map[$m[1]] ?? $m[1]), $route->uri());

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Inventory\GodownController;
 use App\Http\Controllers\Masters\CategoryController;
 use App\Http\Controllers\Masters\CustomerController;
 use App\Http\Controllers\Masters\ProductAttributeController;
@@ -87,6 +88,40 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{package}/merge', [PackageController::class, 'merge'])->name('merge');
             Route::post('{package}/close', [PackageController::class, 'close'])->name('close');
             Route::post('{package}/reject', [PackageController::class, 'reject'])->name('reject');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Inventory — godowns & locations (PLAN Phase 4, task 4.2)
+    |--------------------------------------------------------------------------
+    | The stock ADDRESS master: `/inventory/godowns` inside the `inventory.`
+    | route-name namespace, gated by the four `inventory.*` abilities
+    | (view / create / update / adjust — deletion is an `adjust`, matching
+    | RolePermissionSeeder's action list). Pinned in AuthzMatrixTest.
+    */
+    Route::prefix('inventory')->name('inventory.')->group(function () {
+
+        Route::middleware('permission:inventory.view')->group(function () {
+            Route::get('godowns', [GodownController::class, 'index'])->name('godowns.index');
+        });
+
+        Route::middleware('permission:inventory.create')->group(function () {
+            Route::get('godowns/create', [GodownController::class, 'create'])->name('godowns.create');
+            Route::post('godowns', [GodownController::class, 'store'])->name('godowns.store');
+            Route::post('godowns/{godown}/locations', [GodownController::class, 'storeLocation'])
+                ->name('godowns.locations.store');
+        });
+
+        Route::middleware('permission:inventory.update')->group(function () {
+            Route::get('godowns/{godown}/edit', [GodownController::class, 'edit'])->name('godowns.edit');
+            Route::put('godowns/{godown}', [GodownController::class, 'update'])->name('godowns.update');
+            Route::put('locations/{location}', [GodownController::class, 'updateLocation'])->name('locations.update');
+        });
+
+        Route::middleware('permission:inventory.adjust')->group(function () {
+            Route::delete('godowns/{godown}', [GodownController::class, 'destroy'])->name('godowns.destroy');
+            Route::delete('locations/{location}', [GodownController::class, 'destroyLocation'])->name('locations.destroy');
         });
     });
 });

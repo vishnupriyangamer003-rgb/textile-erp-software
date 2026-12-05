@@ -58,6 +58,7 @@
 | `tests/Feature/Units/PackageUiTest` | 14 | package screens: guest/viewer gating, company scoping (403 on foreign package), unit-role validation, issue/split/relabel/merge/close/reject over HTTP |
 | `tests/Feature/Seeding/DemoDataSeederTest` | 8 | demo dummy data (unit roles, product conversions, 4 package stories covering 10 movement types), seeder idempotency, migrate-hook inertness under tests |
 | `tests/Feature/Inventory/StockPostingServiceTest` | 15 | **Phase 4 core**: ledger+balance written in one transaction (forced exception rolls both back), over-issue refused with nothing written, double-issue cannot oversell, reserved stock unissuable + release restores, transfer = 2 linked rows reconciling both sides, ledger rows immutable (update/delete throw), correction needs a reason, invariant check catches a hand-edited balance, company scoping of product/godown/location |
+| `tests/Feature/Inventory/GodownUiTest` | 12 | godown/location screens: guest redirect, viewer read-only, uppercase code + company-scoped uniqueness (same code in two companies kept, duplicate rejected), cross-company 403, index scoped to own company, delete refused while stock history exists (godown and location), per-godown (not per-company) location code uniqueness, role gate view/create/update/adjust, live nav link |
 
 ---
 
@@ -65,7 +66,7 @@
 
 The matrix is **generated from the routes themselves**, not hand-listed:
 
-1. It collects every route named `organisation.*`, `masters.*`, `units.*` and `packages.*`.
+1. It collects every route named `organisation.*`, `masters.*`, `units.*`, `packages.*` and `inventory.*`.
 2. Reads the `permission:…` middleware each route declares.
 3. For each route × each of the 5 roles asserts:
    - **guest** → `302` to `/login`
@@ -74,7 +75,7 @@ The matrix is **generated from the routes themselves**, not hand-listed:
 4. Guard rails so the matrix cannot rot silently:
    - every route in a gated namespace **must** declare a permission,
    - route counts are pinned per namespace in `NAMESPACE_PINS` (organisation `25`, masters `39`,
-     units `8`, packages `10`)
+     units `8`, packages `10`, inventory `9`)
      and each namespace's permission set is pinned in `NAMESPACE_PERMISSIONS`
      (`view/create/update/delete`),
    - a minimum number of deny (> 20) and allow (> 50) checks must actually execute.
@@ -105,7 +106,7 @@ fails.
 | `organisation` | view, create, update, delete | ✅ matrix + 15 CRUD tests |
 | `masters` | view, create, update, delete | ✅ matrix (39 routes) + 30 party tests + 2.7 CRUD tests (20: types, categories, attributes, products, seeder idempotency) |
 | `units` | view, create, update, delete | ✅ matrix (units 8 + packages 10 routes) + 80 Phase 3 tests |
-| `inventory` | view, create, update, adjust | 🔄 Phase 4 (service + 15 tests in 4.1; routes land in 4.2/4.3) |
+| `inventory` | view, create, update, adjust | 🔄 Phase 4 — matrix pins `inventory` 9 routes (adjust/create/update/view) + 15 service tests + 12 godown UI tests; stock enquiry routes land in 4.3 |
 | `purchase`, `sales`, `production` | view, create, update, approve, delete | ⬜ Phase 5 / 8 / 9 |
 | `quality`, `formulas`, `bom` | view, create, update, approve | ⬜ Phase 6 / 7 |
 | `wip` | view, create, update | ⬜ Phase 10 |
@@ -123,7 +124,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 1 | unauthenticated → redirect; denied permission → 403; company scope isolation; session/CSRF present; theme persists | ✅ |
 | 2 | duplicate variant combo rejected ✅, typed attribute validation ✅, SKU uniqueness per company ✅, deactivate vs delete ✅ (2.5), soft delete + reserved code ✅ (2.5), delete guard inert until M5/M8 ✅ (2.5), HTTP CRUD + tree cycle guard ✅ (2.7), variant manual/inline uniqueness ✅ (2.7), cross-company 403 vs same-company 404 ✅ (2.7), double-seed idempotency ✅ (2.7) | ✅ |
 | 3 | kg↔g / m↔cm / m²↔ft² conversions, kg↔m **rejected**, product-specific override, rounding, variable roll partial issue, package sum == aggregate balance, lineage integrity ✅ (schema/conversions ✅, converter ✅, package ops ✅, UI + matrix ✅) | ✅ |
-| 4 | atomic posting (forced exception rolls both back) ✅, negative stock blocked ✅, transfer reconciles both sides ✅, concurrent double-issue never oversells ✅, posted rows immutable ✅, balance == Σ ledger ✅ — all at service level (4.1); UI/enquiry + package-transfer wiring land in 4.2/4.3 | 🔄 4.1 ✅ |
+| 4 | atomic posting (forced exception rolls both back) ✅, negative stock blocked ✅, transfer reconciles both sides ✅, concurrent double-issue never oversells ✅, posted rows immutable ✅, balance == Σ ledger ✅ — all at service level (4.1); address CRUD ✅ (4.2); stock enquiry + package-transfer wiring land in 4.3 | 🔄 4.1 ✅ 4.2 ✅ |
 | 5 | allocation sum == accepted qty, partial receipt math, override permission + audit row, quality-held qty not issuable | ⬜ |
 | 6 | held stock invisible to available qty, disposition required to release, rework loop doesn't double-count | ⬜ |
 | 7 | tokenizer/parser/AST (incl. IF/ELSE), unit-aware inputs, wastage + rounding, formula test-case runner, version approval + effective dates | ⬜ |
