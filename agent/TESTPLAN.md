@@ -50,6 +50,12 @@
 | `tests/Feature/Masters/ProductAttributeMasterTest` | 4 | `Value | CODE` option parsing, variant/option rule validation, data-type lock once values exist, delete + cross-company guard |
 | `tests/Feature/Masters/ProductMasterTest` | 6 | all 8 typed attribute types through the form, inactive value preservation, filterable-attribute filters, variant sync/manual/inline uniqueness, cross-company 403 vs same-company 404, nav tabs |
 | `tests/Feature/Masters/MasterSeederTest` | 1 | `DatabaseSeeder` idempotent on double run |
+| `tests/Feature/Units/UnitSchemaTest` | 9 | global unit codes, delete guards (conversion/category references), pair uniqueness, no cross-category conversions, product unit settings scoping |
+| `tests/Feature/Units/UnitCatalogueSeederTest` | 8 | documented catalogue seeded (9 categories / 29 units / 52 pairs), double-seed idempotency, standard factors, kg never converts to m, packaging converts to nothing |
+| `tests/Feature/Units/UnitConverterTest` | 16 | identity/override/catalogue conversion paths, dimension guard, package-type refusal, inactive/unknown refusal, 6-dp round-half-up, `canConvert()` |
+| `tests/Feature/Units/PackageServiceTest` | 22 | create/issue/return/split/offcut/transfer/merge/relabel/close/reject, aggregate reconciliation, append-only journal, audit rows, company scoping |
+| `tests/Feature/Units/UnitCatalogueUiTest` | 11 | catalogue CRUD + search, role gating, relationship define/remove (both directions), dimension refusal as validation error, delete refusal messages, sidebar entries |
+| `tests/Feature/Units/PackageUiTest` | 14 | package screens: guest/viewer gating, company scoping (403 on foreign package), unit-role validation, issue/split/relabel/merge/close/reject over HTTP |
 
 ---
 
@@ -57,7 +63,7 @@
 
 The matrix is **generated from the routes themselves**, not hand-listed:
 
-1. It collects every route named `organisation.*` and `masters.*`.
+1. It collects every route named `organisation.*`, `masters.*`, `units.*` and `packages.*`.
 2. Reads the `permission:…` middleware each route declares.
 3. For each route × each of the 5 roles asserts:
    - **guest** → `302` to `/login`
@@ -65,7 +71,8 @@ The matrix is **generated from the routes themselves**, not hand-listed:
    - **role with the ability** → not `403` and not `5xx`
 4. Guard rails so the matrix cannot rot silently:
    - every route in a gated namespace **must** declare a permission,
-   - route counts are pinned per namespace in `NAMESPACE_PINS` (organisation `25`, masters `39`)
+   - route counts are pinned per namespace in `NAMESPACE_PINS` (organisation `25`, masters `39`,
+     units `8`, packages `10`)
      and each namespace's permission set is pinned in `NAMESPACE_PERMISSIONS`
      (`view/create/update/delete`),
    - a minimum number of deny (> 20) and allow (> 50) checks must actually execute.
@@ -89,13 +96,13 @@ fails.
 
 ## 4. Permission coverage status
 
-52 permissions across 15 modules. Status as of Phase 1:
+52 permissions across 15 modules. Status as of Phase 3:
 
 | Module | Permissions | Route-backed tests |
 |--------|-------------|--------------------|
 | `organisation` | view, create, update, delete | ✅ matrix + 15 CRUD tests |
 | `masters` | view, create, update, delete | ✅ matrix (39 routes) + 30 party tests + 2.7 CRUD tests (20: types, categories, attributes, products, seeder idempotency) |
-| `units` | view, create, update, delete | ⬜ Phase 3 |
+| `units` | view, create, update, delete | ✅ matrix (units 8 + packages 10 routes) + 80 Phase 3 tests |
 | `inventory` | view, create, update, adjust | ⬜ Phase 4 |
 | `purchase`, `sales`, `production` | view, create, update, approve, delete | ⬜ Phase 5 / 8 / 9 |
 | `quality`, `formulas`, `bom` | view, create, update, approve | ⬜ Phase 6 / 7 |
@@ -113,7 +120,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 |-------|-----------------|--------|
 | 1 | unauthenticated → redirect; denied permission → 403; company scope isolation; session/CSRF present; theme persists | ✅ |
 | 2 | duplicate variant combo rejected ✅, typed attribute validation ✅, SKU uniqueness per company ✅, deactivate vs delete ✅ (2.5), soft delete + reserved code ✅ (2.5), delete guard inert until M5/M8 ✅ (2.5), HTTP CRUD + tree cycle guard ✅ (2.7), variant manual/inline uniqueness ✅ (2.7), cross-company 403 vs same-company 404 ✅ (2.7), double-seed idempotency ✅ (2.7) | ✅ |
-| 3 | kg↔g / m↔cm / m²↔ft² conversions, kg↔m **rejected**, product-specific override, rounding, variable roll partial issue, package sum == aggregate balance, lineage integrity | ⬜ |
+| 3 | kg↔g / m↔cm / m²↔ft² conversions, kg↔m **rejected**, product-specific override, rounding, variable roll partial issue, package sum == aggregate balance, lineage integrity ✅ (schema/conversions ✅, converter ✅, package ops ✅, UI + matrix ✅) | ✅ |
 | 4 | atomic posting (forced exception rolls both back), negative stock blocked, transfer reconciles both sides, concurrent double-issue never oversells, posted rows immutable, balance == Σ ledger | ⬜ |
 | 5 | allocation sum == accepted qty, partial receipt math, override permission + audit row, quality-held qty not issuable | ⬜ |
 | 6 | held stock invisible to available qty, disposition required to release, rework loop doesn't double-count | ⬜ |
