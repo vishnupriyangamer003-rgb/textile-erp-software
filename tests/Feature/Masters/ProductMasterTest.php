@@ -275,7 +275,7 @@ class ProductMasterTest extends TestCase
             'name' => 'Bad Cat',
         ])->assertSessionHasErrors('category_id');
 
-        // Cross-company product & variant endpoints return 403; mismatched variant returns 404
+        // Cross-company product & variant endpoints return 403; mismatched same-company variant returns 404
         $foreignVariant = ProductVariant::create([
             'company_id' => $this->companyB->id,
             'product_id' => $foreignProduct->id,
@@ -285,12 +285,22 @@ class ProductMasterTest extends TestCase
             'combo_hash' => sha1('fv1'),
         ]);
         $local = Product::where('company_id', $this->companyA->id)->where('code', 'FP1')->firstOrFail();
+        $otherLocal = Product::create(['company_id' => $this->companyA->id, 'product_type_id' => $this->fabric->id, 'code' => 'OTH1', 'name' => 'Other Local']);
+        $otherLocalVariant = ProductVariant::create([
+            'company_id' => $this->companyA->id,
+            'product_id' => $otherLocal->id,
+            'sku' => 'OTH1-V1',
+            'name' => 'Other Variant',
+            'combination' => [],
+            'combo_hash' => sha1('ov1'),
+        ]);
 
         $this->actingAs($admin)->get("/masters/products/{$foreignProduct->id}/edit")->assertForbidden();
         $this->actingAs($admin)->post("/masters/products/{$foreignProduct->id}/variants")->assertForbidden();
         $this->actingAs($admin)->post("/masters/products/{$foreignProduct->id}/variants/manual", ['sku' => 'X', 'name' => 'X'])->assertForbidden();
         $this->actingAs($admin)->put("/masters/products/{$foreignProduct->id}/variants/{$foreignVariant->id}", ['sku' => 'X', 'name' => 'X'])->assertForbidden();
-        $this->actingAs($admin)->put("/masters/products/{$local->id}/variants/{$foreignVariant->id}", ['sku' => 'X', 'name' => 'X'])->assertNotFound();
+        $this->actingAs($admin)->put("/masters/products/{$local->id}/variants/{$foreignVariant->id}", ['sku' => 'X', 'name' => 'X'])->assertForbidden();
+        $this->actingAs($admin)->put("/masters/products/{$local->id}/variants/{$otherLocalVariant->id}", ['sku' => 'X', 'name' => 'X'])->assertNotFound();
         $this->actingAs($admin)->delete("/masters/products/{$foreignProduct->id}")->assertForbidden();
 
         // Leaf product deletes cleanly and audits

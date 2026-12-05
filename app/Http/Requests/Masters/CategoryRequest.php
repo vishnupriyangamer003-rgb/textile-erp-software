@@ -17,6 +17,13 @@ use Illuminate\Validation\Validator;
  */
 class CategoryRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        $category = $this->route('category');
+
+        return $category === null || $category->company_id === app(CurrentCompany::class)->id();
+    }
+
     public function rules(): array
     {
         $category = $this->route('category');

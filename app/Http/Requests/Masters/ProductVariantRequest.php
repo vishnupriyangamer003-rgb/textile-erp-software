@@ -19,6 +19,23 @@ use Illuminate\Validation\Validator;
  */
 class ProductVariantRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        $companyId = app(CurrentCompany::class)->id();
+        $product = $this->route('product');
+        $variant = $this->route('variant');
+
+        if ($product !== null && $product->company_id !== $companyId) {
+            return false;
+        }
+
+        if ($variant !== null && $variant->company_id !== $companyId) {
+            return false;
+        }
+
+        return true;
+    }
+
     public function rules(): array
     {
         /** @var ProductVariant|null $variant */

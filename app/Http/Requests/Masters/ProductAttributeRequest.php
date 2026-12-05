@@ -18,6 +18,13 @@ use Illuminate\Validation\Validator;
  */
 class ProductAttributeRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        $attribute = $this->route('attribute');
+
+        return $attribute === null || $attribute->company_id === app(CurrentCompany::class)->id();
+    }
+
     public function rules(): array
     {
         $attribute = $this->route('attribute');

@@ -8,6 +8,13 @@ use Illuminate\Validation\Rule;
 
 class ProductRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        $product = $this->route('product');
+
+        return $product === null || $product->company_id === app(CurrentCompany::class)->id();
+    }
+
     public function rules(): array
     {
         $product = $this->route('product');
