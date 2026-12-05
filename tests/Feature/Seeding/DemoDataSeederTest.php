@@ -3,12 +3,17 @@
 namespace Tests\Feature\Seeding;
 
 use App\Models\Company;
+use App\Models\Godown;
 use App\Models\InventoryPackage;
+use App\Models\Location;
 use App\Models\PackageMovement;
 use App\Models\Product;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
+use App\Models\StockBalance;
+use App\Models\StockMovement;
 use App\Models\User;
+use App\Support\Inventory\StockPostingService;
 use App\Support\Units\PackageService;
 use App\Support\Units\UnitConversionException;
 use App\Support\Units\UnitConverter;
@@ -26,8 +31,9 @@ use Tests\TestCase;
  * the data understandable").
  *
  * Covers DemoDataSeeder — unit roles, product-specific conversions, the four
- * package stories — its idempotency, and the local `migrate` hook in
- * AppServiceProvider, which must be inert during tests.
+ * package stories and (Phase 4) the stock addresses + append-only ledger
+ * story — its idempotency, and the local `migrate` hook in AppServiceProvider,
+ * which must be inert during tests.
  */
 class DemoDataSeederTest extends TestCase
 {
@@ -43,6 +49,8 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(0, InventoryPackage::count());
         $this->assertSame(0, ProductUnitSetting::count());
         $this->assertSame(0, ProductUnitConversion::count());
+        $this->assertSame(0, Godown::count());
+        $this->assertSame(0, StockMovement::count());
     }
 
     public function test_the_migrate_hook_is_inert_when_the_event_arrives_in_a_test(): void
@@ -167,7 +175,8 @@ class DemoDataSeederTest extends TestCase
         $poplin = $this->product('POP1');
         $this->assertEqualsWithDelta(83.25, $service->aggregateAvailable($company->id, $poplin->id), 0.000001);
 
-        // the journal shows (almost) every documented movement type
+        // every documented movement type now appears — including `transfer`,
+        // which Phase 4 delivers when the open bale B-0001 gets its first address
         $expected = [
             PackageMovement::TYPE_RECEIPT,
             PackageMovement::TYPE_CREATE,
@@ -179,6 +188,7 @@ class DemoDataSeederTest extends TestCase
             PackageMovement::TYPE_RELABEL,
             PackageMovement::TYPE_CLOSE,
             PackageMovement::TYPE_REJECT,
+            PackageMovement::TYPE_TRANSFER,
         ];
 
         $actual = PackageMovement::query()->distinct()->pluck('movement_type')->all();
@@ -186,9 +196,6 @@ class DemoDataSeederTest extends TestCase
         foreach ($expected as $type) {
             $this->assertContains($type, $actual, "movement type {$type} missing from the demo journal");
         }
-
-        // `transfer` is deliberately absent: godown/location FKs arrive in Phase 4.
-        $this->assertNotContains(PackageMovement::TYPE_TRANSFER, $actual);
     }
 
     public function test_the_package_story_is_attributed_to_the_root_user(): void
@@ -206,6 +213,47 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(0, PackageMovement::query()->whereNull('user_id')->count());
     }
 
+    // ------------------------------------------------ Phase 4 stock story
+
+    public function test_stock_addresses_and_ledger_rows_tell_one_story(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        // addresses: MAIN (A-01, A-02) + DYE (B-01)
+        $this->assertSame(2, Godown::count());
+        $this->assertSame(3, Location::count());
+
+        // the still-open yarn bale now has its FIRST address — and its
+        // package journal gained the `transfer` row while the ledger
+        // gained the matching inward row.
+        $bale = InventoryPackage::query()->where('package_code', 'B-0001')->firstOrFail();
+        $this->assertNotNull($bale->godown_id);
+        $this->assertSame('MAIN', Godown::query()->findOrFail($bale->godown_id)->code);
+        $this->assertSame(
+            1,
+            PackageMovement::query()->where('package_id', $bale->id)
+                ->where('movement_type', PackageMovement::TYPE_TRANSFER)->count(),
+        );
+
+        // four ledger movement types: receipt, sale, move to dyeing, correction
+        $types = StockMovement::query()->distinct()->pluck('movement_type')->all();
+        foreach ([StockMovement::TYPE_INWARD, StockMovement::TYPE_OUTWARD,
+            StockMovement::TYPE_TRANSFER, StockMovement::TYPE_CORRECTION] as $type) {
+            $this->assertContains($type, $types, "ledger movement type {$type} missing from the demo story");
+        }
+
+        // every balance on the enquiry screen equals the sum of its rows
+        app(StockPostingService::class)->assertInvariants();
+
+        // the correction explains itself, as the immutable ledger demands
+        $correction = StockMovement::query()->where('movement_type', StockMovement::TYPE_CORRECTION)->sole();
+        $this->assertNotEmpty($correction->reason);
+        $this->assertTrue(StockMovement::query()
+            ->where('movement_type', StockMovement::TYPE_INWARD)
+            ->where('reference', 'GRN-204')
+            ->exists(), 'the goods-receipt reference is missing from the ledger');
+    }
+
     // ------------------------------------------------------ idempotency
 
     public function test_seeding_twice_changes_nothing(): void
@@ -217,6 +265,10 @@ class DemoDataSeederTest extends TestCase
             'conversions' => ProductUnitConversion::count(),
             'packages' => InventoryPackage::count(),
             'movements' => PackageMovement::count(),
+            'godowns' => Godown::count(),
+            'locations' => Location::count(),
+            'stock_movements' => StockMovement::count(),
+            'stock_balances' => StockBalance::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -227,6 +279,10 @@ class DemoDataSeederTest extends TestCase
             'conversions' => ProductUnitConversion::count(),
             'packages' => InventoryPackage::count(),
             'movements' => PackageMovement::count(),
+            'godowns' => Godown::count(),
+            'locations' => Location::count(),
+            'stock_movements' => StockMovement::count(),
+            'stock_balances' => StockBalance::count(),
         ]);
     }
 

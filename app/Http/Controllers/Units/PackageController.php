@@ -12,12 +12,11 @@ use App\Models\ProductVariant;
 use App\Models\Unit;
 use App\Support\CurrentCompany;
 use App\Support\Inventory\InventoryException;
-use App\Support\Inventory\StockPostingService;
+use App\Support\Inventory\PackageStockBridge;
 use App\Support\Units\PackageException;
 use App\Support\Units\PackageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -216,13 +215,11 @@ class PackageController extends Controller
     /**
      * Move the package's stock to another godown/location (Phase 4).
      *
-     * ONE operation writes TWO records inside one transaction: the package
-     * journal entry ({@see PackageService::transfer}) and the stock ledger
-     * ({@see StockPostingService} — transfer rows when the package already
-     * sits at an address, a first `inward` when it was never addressed).
-     * Any refusal (closed package, unknown address, insufficient balance)
-     * rolls the whole thing back, so the package never points at an address
-     * whose ledger disagrees.
+     * Validation and friendly refusals live here; the actual pair of writes
+     * (stock ledger + package journal, one transaction, ledger first) lives in
+     * {@see PackageStockBridge} — shared with the demo seeder — so a refused
+     * ledger transfer rolls the package journal back with it and the package
+     * never points at an address whose ledger disagrees.
      */
     public function transfer(Request $request, InventoryPackage $package): RedirectResponse
     {
@@ -268,42 +265,13 @@ class PackageController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($package, $godownId, $locationId, $quantity) {
-                $stock = app(StockPostingService::class);
-
-                if ($package->godown_id === null) {
-                    // First addressing: the package's stock only now enters
-                    // the ledger — posted as an inward at the target address.
-                    $stock->receive([
-                        'company_id' => $package->company_id,
-                        'product_id' => $package->product_id,
-                        'product_variant_id' => $package->product_variant_id,
-                        'godown_id' => $godownId,
-                        'location_id' => $locationId,
-                        'quantity' => $quantity,
-                        'package_id' => $package->id,
-                        'reference' => 'PKG '.$package->package_code,
-                        'note' => 'Package first addressed',
-                        'user_id' => auth()->id(),
-                    ]);
-                } else {
-                    $stock->transfer([
-                        'company_id' => $package->company_id,
-                        'product_id' => $package->product_id,
-                        'product_variant_id' => $package->product_variant_id,
-                        'package_id' => $package->id,
-                        'from_godown_id' => (int) $package->godown_id,
-                        'from_location_id' => $package->location_id,
-                        'to_godown_id' => $godownId,
-                        'to_location_id' => $locationId,
-                        'quantity' => $quantity,
-                        'reference' => 'PKG '.$package->package_code,
-                        'user_id' => auth()->id(),
-                    ]);
-                }
-
-                app(PackageService::class)->transfer($package, $godownId, $locationId, auth()->id(), $data['note'] ?? null);
-            });
+            app(PackageStockBridge::class)->address(
+                $package,
+                $godownId,
+                $locationId,
+                auth()->id(),
+                $data['note'] ?? null,
+            );
         } catch (InventoryException|PackageException $exception) {
             return back()->with('error', $exception->getMessage());
         }

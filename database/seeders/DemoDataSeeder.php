@@ -3,13 +3,19 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\Godown;
 use App\Models\InventoryPackage;
+use App\Models\Location;
 use App\Models\PackageMovement;
 use App\Models\Product;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
+use App\Models\StockBalance;
+use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\Inventory\PackageStockBridge;
+use App\Support\Inventory\StockPostingService;
 use App\Support\Units\PackageService;
 use Illuminate\Database\Seeder;
 
@@ -37,14 +43,23 @@ use Illuminate\Database\Seeder;
  *         standard vs variable quantity in one screen,
  *      D. an inbound Oxford roll is rejected for water damage (reject).
  *
- * The only movement type not represented is `transfer` — its godown/location
- * columns are Phase 4 placeholders (their FKs arrive with the location tables).
+ *  - Phase 4 stock (doc §7): two godowns with bins (MAIN "Main Store" with
+ *    racks A-01/A-02, DYE "Dyeing Store" with bin B-01) upserted by their
+ *    code, and one append-only ledger story — the still-open yarn bale
+ *    B-0001 receives its FIRST address (posting an inward row + the package
+ *    journal's `transfer` row, so every documented package movement type now
+ *    appears), then loose fabric stock: receipt of 91 m at MAIN → 30 m issued
+ *    for SO-114 → 45.5 m transferred to DYE → a −0.5 m correction with a
+ *    reason (cut loss found during inspection). Every balance on the stock
+ *    enquiry screen is therefore the sum of rows you can read in the journal.
  *
- * IDEMPOTENT (rule R3): unit roles and product conversions upsert by their
- * natural key; the package story is written exactly once (guarded on an empty
- * `inventory_packages` table) because replaying journal operations would
- * double every quantity. Re-running is therefore always safe and never
- * changes what a previous run created.
+ * IDEMPOTENT (rule R3): unit roles, product conversions and addresses upsert
+ * by their natural key; the package story is written exactly once (guarded on
+ * an empty `inventory_packages` table) because replaying journal operations
+ * would double every quantity; the ledger story likewise runs only while
+ * `stock_movements` is empty (the ledger is append-only — replaying it would
+ * invent stock). Re-running is therefore always safe and never changes what
+ * a previous run created.
  */
 class DemoDataSeeder extends Seeder
 {
@@ -68,6 +83,152 @@ class DemoDataSeeder extends Seeder
         $this->seedUnitRoles($company, $units);
         $this->seedProductConversions($company, $units);
         $this->seedPackageStories($company, $units);
+        $this->seedStockAddresses($company);
+        $this->seedStockLedger($company);
+    }
+
+    /**
+     * Doc §7 stock addresses: `updateOrCreate` by (company, code) so a re-run
+     * adds no rows and the ledger below always finds the same two godowns.
+     */
+    private function seedStockAddresses(Company $company): void
+    {
+        $addresses = [
+            ['code' => 'MAIN', 'name' => 'Main Store', 'locations' => [
+                ['code' => 'A-01', 'name' => 'Rack A1 — greige'],
+                ['code' => 'A-02', 'name' => 'Rack A2 — finished'],
+            ]],
+            ['code' => 'DYE', 'name' => 'Dyeing Store', 'locations' => [
+                ['code' => 'B-01', 'name' => 'Bin B1 — in process'],
+            ]],
+        ];
+
+        $godowns = 0;
+        $locations = 0;
+
+        foreach ($addresses as $address) {
+            $godown = Godown::updateOrCreate(
+                ['company_id' => $company->id, 'code' => $address['code']],
+                ['name' => $address['name'], 'is_active' => true],
+            );
+            $godowns++;
+
+            foreach ($address['locations'] as $bin) {
+                Location::updateOrCreate(
+                    ['company_id' => $company->id, 'godown_id' => $godown->id, 'code' => $bin['code']],
+                    ['name' => $bin['name'], 'is_active' => true],
+                );
+                $locations++;
+            }
+        }
+
+        $this->command?->info("Stock addresses (doc §7): {$godowns} godowns with {$locations} bins — MAIN (A-01/A-02) and DYE (B-01).");
+    }
+
+    /**
+     * The Phase 4 ledger story. Runs at most once — `stock_movements` is
+     * append-only, so replaying it would invent stock out of nothing.
+     */
+    private function seedStockLedger(Company $company): void
+    {
+        if (StockMovement::query()->count() > 0) {
+            $this->command?->info('Stock ledger: rows already present — append-only story left untouched.');
+
+            return;
+        }
+
+        $rootId = User::query()->where('username', RootUserSeeder::USERNAME)->value('id');
+        $stock = app(StockPostingService::class);
+        $main = Godown::query()->where('company_id', $company->id)->where('code', 'MAIN')->first();
+        $dye = Godown::query()->where('company_id', $company->id)->where('code', 'DYE')->first();
+        $rackA1 = Location::query()->where('company_id', $company->id)->where('code', 'A-01')->first();
+
+        if ($main === null || $dye === null) {
+            $this->command?->warn('DemoDataSeeder: stock addresses missing — ledger story skipped.');
+
+            return;
+        }
+
+        // (a) the open yarn bale gets its FIRST address: one inward row in
+        //     the ledger plus the package journal's `transfer` entry.
+        $bale = InventoryPackage::query()
+            ->where('company_id', $company->id)
+            ->where('package_code', 'B-0001')
+            ->first();
+
+        if ($bale !== null && $bale->godown_id === null && $bale->status === InventoryPackage::STATUS_OPEN) {
+            app(PackageStockBridge::class)->address($bale, $main->id, $rackA1?->id, $rootId, 'First demo addressing');
+        }
+
+        // (b) loose fabric stock: receipt → sale → move to dyeing → correction.
+        $poplin = $this->product($company, 'POP1');
+
+        if ($poplin === null) {
+            $this->command?->warn('DemoDataSeeder: demo products missing — ledger story skipped.');
+
+            return;
+        }
+
+        $stock->receive([
+            'company_id' => $company->id,
+            'product_id' => $poplin->id,
+            'godown_id' => $main->id,
+            'location_id' => $rackA1?->id,
+            'quantity' => 91,
+            'reference' => 'GRN-204',
+            'note' => 'Two standard 45.5 m rolls of Cotton Poplin',
+            'user_id' => $rootId,
+        ]);
+
+        $stock->issue([
+            'company_id' => $company->id,
+            'product_id' => $poplin->id,
+            'godown_id' => $main->id,
+            'location_id' => $rackA1?->id,
+            'quantity' => 30,
+            'reference' => 'SO-114',
+            'user_id' => $rootId,
+        ]);
+
+        $stock->transfer([
+            'company_id' => $company->id,
+            'product_id' => $poplin->id,
+            'from_godown_id' => $main->id,
+            'from_location_id' => $rackA1?->id,
+            'to_godown_id' => $dye->id,
+            'quantity' => 45.5,
+            'reference' => 'DYE-07',
+            'note' => 'Sent for dyeing',
+            'user_id' => $rootId,
+        ]);
+
+        $stock->post([
+            'company_id' => $company->id,
+            'movement_type' => StockMovement::TYPE_CORRECTION,
+            'product_id' => $poplin->id,
+            'godown_id' => $main->id,
+            'location_id' => $rackA1?->id,
+            'quantity' => -0.5,
+            'reason' => 'Cut loss found during inspection',
+            'user_id' => $rootId,
+        ]);
+
+        $this->reportLedger();
+    }
+
+    /** One understandable summary line: rows + types + what the story shows. */
+    private function reportLedger(): void
+    {
+        $rows = StockMovement::query()->count();
+        $balances = StockBalance::query()->count();
+        $types = StockMovement::query()
+            ->distinct()
+            ->orderBy('movement_type')
+            ->pluck('movement_type')
+            ->map(fn (string $type) => str_replace('_', ' ', $type))
+            ->implode(', ');
+
+        $this->command?->info("Stock ledger: {$rows} movement rows → {$balances} balance(s). Types: {$types}.");
     }
 
     /**
@@ -307,6 +468,6 @@ class DemoDataSeeder extends Seeder
         $rejected = InventoryPackage::query()->where('status', InventoryPackage::STATUS_REJECTED)->count();
 
         $this->command?->info("Packages: {$packages} ({$open} open, {$closed} closed, {$rejected} rejected) with {$movements} journal rows.");
-        $this->command?->info("Movement types shown: {$types}. `transfer` arrives with Phase 4 (godown/location FKs).");
+        $this->command?->info("Movement types shown: {$types}.");
     }
 }

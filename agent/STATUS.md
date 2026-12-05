@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 (inventory ledger) 🔄 IN PROGRESS — 4.1 + 4.2 + 4.3 done (4.4 close next), active goal "complete all phases"** |
-| Code written | Phase 1+2+3 complete + **Phase 4: ledger schema, `StockPostingService`, godown/location UI, stock enquiry + movement journal + correction form (`/inventory/stock`, `/inventory/movements`, `/inventory/adjustments/create`), package address transfer wired to the ledger** |
-| Tests | **299 passed / 2,551 assertions**, Pint clean |
+| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 (inventory ledger) — ✅ COMPLETE (4.1 → 4.4) · Phase 5 (Purchase & GRN) next, active goal "complete all phases"** |
+| Code written | Phase 1+2+3 complete + **Phase 4: ledger schema, `StockPostingService`, godown/location UI, stock enquiry + movement journal + correction form (`/inventory/stock`, `/inventory/movements`, `/inventory/adjustments/create`), package address transfer wired to the ledger (shared `PackageStockBridge`), demo stock story seeded with the migrations** |
+| Tests | **300 passed / 2,564 assertions**, Pint clean |
 | Blockers | none |
 | Last updated | 2026-12-05 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 (inventory ledger) 🔄 4.1–4.3 DONE this session (schema+service, address master, enquiry/journal/corrections + package transfer) — 4.4 close remains; running under the active goal "complete all phases".**
+**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 (inventory ledger) ✅ COMPLETE (4.1 → 4.4: schema+service, address master, enquiry/journal/corrections + package transfer, close) — Phase 5 next; running under the active goal "complete all phases".**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
@@ -59,6 +59,18 @@
     output echoed to the console). Local-only + inert under tests. 8 tests
     (`tests/Feature/Seeding/DemoDataSeederTest.php`); **suite: 256 tests / 2,176 assertions.**
   - **Suite: 248 tests / 2,125 assertions, Pint clean, `npm run build` green.**
+- **Phase 4 (this session):** **4.1 `01b44e0`** ledger schema + `StockPostingService` · **4.2 `31c2b61`**
+  godown/location UI · **4.3 `c87ba63`** stock enquiry + journal + corrections + package transfer ·
+  **4.4 close (this commit)** — the package-move pair of writes (ledger first, package journal second,
+  one transaction) extracted into `App\Support\Inventory\PackageStockBridge`, shared by
+  `PackageController::transfer` and `DemoDataSeeder`; the demo seeder now upserts 2 godowns / 3 bins
+  (MAIN A-01/A-02, DYE B-01) and writes a one-time append-only ledger story (bale B-0001 first
+  addressed → inward + package `transfer` row, so all 11 package movement types appear; Poplin
+  GRN-204 91 m → SO-114 −30 m → DYE-07 45.5 m to DYE → −0.5 m correction with reason) = 6 ledger rows /
+  3 balances / 0 invariant violations. `migrate:fresh --seed` ×2 identical + re-seed adds nothing;
+  Apache smoke as `root` 200 on `/dashboard`, `/inventory/godowns`, `/inventory/stock`,
+  `/inventory/movements`, `/inventory/adjustments/create`, `/packages` (journal shows GRN-204,
+  SO-114, DYE-07, PKG B-0001). **Suite: 300 tests / 2,564 assertions, Pint clean.**
 - ⚠️ **Gotchas:** (1) Laravel caches the controller instance on the matched `Route` — resolve scope
   lazily. (2) Never index TEXT (MySQL 1071). (3) `new DateTime('2026-02-30')` rolls over — use
   `createFromFormat` + `getLastErrors()`. (4) A `hasMany` relation already pins the FK, so a
@@ -94,13 +106,13 @@
   "run after migration" hook must match the top-level command names too, and skip `migrate:rollback`.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Phase 4 task 4.4 — the Phase 4 close** (last step of the phase, under the active session goal
-   *"complete all phases"*): verify `migrate:fresh --seed` + Apache smoke on the new screens, confirm
-   TESTPLAN §4/§5 Phase 4 rows ✅, PLAN changelog + Phase 4 header DONE, STATUS handoff — commit + push
-   (R5). Then phase 5 → 12 in order, one commit per finished task.
-2. Done so far: **4.1** ledger schema + `StockPostingService` (15 tests), **4.2** godown/location UI
-   (12 tests), **4.3** stock enquiry + journal + corrections + package transfer wiring (16 tests).
-   Suite: **299 tests / 2,551 assertions.**
+1. **Phase 5 — Purchase & GRN (M5)** (PLAN §Phase 5, under the active session goal *"complete all
+   phases"*): break it into 5.x tasks on the board, then PO → GRN (received/accepted/rejected/pending)
+   posting accepted stock through `StockPostingService::receive` (never a direct balance write),
+   destination suggestion + authorised override + split allocation, quality hold. One commit per task.
+2. Phase 4 is closed: **4.1** ledger + service (15 tests), **4.2** address UI (12), **4.3** enquiry /
+   journal / corrections / package transfer (16), **4.4** close + demo stock story (1).
+   Suite: **300 tests / 2,564 assertions.**
 
 ---
 
@@ -132,7 +144,7 @@
 | 4.1 | 4 | Ledger schema + `StockPostingService` | ✅ | *(this commit)* `godowns`/`locations`/`stock_balances`/`stock_movements` (append-only, immutable model events), `StockPostingService` post/receive/issue/reserve/release/transfer + `violations()`/`assertInvariants()`, 15 tests |
 | 4.2 | 4 | Godown/location UI + nav + authz pin | ✅ | *(this commit)* `/inventory/godowns` (9 routes: index/create/store/edit/update/destroy + location store/update/destroy), `GodownRequest`/`LocationRequest`, `inventory` namespace pinned in `AuthzMatrixTest` (9 routes / adjust+create+update+view), nav "Inventory" now a live link, 12 UI tests, Apache smoke 200 |
 | 4.3 | 4 | Stock enquiry UI + package transfer wiring | ✅ | *(this commit)* `/inventory/stock` + `/inventory/movements` + `/inventory/adjustments/{create,store}` (correction via `StockPostingService`, signed delta, mandatory reason, never edits a balance), `packages/{package}/transfer` posts ledger **and** package journal in ONE transaction, 4 nav entries live, pins inventory 13 / packages 11, 16 tests |
-| 4.4 | 4 | Phase 4 close: TESTPLAN §4/§5 + DB refresh + smoke | ⬜ pending | |
+| 4.4 | 4 | Phase 4 close: TESTPLAN §4/§5 + DB refresh + smoke | ✅ | *(this commit)* `PackageStockBridge` shared by controller + seeder, demo stock story (2 godowns / 3 bins / 6 ledger rows / 0 violations), `migrate:fresh --seed` ×2 idempotent, Apache smoke 200 on 6 inventory/package screens, TESTPLAN §2/§4/§5 ✅, PLAN v1.18 |
 | 5.x | 5 | Purchase + GRN | ⬜ pending | |
 | 6.x | 6 | Quality | ⬜ pending | |
 | 7.x | 7 | Formula engine + BOM | ⬜ pending | |
@@ -209,7 +221,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-05 | MiMo | **Phase 4 task 4.3**: stock enquiry + movement journal + correction screen (4 routes), package address transfer posting ledger **and** package journal in one transaction, 4 nav entries live, authz pins inventory 13 / packages 11, 16 tests (299 / 2,551 green) | *(this commit)* |
+| 2026-12-05 | Claude | **Phase 4 COMPLETE (4.4 close)**: `PackageStockBridge` (ledger + package journal, one transaction) shared by `PackageController::transfer` and `DemoDataSeeder`; demo stock addresses + append-only ledger story; DB refresh ×2 + Apache smoke + TESTPLAN/PLAN docs (300 tests / 2,564 assertions green) | *(this commit)* |
+| 2026-12-05 | MiMo | **Phase 4 task 4.3**: stock enquiry + movement journal + correction screen (4 routes), package address transfer posting ledger **and** package journal in one transaction, 4 nav entries live, authz pins inventory 13 / packages 11, 16 tests (299 / 2,551 green) | `c87ba63` |
 | 2026-12-05 | MiMo | **Phase 4 task 4.2**: godown/location screens (`/inventory/godowns`, 9 routes under `inventory.*` gates), requests with company-scoped/per-godown code uniqueness, delete guards for stock history, nav link, `inventory` authz pin (283 tests / 2,397 assertions green), Apache smoke | `31c2b61` |
 | 2026-12-05 | MiMo | **Phase 4 task 4.1**: `godowns`/`locations`/`stock_balances`/`stock_movements` + models + `StockPostingService` (atomic single-writer: post/receive/issue/reserve/release/transfer, negative-stock + reservation capacity guards, `violations()` invariant check, immutable ledger), 15 tests — 271 tests / 2,223 assertions green | `01b44e0` |
 | 2026-12-05 | MiMo | **Demo data with migrations**: `DemoDataSeeder` (unit roles, product conversions, 4 package stories / 7 packages / 18 journal rows) auto-seeded after local `migrate`/`migrate:fresh`/`migrate:refresh`; fixed unguarded-mass-assignment leak in `PackageService::split()` (256 tests green) | *(this commit)* |
