@@ -3,7 +3,7 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-05 — 168 tests, 1,582 assertions, 0 failures · Pint clean · `npm run build` green**
+> Last run: **2026-12-05 — Phase 5 complete (337 tests / 3,182 assertions, Pint clean)**
 
 ---
 
@@ -56,11 +56,17 @@
 | `tests/Feature/Units/PackageServiceTest` | 22 | create/issue/return/split/offcut/transfer/merge/relabel/close/reject, aggregate reconciliation, append-only journal, audit rows, company scoping |
 | `tests/Feature/Units/UnitCatalogueUiTest` | 11 | catalogue CRUD + search, role gating, relationship define/remove (both directions), dimension refusal as validation error, delete refusal messages, sidebar entries |
 | `tests/Feature/Units/PackageUiTest` | 14 | package screens: guest/viewer gating, company scoping (403 on foreign package), unit-role validation, issue/split/relabel/merge/close/reject over HTTP |
-| `tests/Feature/Seeding/DemoDataSeederTest` | 9 | demo dummy data (unit roles, product conversions, 4 package stories covering all 11 movement types), Phase 4 stock addresses + append-only ledger story (4 ledger types, invariants hold, reasoned correction), seeder idempotency incl. ledger rows, migrate-hook inertness under tests |
+| `tests/Feature/Seeding/DemoDataSeederTest` | 10 | demo dummy data (unit roles, product conversions, 4 package stories covering all 11 movement types), Phase 4 stock addresses + append-only ledger story, Phase 5 PO/GRN story (`PO-000001` partially received via `GRN-000001` with 5 kg QA hold & `root` override audit, `PO-000002` approved), seeder idempotency, migrate-hook inertness |
 | `tests/Feature/Inventory/StockPostingServiceTest` | 15 | **Phase 4 core**: ledger+balance written in one transaction (forced exception rolls both back), over-issue refused with nothing written, double-issue cannot oversell, reserved stock unissuable + release restores, transfer = 2 linked rows reconciling both sides, ledger rows immutable (update/delete throw), correction needs a reason, invariant check catches a hand-edited balance, company scoping of product/godown/location |
 | `tests/Feature/Inventory/GodownUiTest` | 12 | godown/location screens: guest redirect, viewer read-only, uppercase code + company-scoped uniqueness (same code in two companies kept, duplicate rejected), cross-company 403, index scoped to own company, delete refused while stock history exists (godown and location), per-godown (not per-company) location code uniqueness, role gate view/create/update/adjust, live nav link |
 | `tests/Feature/Inventory/StockUiTest` | 10 | stock enquiry + journal read (empty states, receipt visible with balance before → after), type filter, cross-company isolation of balances **and** journal, correction posted with reason/user and reconciling, refusal without reason / with zero, correction cannot go negative, foreign address rejected, adjust-only role gate, live nav links |
 | `tests/Feature/Inventory/PackageTransferTest` | 6 | package address transfer: first addressing posts one inward + package journal row, second move posts 2 linked transfer rows emptying the source, **failed ledger transfer rolls back the package journal too** (one transaction), location/godown/address/closed refusals, foreign package 403, transfer form on the show page |
+| `tests/Feature/Purchase/PurchaseSchemaTest` | 6 | **Phase 5 schema**: 6 purchase/GRN tables (zero finance columns) + product default destination columns, per-company PO/GRN uniqueness & scoping, `PurchaseOrderItem::CLASSIFICATIONS` & `pendingQuantity()` math, FK `restrictOnDelete` / `nullOnDelete`, controller delete guards (product/godown/location/unit), audit config registration & `AuditLog` emission |
+| `tests/Feature/Purchase/PurchaseOrderServiceTest` | 5 | PO mixed classifications, lifecycle (`draft`→`submitted`→`approved`→`closed`/`cancelled`), cancel blocked once GRN exists, `resolveStockUnit` packaging & unit-drift guards, line validation, `DestinationSuggestionService` all 4 priority tiers + `isOverride` refinement vs override |
+| `tests/Feature/Purchase/GoodsReceiptServiceTest` | 6 | **Phase 5 GRN core**: allocation sum == accepted qty & zero-accepted empty allocations, split conversion rounding reconciliation, partial receipt + held pending math across multiple GRNs + cross-unit conversion, destination override (`purchase.approve` + reason + `AuditLog`), quality hold excluded from ledger & un-issuable, GRN packages + `PackageStockBridge::address()` without double-posting, double-post & atomic rollback |
+| `tests/Feature/Purchase/PurchaseOrderUiTest` | 5 | PO CRUD + submit/approve/close/cancel/delete HTTP flow, packaging-unit flash error, cross-company 403s, variant/godown/location validation, product default destination UI |
+| `tests/Feature/Purchase/GoodsReceiptUiTest` | 5 | GRN prefill from PO, draft → post with QA hold & partial receipt, destination override 403 for operator vs audit for manager, standalone split-allocation + package GRN & bridge transfer, cross-company 403s & draft delete |
+| `tests/Feature/Purchase/PurchaseEdgeCasesTest` | 9 | PO-linked classification lock, tampered override payload rejection, zero-accepted placeholder normalization, cross-unit 1-ulp rounding consistency, `PackageService::nextCode()` collision avoidance, standard/duplicate packages, multiline short-close/cancel, concurrent draft PO capacity, standalone GRN supplier delete guard |
 
 ---
 
@@ -68,7 +74,7 @@
 
 The matrix is **generated from the routes themselves**, not hand-listed:
 
-1. It collects every route named `organisation.*`, `masters.*`, `units.*`, `packages.*` and `inventory.*`.
+1. It collects every route named `organisation.*`, `masters.*`, `units.*`, `packages.*`, `inventory.*` and `purchase.*`.
 2. Reads the `permission:…` middleware each route declares.
 3. For each route × each of the 5 roles asserts:
    - **guest** → `302` to `/login`
@@ -77,9 +83,9 @@ The matrix is **generated from the routes themselves**, not hand-listed:
 4. Guard rails so the matrix cannot rot silently:
    - every route in a gated namespace **must** declare a permission,
    - route counts are pinned per namespace in `NAMESPACE_PINS` (organisation `25`, masters `39`,
-     units `8`, packages `11`, inventory `13`)
+     units `8`, packages `11`, inventory `13`, purchase `17`)
      and each namespace's permission set is pinned in `NAMESPACE_PERMISSIONS`
-     (`view/create/update/delete`),
+     (`view/create/update/delete` + `approve`/`adjust`),
    - a minimum number of deny (> 20) and allow (> 50) checks must actually execute.
 
 **Consequence:** a new module only needs to register its routes with
@@ -101,7 +107,7 @@ fails.
 
 ## 4. Permission coverage status
 
-52 permissions across 15 modules. Status as of Phase 3:
+52 permissions across 15 modules. Status as of Phase 5:
 
 | Module | Permissions | Route-backed tests |
 |--------|-------------|--------------------|
@@ -109,7 +115,8 @@ fails.
 | `masters` | view, create, update, delete | ✅ matrix (39 routes) + 30 party tests + 2.7 CRUD tests (20: types, categories, attributes, products, seeder idempotency) |
 | `units` | view, create, update, delete | ✅ matrix (units 8 + packages 10 routes) + 80 Phase 3 tests |
 | `inventory` | view, create, update, adjust | ✅ Phase 4 — matrix pins `inventory` 13 routes + `packages` 11 (transfer), 15 service tests + 12 godown UI tests + 10 stock UI tests + 6 transfer tests |
-| `purchase`, `sales`, `production` | view, create, update, approve, delete | ⬜ Phase 5 / 8 / 9 |
+| `purchase` | view, create, update, approve, delete | ✅ Phase 5 — matrix pins `purchase` 17 routes, 6 schema + 5 PO service + 6 GRN service + 5 PO UI + 5 GRN UI + 9 edge-case tests |
+| `sales`, `production` | view, create, update, approve, delete | ⬜ Phase 8 / 9 |
 | `quality`, `formulas`, `bom` | view, create, update, approve | ⬜ Phase 6 / 7 |
 | `wip` | view, create, update | ⬜ Phase 10 |
 | `reports` (view, export), `approvals` (view, approve), `audit` (view), `settings` (view, update) | — | ⬜ Phase 11 |
@@ -127,7 +134,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 2 | duplicate variant combo rejected ✅, typed attribute validation ✅, SKU uniqueness per company ✅, deactivate vs delete ✅ (2.5), soft delete + reserved code ✅ (2.5), delete guard inert until M5/M8 ✅ (2.5), HTTP CRUD + tree cycle guard ✅ (2.7), variant manual/inline uniqueness ✅ (2.7), cross-company 403 vs same-company 404 ✅ (2.7), double-seed idempotency ✅ (2.7) | ✅ |
 | 3 | kg↔g / m↔cm / m²↔ft² conversions, kg↔m **rejected**, product-specific override, rounding, variable roll partial issue, package sum == aggregate balance, lineage integrity ✅ (schema/conversions ✅, converter ✅, package ops ✅, UI + matrix ✅) | ✅ |
 | 4 | atomic posting (forced exception rolls both back) ✅, negative stock blocked ✅, transfer reconciles both sides ✅, concurrent double-issue never oversells ✅, posted rows immutable ✅, balance == Σ ledger ✅ — all at service level (4.1); address CRUD ✅ (4.2); enquiry/journal/correction screens + package transfer wiring ✅ (4.3); demo ledger story reconciles + DB refresh ×2 + Apache smoke ✅ (4.4); reservations UI ships with sales (Phase 8) | ✅ |
-| 5 | allocation sum == accepted qty, partial receipt math, override permission + audit row, quality-held qty not issuable | ⬜ |
+| 5 | allocation sum == accepted qty ✅, partial receipt math ✅, override permission + audit row ✅, quality-held qty not issuable ✅, split rounding & GRN package birth ✅ (schema 6, PO service 5, GRN service 6, PO UI 5, GRN UI 5, edge cases 9, DemoDataSeeder 1) | ✅ |
 | 6 | held stock invisible to available qty, disposition required to release, rework loop doesn't double-count | ⬜ |
 | 7 | tokenizer/parser/AST (incl. IF/ELSE), unit-aware inputs, wastage + rounding, formula test-case runner, version approval + effective dates | ⬜ |
 | 8–10 | sales allocation sums, consumption identity (issued − returned − wastage == consumed), excess-output allocation, method restrictions per department, completion requires all stages, stage/department balances reconcile to ledger | ⬜ |

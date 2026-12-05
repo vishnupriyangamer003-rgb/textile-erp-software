@@ -2,18 +2,26 @@
 
 namespace Tests\Feature\Seeding;
 
+use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Godown;
+use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptAllocation;
+use App\Models\GoodsReceiptItem;
+use App\Models\GoodsReceiptPackage;
 use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\PackageMovement;
 use App\Models\Product;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\Inventory\StockPostingService;
+use App\Support\Purchase\GoodsReceiptService;
 use App\Support\Units\PackageService;
 use App\Support\Units\UnitConversionException;
 use App\Support\Units\UnitConverter;
@@ -254,6 +262,51 @@ class DemoDataSeederTest extends TestCase
             ->exists(), 'the goods-receipt reference is missing from the ledger');
     }
 
+    // ------------------------------------------------ Phase 5 purchase/GRN
+
+    public function test_purchase_and_grn_demo_story_respects_hold_override_and_ledger_invariants(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(2, PurchaseOrder::count());
+        $this->assertSame(1, GoodsReceipt::count());
+
+        $po1 = PurchaseOrder::query()->where('po_number', 'PO-000001')->firstOrFail();
+        $po2 = PurchaseOrder::query()->where('po_number', 'PO-000002')->firstOrFail();
+        $grn1 = GoodsReceipt::query()->where('grn_number', 'GRN-000001')->firstOrFail();
+
+        $this->assertSame(PurchaseOrder::STATUS_PARTIALLY_RECEIVED, $po1->status);
+        $this->assertSame(PurchaseOrder::STATUS_APPROVED, $po2->status);
+        $this->assertSame(GoodsReceipt::STATUS_POSTED, $grn1->status);
+
+        $company = Company::query()->firstOrFail();
+        $yarn = $this->product('COM40');
+        $main = Godown::query()->where('company_id', $company->id)->where('code', 'MAIN')->firstOrFail();
+        $dye = Godown::query()->where('company_id', $company->id)->where('code', 'DYE')->firstOrFail();
+        $rackA1 = Location::query()->where('company_id', $company->id)->where('godown_id', $main->id)->where('code', 'A-01')->firstOrFail();
+        $binB1 = Location::query()->where('company_id', $company->id)->where('godown_id', $dye->id)->where('code', 'B-01')->firstOrFail();
+
+        $stock = app(StockPostingService::class);
+        $grnService = app(GoodsReceiptService::class);
+
+        // GRN-000001 received 65 KG COM40: 60 KG accepted (40 MAIN/A-01 + 20 DYE/B-01) and 5 KG held (excluded from ledger)
+        // Plus Phase 4 already posted bale B-0001 (20 KG) into MAIN/A-01 -> MAIN/A-01 = 60 KG, DYE/B-01 = 20 KG
+        $this->assertEqualsWithDelta(60.0, $stock->onHand($company->id, $yarn->id, null, $main->id, $rackA1->id), 0.000001);
+        $this->assertEqualsWithDelta(20.0, $stock->onHand($company->id, $yarn->id, null, $dye->id, $binB1->id), 0.000001);
+        $this->assertEqualsWithDelta(80.0, $stock->onHand($company->id, $yarn->id), 0.000001);
+        $this->assertEqualsWithDelta(5.0, $grnService->heldStockTotal($company->id, $yarn->id), 0.000001);
+
+        // Destination override audit row attributed to root
+        $rootId = (int) User::query()->where('username', 'root')->value('id');
+        $overrideAudit = AuditLog::query()
+            ->where('auditable_type', 'goods_receipt_allocation')
+            ->where('action', 'destination_overridden')
+            ->sole();
+        $this->assertSame($rootId, (int) $overrideAudit->user_id);
+
+        $stock->assertInvariants();
+    }
+
     // ------------------------------------------------------ idempotency
 
     public function test_seeding_twice_changes_nothing(): void
@@ -269,10 +322,19 @@ class DemoDataSeederTest extends TestCase
             'locations' => Location::count(),
             'stock_movements' => StockMovement::count(),
             'stock_balances' => StockBalance::count(),
+            'purchase_orders' => PurchaseOrder::count(),
+            'purchase_order_items' => PurchaseOrderItem::count(),
+            'goods_receipts' => GoodsReceipt::count(),
+            'goods_receipt_items' => GoodsReceiptItem::count(),
+            'goods_receipt_allocations' => GoodsReceiptAllocation::count(),
+            'goods_receipt_packages' => GoodsReceiptPackage::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
         $this->seed(DemoDataSeeder::class);
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertTrue($this->product('COM40')->is_active, 'COM40 must stay active after repeat DatabaseSeeder runs');
 
         $this->assertSame($before, [
             'settings' => ProductUnitSetting::count(),
@@ -283,6 +345,12 @@ class DemoDataSeederTest extends TestCase
             'locations' => Location::count(),
             'stock_movements' => StockMovement::count(),
             'stock_balances' => StockBalance::count(),
+            'purchase_orders' => PurchaseOrder::count(),
+            'purchase_order_items' => PurchaseOrderItem::count(),
+            'goods_receipts' => GoodsReceipt::count(),
+            'goods_receipt_items' => GoodsReceiptItem::count(),
+            'goods_receipt_allocations' => GoodsReceiptAllocation::count(),
+            'goods_receipt_packages' => GoodsReceiptPackage::count(),
         ]);
     }
 

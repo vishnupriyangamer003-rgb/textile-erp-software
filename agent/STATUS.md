@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 (inventory ledger) — ✅ COMPLETE (4.1 → 4.4) · Phase 5 (Purchase & GRN) next, active goal "complete all phases"** |
-| Code written | Phase 1+2+3 complete + **Phase 4: ledger schema, `StockPostingService`, godown/location UI, stock enquiry + movement journal + correction form (`/inventory/stock`, `/inventory/movements`, `/inventory/adjustments/create`), package address transfer wired to the ledger (shared `PackageStockBridge`), demo stock story seeded with the migrations** |
-| Tests | **300 passed / 2,564 assertions**, Pint clean |
+| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) next, active goal "complete all phases"** |
+| Code written | Phase 1–4 complete + **Phase 5: PO/GRN schema & 6 audited models, `PurchaseOrderService`, `DestinationSuggestionService`, `GoodsReceiptService` (single-writer `StockPostingService::receive`, split rounding reconciliation, override governance + `AuditLog`, quality hold isolation, GRN packages), 17 `purchase.*` routes & Blade views, product default destinations, demo PO/GRN story** |
+| Tests | **337 passed / 3,182 assertions**, Pint clean |
 | Blockers | none |
 | Last updated | 2026-12-05 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 (inventory ledger) ✅ COMPLETE (4.1 → 4.4: schema+service, address master, enquiry/journal/corrections + package transfer, close) — Phase 5 next; running under the active goal "complete all phases".**
+**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5; 337 tests / 3,182 assertions, Pint clean, 36 Phase 5 tests) — Phase 6 (Quality) next; running under the active goal "complete all phases".**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
@@ -104,15 +104,19 @@
   reaches the INSERT during seeding and fails. Domain services must strip non-column keys themselves.
   (20) `migrate:fresh`/`migrate:refresh` never dispatch their nested `migrate`'s `CommandFinished` — a
   "run after migration" hook must match the top-level command names too, and skip `migrate:rollback`.
+  (21) SQLite does not enforce `VARCHAR(n)` length caps, whereas MariaDB 10.4 truncates/errors on
+  overflow — `audit_logs.action` was widened from `16` to `64` chars (`2026_12_06_100007`) to
+  accommodate domain actions like `destination_overridden`.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Phase 5 — Purchase & GRN (M5)** (PLAN §Phase 5, under the active session goal *"complete all
-   phases"*): break it into 5.x tasks on the board, then PO → GRN (received/accepted/rejected/pending)
-   posting accepted stock through `StockPostingService::receive` (never a direct balance write),
-   destination suggestion + authorised override + split allocation, quality hold. One commit per task.
-2. Phase 4 is closed: **4.1** ledger + service (15 tests), **4.2** address UI (12), **4.3** enquiry /
-   journal / corrections / package transfer (16), **4.4** close + demo stock story (1).
-   Suite: **300 tests / 2,564 assertions.**
+1. **Phase 6 — Quality (M6)** (PLAN §Phase 6, under the active session goal *"complete all
+   phases"*): configurable quality criteria by product type/item/receipt, inspection records &
+   measured results, pass/fail, and quality-hold disposition workflow (`release` to available stock
+   through `StockPostingService::receive()` / `rework` / `reject`) consuming `goods_receipt_items.held_quantity`.
+2. Phase 5 is closed: **5.1** schema + models + audit + delete guards (6 tests + active `SupplierMasterTest` guard),
+   **5.2** `PurchaseOrderService` + `DestinationSuggestionService` (5 tests),
+   **5.3** `GoodsReceiptService` (6 tests), **5.4** controllers/requests/17 routes/views + `AuthzMatrixTest` pin (10 UI tests: `PurchaseOrderUiTest` 5 + `GoodsReceiptUiTest` 5),
+   **5.5** `DemoDataSeeder` Phase 5 story + `DemoDataSeederTest` (10) + `PurchaseEdgeCasesTest` (9) + docs close. **Suite: 337 tests / 3,182 assertions, Pint clean.**
 
 ---
 
@@ -145,7 +149,11 @@
 | 4.2 | 4 | Godown/location UI + nav + authz pin | ✅ | *(this commit)* `/inventory/godowns` (9 routes: index/create/store/edit/update/destroy + location store/update/destroy), `GodownRequest`/`LocationRequest`, `inventory` namespace pinned in `AuthzMatrixTest` (9 routes / adjust+create+update+view), nav "Inventory" now a live link, 12 UI tests, Apache smoke 200 |
 | 4.3 | 4 | Stock enquiry UI + package transfer wiring | ✅ | *(this commit)* `/inventory/stock` + `/inventory/movements` + `/inventory/adjustments/{create,store}` (correction via `StockPostingService`, signed delta, mandatory reason, never edits a balance), `packages/{package}/transfer` posts ledger **and** package journal in ONE transaction, 4 nav entries live, pins inventory 13 / packages 11, 16 tests |
 | 4.4 | 4 | Phase 4 close: TESTPLAN §4/§5 + DB refresh + smoke | ✅ | *(this commit)* `PackageStockBridge` shared by controller + seeder, demo stock story (2 godowns / 3 bins / 6 ledger rows / 0 violations), `migrate:fresh --seed` ×2 idempotent, Apache smoke 200 on 6 inventory/package screens, TESTPLAN §2/§4/§5 ✅, PLAN v1.18 |
-| 5.x | 5 | Purchase + GRN | ⬜ pending | |
+| 5.1 | 5 | Purchase/GRN schema, 6 models, audit config, delete guards | ✅ | 7 migrations (MariaDB `< 64` char indexes, `decimal(20,6)`, zero finance columns), 6 `CompanyScoped` models in `config/audit.php`, `Supplier::hasChildren()` + controller delete guards, `PurchaseSchemaTest` (6 tests) |
+| 5.2 | 5 | `PurchaseOrderService` + `DestinationSuggestionService` | ✅ | `PurchaseException`, 4-tier suggestion + `isOverride()` refinement vs override, PO lifecycle + `resolveStockUnit()` drift/packaging guard, `PurchaseOrderServiceTest` (5 tests) |
+| 5.3 | 5 | `GoodsReceiptService` posting, split rounding, override & hold | ✅ | Single `DB::transaction()` lock, `StockPostingService::receive` only, last-alloc rounding reconciliation, `purchase.approve` + `AuditLog('destination_overridden')`, package birth with address, `held_quantity` isolation, `GoodsReceiptServiceTest` (6 tests) |
+| 5.4 | 5 | Purchase/GRN UI, 17 routes, nav, product defaults, `AuthzMatrixTest` | ✅ | `PurchaseOrderController`, `GoodsReceiptController`, FormRequests, product default destination fields, 17 `purchase.*` routes, Blade views + Alpine builders, `AuthzMatrixTest` `purchase` pin (17), 10 UI tests (`PurchaseOrderUiTest` 5, `GoodsReceiptUiTest` 5) |
+| 5.5 | 5 | Demo PO/GRN story (`DemoDataSeeder`) + Phase 5 close | ✅ | Loose-stock `PO-000001` + `GRN-000001` (`MAIN`/`DYE` split, 5 kg QA hold, `root` override audit) + `PO-000002` approved, `DemoDataSeederTest` (10 tests), `PurchaseEdgeCasesTest` (9 tests), `PLAN.md` v1.19, `TESTPLAN.md` updated (**337 tests / 3,182 assertions, Pint clean**) |
 | 6.x | 6 | Quality | ⬜ pending | |
 | 7.x | 7 | Formula engine + BOM | ⬜ pending | |
 | 8.x | 8 | Sales | ⬜ pending | |
@@ -221,6 +229,7 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
+| 2026-12-05 | Teamwork | **Phase 5 COMPLETE (5.1 → 5.5)**: PO/GRN schema + 6 audited models + master delete guards; `PurchaseOrderService` + `DestinationSuggestionService`; `GoodsReceiptService` (single-writer `StockPostingService::receive`, split rounding, override audit, package birth, QA hold isolation); 17 `purchase.*` routes/views + `AuthzMatrixTest` pin + product defaults; `DemoDataSeeder` Phase 5 PO/GRN story + `PurchaseEdgeCasesTest` (9) + docs close (**337 passed / 3,182 assertions, Pint clean**) | *(pending commit)* |
 | 2026-12-05 | Claude | **Phase 4 COMPLETE (4.4 close)**: `PackageStockBridge` (ledger + package journal, one transaction) shared by `PackageController::transfer` and `DemoDataSeeder`; demo stock addresses + append-only ledger story; DB refresh ×2 + Apache smoke + TESTPLAN/PLAN docs (300 tests / 2,564 assertions green) | *(this commit)* |
 | 2026-12-05 | MiMo | **Phase 4 task 4.3**: stock enquiry + movement journal + correction screen (4 routes), package address transfer posting ledger **and** package journal in one transaction, 4 nav entries live, authz pins inventory 13 / packages 11, 16 tests (299 / 2,551 green) | `c87ba63` |
 | 2026-12-05 | MiMo | **Phase 4 task 4.2**: godown/location screens (`/inventory/godowns`, 9 routes under `inventory.*` gates), requests with company-scoped/per-godown code uniqueness, delete guards for stock history, nav link, `inventory` authz pin (283 tests / 2,397 assertions green), Apache smoke | `31c2b61` |

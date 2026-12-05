@@ -4,20 +4,27 @@ namespace Database\Seeders;
 
 use App\Models\Company;
 use App\Models\Godown;
+use App\Models\GoodsReceipt;
 use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\PackageMovement;
 use App\Models\Product;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
+use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Inventory\PackageStockBridge;
 use App\Support\Inventory\StockPostingService;
+use App\Support\Purchase\GoodsReceiptService;
+use App\Support\Purchase\PurchaseOrderService;
 use App\Support\Units\PackageService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Understandable dummy data for the units & packaging tables (PLAN Phase 3).
@@ -85,6 +92,7 @@ class DemoDataSeeder extends Seeder
         $this->seedPackageStories($company, $units);
         $this->seedStockAddresses($company);
         $this->seedStockLedger($company);
+        $this->seedPurchaseAndGrn($company);
     }
 
     /**
@@ -229,6 +237,186 @@ class DemoDataSeeder extends Seeder
             ->implode(', ');
 
         $this->command?->info("Stock ledger: {$rows} movement rows → {$balances} balance(s). Types: {$types}.");
+    }
+
+    /**
+     * Phase 5 purchase & GRN story (doc §7.1–§7.5): loose-stock PO/GRN flow
+     * so existing package counts stay intact. Runs at most once (`purchase_orders`
+     * empty).
+     */
+    private function seedPurchaseAndGrn(Company $company): void
+    {
+        $yarn = $this->product($company, 'COM40');
+
+        // MasterSeeder sets COM40 is_active => false; keep it active across
+        // repeated db:seed runs so PO-000001 / PO-000002 remain transactable.
+        if ($yarn !== null && ! $yarn->is_active) {
+            $yarn->forceFill(['is_active' => true])->save();
+        }
+
+        if (PurchaseOrder::query()->count() > 0) {
+            $this->command?->info('Purchase & GRN: orders already present — demo story left untouched.');
+
+            return;
+        }
+
+        $root = User::query()->where('username', RootUserSeeder::USERNAME)->first();
+        $sup1 = Supplier::query()->where('company_id', $company->id)->where('code', 'SUP-001')->first();
+        $sup2 = Supplier::query()->where('company_id', $company->id)->where('code', 'SUP-002')->first();
+        $poplin = $this->product($company, 'POP1');
+        $oxford = $this->product($company, 'OXF1');
+        $main = Godown::query()->where('company_id', $company->id)->where('code', 'MAIN')->first();
+        $dye = Godown::query()->where('company_id', $company->id)->where('code', 'DYE')->first();
+        $rackA1 = Location::query()->where('company_id', $company->id)->where('godown_id', $main?->id)->where('code', 'A-01')->first();
+        $rackA2 = Location::query()->where('company_id', $company->id)->where('godown_id', $main?->id)->where('code', 'A-02')->first();
+        $binB1 = Location::query()->where('company_id', $company->id)->where('godown_id', $dye?->id)->where('code', 'B-01')->first();
+        $kg = Unit::query()->where('code', 'KG')->first();
+        $m = Unit::query()->where('code', 'M')->first();
+
+        if (
+            $root === null || $sup1 === null || $sup2 === null
+            || $yarn === null || $poplin === null
+            || $main === null || $dye === null
+            || $kg === null || $m === null
+        ) {
+            $this->command?->warn('DemoDataSeeder: purchase prerequisites missing — Phase 5 story skipped.');
+
+            return;
+        }
+
+        $previousUser = Auth::user();
+        Auth::setUser($root);
+
+        try {
+            $poService = app(PurchaseOrderService::class);
+            $grnService = app(GoodsReceiptService::class);
+
+            // PO-000001: partially received via GRN-000001
+            $po1 = $poService->create([
+                'company_id' => $company->id,
+                'po_number' => 'PO-000001',
+                'supplier_id' => $sup1->id,
+                'order_date' => '2026-12-06',
+                'expected_date' => '2026-12-12',
+                'reference' => 'REQ-DEMO-01',
+                'notes' => 'Mixed yarn & fabric purchase order (partial receipt demo)',
+                'items' => [
+                    [
+                        'item_classification' => PurchaseOrderItem::CLASS_RAW_MATERIAL,
+                        'product_id' => $yarn->id,
+                        'unit_id' => $kg->id,
+                        'ordered_quantity' => 100,
+                        'target_godown_id' => $main->id,
+                        'target_location_id' => $rackA1?->id,
+                        'specifications' => '40s combed ring spun yarn',
+                    ],
+                    [
+                        'item_classification' => PurchaseOrderItem::CLASS_DIRECT_FINISHED,
+                        'product_id' => $poplin->id,
+                        'unit_id' => $m->id,
+                        'ordered_quantity' => 90,
+                        'target_godown_id' => $main->id,
+                        'target_location_id' => $rackA2?->id,
+                        'specifications' => 'Cotton poplin finished lot',
+                    ],
+                ],
+            ], $root);
+            $po1 = $poService->approve($po1, $root);
+
+            $yarnLine = $po1->items->firstWhere('product_id', $yarn->id);
+            $poplinLine = $po1->items->firstWhere('product_id', $poplin->id);
+
+            $grn1 = $grnService->createDraft([
+                'company_id' => $company->id,
+                'grn_number' => 'GRN-000001',
+                'purchase_order_id' => $po1->id,
+                'supplier_id' => $sup1->id,
+                'receipt_date' => '2026-12-06',
+                'supplier_challan_no' => 'CH-2026-401',
+                'vehicle_no' => 'TN-39-AB-1042',
+                'notes' => 'Partial lot with split allocation, destination override, and 5 kg QA hold',
+                'items' => [
+                    [
+                        'purchase_order_item_id' => $yarnLine->id,
+                        'unit_id' => $kg->id,
+                        'received_quantity' => 65,
+                        'accepted_quantity' => 60,
+                        'held_quantity' => 5,
+                        'rejected_quantity' => 0,
+                        'hold_reason' => 'Moisture check on cone lot',
+                        'allocations' => [
+                            [
+                                'godown_id' => $main->id,
+                                'location_id' => $rackA1?->id,
+                                'quantity' => 40,
+                            ],
+                            [
+                                'godown_id' => $dye->id,
+                                'location_id' => $binB1?->id,
+                                'quantity' => 20,
+                                'override_reason' => 'Urgent pre-treatment dyeing batch',
+                            ],
+                        ],
+                    ],
+                    [
+                        'purchase_order_item_id' => $poplinLine->id,
+                        'unit_id' => $m->id,
+                        'received_quantity' => 45,
+                        'accepted_quantity' => 45,
+                        'held_quantity' => 0,
+                        'rejected_quantity' => 0,
+                        'allocations' => [
+                            [
+                                'godown_id' => $main->id,
+                                'location_id' => $rackA2?->id,
+                                'quantity' => 45,
+                            ],
+                        ],
+                    ],
+                ],
+            ], $root);
+            $grnService->post($grn1, $root);
+
+            // PO-000002: approved & open for immediate GRN testing in the UI
+            $po2 = $poService->create([
+                'company_id' => $company->id,
+                'po_number' => 'PO-000002',
+                'supplier_id' => $sup2->id,
+                'order_date' => '2026-12-06',
+                'expected_date' => '2026-12-14',
+                'reference' => 'REQ-DEMO-02',
+                'notes' => 'Approved order awaiting goods receipt',
+                'items' => [
+                    [
+                        'item_classification' => PurchaseOrderItem::CLASS_DIRECT_FINISHED,
+                        'product_id' => ($oxford ?? $poplin)->id,
+                        'unit_id' => $m->id,
+                        'ordered_quantity' => 120,
+                        'target_godown_id' => $main->id,
+                        'target_location_id' => $rackA2?->id,
+                    ],
+                    [
+                        'item_classification' => PurchaseOrderItem::CLASS_RAW_MATERIAL,
+                        'product_id' => $yarn->id,
+                        'unit_id' => $kg->id,
+                        'ordered_quantity' => 50,
+                        'target_godown_id' => $main->id,
+                        'target_location_id' => $rackA1?->id,
+                    ],
+                ],
+            ], $root);
+            $poService->approve($po2, $root);
+        } finally {
+            if ($previousUser !== null) {
+                Auth::setUser($previousUser);
+            } else {
+                Auth::forgetGuards();
+            }
+        }
+
+        $orders = PurchaseOrder::query()->count();
+        $grns = GoodsReceipt::query()->count();
+        $this->command?->info("Purchase & GRN (doc §7): {$orders} PO(s) (PO-000001 partially received, PO-000002 approved) and {$grns} posted GRN (GRN-000001 with 5 kg QA hold & override audit).");
     }
 
     /**
