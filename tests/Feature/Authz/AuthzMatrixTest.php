@@ -8,12 +8,17 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Godown;
+use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptAllocation;
+use App\Models\GoodsReceiptItem;
 use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductType;
 use App\Models\ProductVariant;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
 use App\Models\Section;
 use App\Models\Supplier;
 use App\Models\Unit;
@@ -54,6 +59,7 @@ class AuthzMatrixTest extends TestCase
         'units' => 8,         // catalogue: index + create/store + edit/update + delete + conversion store/delete
         'packages' => 11,     // index/create/store/show + issue/split/relabel/merge/close/reject/transfer
         'inventory' => 13,    // godowns (9) + stock/movements enquiry (2) + adjustments create/store (2)
+        'purchase' => 17,     // orders (11) + grns (6)
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -67,6 +73,7 @@ class AuthzMatrixTest extends TestCase
         // Destructive deletes are `adjust` — inventory has no delete action
         // in RolePermissionSeeder, and removing an address IS an adjustment.
         'inventory' => ['inventory.adjust', 'inventory.create', 'inventory.update', 'inventory.view'],
+        'purchase' => ['purchase.approve', 'purchase.create', 'purchase.delete', 'purchase.update', 'purchase.view'],
     ];
 
     private Company $company;
@@ -100,6 +107,10 @@ class AuthzMatrixTest extends TestCase
     private Godown $godown;
 
     private Location $location;
+
+    private PurchaseOrder $purchaseOrder;
+
+    private GoodsReceipt $goodsReceipt;
 
     protected function setUp(): void
     {
@@ -191,6 +202,67 @@ class AuthzMatrixTest extends TestCase
             'code' => 'A-01',
             'name' => 'Rack A1',
         ]);
+
+        // Phase 5 — draft PO and draft GRN (no destination override) so the
+        // purchase route namespace resolves its {purchase_order} / {goods_receipt} placeholders.
+        $this->purchaseOrder = PurchaseOrder::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'po_number' => 'PO-000001',
+            'supplier_id' => $this->supplier->id,
+            'order_date' => '2026-12-06',
+            'status' => PurchaseOrder::STATUS_DRAFT,
+        ]);
+
+        PurchaseOrderItem::create([
+            'company_id' => $this->company->id,
+            'purchase_order_id' => $this->purchaseOrder->id,
+            'line_no' => 1,
+            'item_classification' => PurchaseOrderItem::CLASS_RAW_MATERIAL,
+            'product_id' => $this->product->id,
+            'unit_id' => $this->unit->id,
+            'ordered_quantity' => 25,
+            'stock_quantity' => 25,
+            'status' => PurchaseOrderItem::STATUS_OPEN,
+        ]);
+
+        $this->goodsReceipt = GoodsReceipt::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'grn_number' => 'GRN-000001',
+            'supplier_id' => $this->supplier->id,
+            'receipt_date' => '2026-12-06',
+            'status' => GoodsReceipt::STATUS_DRAFT,
+        ]);
+
+        $grnItem = GoodsReceiptItem::create([
+            'company_id' => $this->company->id,
+            'goods_receipt_id' => $this->goodsReceipt->id,
+            'line_no' => 1,
+            'item_classification' => PurchaseOrderItem::CLASS_RAW_MATERIAL,
+            'product_id' => $this->product->id,
+            'unit_id' => $this->unit->id,
+            'stock_unit_id' => $this->unit->id,
+            'received_quantity' => 10,
+            'accepted_quantity' => 10,
+            'rejected_quantity' => 0,
+            'held_quantity' => 0,
+            'accepted_stock_quantity' => 10,
+            'quality_status' => GoodsReceiptItem::QUALITY_ACCEPTED,
+            'suggested_godown_id' => $this->godown->id,
+            'suggestion_rule' => 'company_fallback',
+        ]);
+
+        GoodsReceiptAllocation::create([
+            'company_id' => $this->company->id,
+            'goods_receipt_item_id' => $grnItem->id,
+            'godown_id' => $this->godown->id,
+            'location_id' => $this->location->id,
+            'quantity' => 10,
+            'stock_quantity' => 10,
+            'suggested_godown_id' => $this->godown->id,
+            'is_override' => false,
+        ]);
     }
 
     /** @return Collection<int, RoutingRoute> */
@@ -232,6 +304,8 @@ class AuthzMatrixTest extends TestCase
             'package' => $this->package->id,
             'godown' => $this->godown->id,
             'location' => $this->location->id,
+            'purchase_order' => $this->purchaseOrder->id,
+            'goods_receipt' => $this->goodsReceipt->id,
         ];
 
         return preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($map[$m[1]] ?? $m[1]), $route->uri());

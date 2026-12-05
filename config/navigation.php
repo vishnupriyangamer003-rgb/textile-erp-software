@@ -36,7 +36,7 @@ return [
             ['label' => 'Stock enquiry', 'route' => 'inventory.stock.index', 'active' => 'inventory.stock.*', 'icon' => 'box', 'permission' => 'inventory.view', 'accent' => 'inventory'],
             ['label' => 'Stock adjustments', 'route' => 'inventory.adjustments.create', 'active' => 'inventory.adjustments.*', 'icon' => 'sliders', 'permission' => 'inventory.adjust', 'accent' => 'inventory'],
             ['label' => 'Reservations', 'route' => null, 'icon' => 'receipt', 'permission' => 'inventory.view', 'accent' => 'inventory', 'phase' => 'Phase 4'],
-            ['label' => 'Purchase & GRN', 'route' => null, 'icon' => 'cart', 'permission' => 'purchase.view', 'accent' => 'purchase', 'phase' => 'Phase 5'],
+            ['label' => 'Purchase & GRN', 'route' => 'purchase.orders.index', 'active' => 'purchase.*', 'icon' => 'cart', 'permission' => 'purchase.view', 'accent' => 'purchase'],
             ['label' => 'Quality', 'route' => null, 'icon' => 'shield', 'permission' => 'quality.view', 'accent' => 'quality', 'phase' => 'Phase 6'],
             ['label' => 'Formulas & BOM', 'route' => null, 'icon' => 'function', 'permission' => 'formulas.view', 'accent' => 'formula', 'phase' => 'Phase 7'],
             ['label' => 'Sales', 'route' => null, 'icon' => 'receipt', 'permission' => 'sales.view', 'accent' => 'sales', 'phase' => 'Phase 8'],

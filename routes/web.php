@@ -14,6 +14,8 @@ use App\Http\Controllers\Organisation\CompanyController;
 use App\Http\Controllers\Organisation\DepartmentController;
 use App\Http\Controllers\Organisation\SectionController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Purchase\GoodsReceiptController;
+use App\Http\Controllers\Purchase\PurchaseOrderController;
 use App\Http\Controllers\Units\PackageController;
 use App\Http\Controllers\Units\UnitController;
 use Illuminate\Support\Facades\Route;
@@ -130,6 +132,51 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('adjustments', [StockController::class, 'storeAdjustment'])->name('adjustments.store');
             Route::delete('godowns/{godown}', [GodownController::class, 'destroy'])->name('godowns.destroy');
             Route::delete('locations/{location}', [GodownController::class, 'destroyLocation'])->name('locations.destroy');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Purchase & Goods Receipt (PLAN Phase 5, doc §7)
+    |--------------------------------------------------------------------------
+    | Static `/create` routes are registered before `{purchase_order}` and
+    | `{goods_receipt}` so route matching never shadows them.
+    */
+    Route::prefix('purchase')->name('purchase.')->group(function () {
+
+        Route::middleware('permission:purchase.view')->group(function () {
+            Route::get('orders', [PurchaseOrderController::class, 'index'])->name('orders.index');
+            Route::get('grns', [GoodsReceiptController::class, 'index'])->name('grns.index');
+        });
+
+        Route::middleware('permission:purchase.create')->group(function () {
+            Route::get('orders/create', [PurchaseOrderController::class, 'create'])->name('orders.create');
+            Route::post('orders', [PurchaseOrderController::class, 'store'])->name('orders.store');
+            Route::get('grns/create', [GoodsReceiptController::class, 'create'])->name('grns.create');
+            Route::post('grns', [GoodsReceiptController::class, 'store'])->name('grns.store');
+        });
+
+        Route::middleware('permission:purchase.view')->group(function () {
+            Route::get('orders/{purchase_order}', [PurchaseOrderController::class, 'show'])->name('orders.show');
+            Route::get('grns/{goods_receipt}', [GoodsReceiptController::class, 'show'])->name('grns.show');
+        });
+
+        Route::middleware('permission:purchase.update')->group(function () {
+            Route::get('orders/{purchase_order}/edit', [PurchaseOrderController::class, 'edit'])->name('orders.edit');
+            Route::put('orders/{purchase_order}', [PurchaseOrderController::class, 'update'])->name('orders.update');
+            Route::post('orders/{purchase_order}/submit', [PurchaseOrderController::class, 'submit'])->name('orders.submit');
+            Route::post('orders/{purchase_order}/close', [PurchaseOrderController::class, 'close'])->name('orders.close');
+            Route::post('orders/{purchase_order}/cancel', [PurchaseOrderController::class, 'cancel'])->name('orders.cancel');
+            Route::post('grns/{goods_receipt}/post', [GoodsReceiptController::class, 'post'])->name('grns.post');
+        });
+
+        Route::middleware('permission:purchase.approve')->group(function () {
+            Route::post('orders/{purchase_order}/approve', [PurchaseOrderController::class, 'approve'])->name('orders.approve');
+        });
+
+        Route::middleware('permission:purchase.delete')->group(function () {
+            Route::delete('orders/{purchase_order}', [PurchaseOrderController::class, 'destroy'])->name('orders.destroy');
+            Route::delete('grns/{goods_receipt}', [GoodsReceiptController::class, 'destroy'])->name('grns.destroy');
         });
     });
 });

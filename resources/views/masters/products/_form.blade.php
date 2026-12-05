@@ -3,6 +3,9 @@
     $inactiveValues = $inactiveValues ?? collect();
     $selectedType = (string) old('product_type_id', $product?->product_type_id ?? '');
     $selectedCategory = (string) old('category_id', $product?->category_id ?? '');
+    $selectedDefaultGodown = (string) old('default_godown_id', $product?->default_godown_id ?? '');
+    $selectedDefaultLocation = (string) old('default_location_id', $product?->default_location_id ?? '');
+    $godowns = $godowns ?? collect();
 @endphp
 
 <div class="space-y-6">
@@ -69,6 +72,58 @@
 
             <x-textarea-field label="Description" name="description" :value="$product?->description"
                               placeholder="Combed 40s cotton poplin, reactive dyed" class="sm:col-span-2" />
+
+            <div class="sm:col-span-2 grid gap-5 sm:grid-cols-2"
+                 x-data="{
+                     defaultGodownId: @js($selectedDefaultGodown),
+                     syncDefaultLocations() {
+                         const select = this.$refs.defaultLocationSelect;
+                         if (! select) return;
+                         let resetNeeded = false;
+                         for (const opt of select.options) {
+                             if (! opt.value) continue;
+                             const matches = ! this.defaultGodownId || opt.dataset.godown === this.defaultGodownId;
+                             opt.hidden = ! matches;
+                             opt.disabled = ! matches;
+                             if (! matches && opt.selected) resetNeeded = true;
+                         }
+                         if (resetNeeded) select.value = '';
+                     }
+                 }"
+                 x-init="syncDefaultLocations()">
+                <div>
+                    <label for="default_godown_id" class="field-label">Default destination godown</label>
+                    <select id="default_godown_id" name="default_godown_id" class="field"
+                            x-model="defaultGodownId" @change="syncDefaultLocations()">
+                        <option value="">— Use classification/company default —</option>
+                        @foreach ($godowns as $godown)
+                            <option value="{{ $godown->id }}" @selected($selectedDefaultGodown === (string) $godown->id)>
+                                {{ $godown->code }} — {{ $godown->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-surface-soft">Optional. Suggested during GRN putaway when PO line has no target.</p>
+                    <x-input-error :messages="$errors->get('default_godown_id')" class="mt-1" />
+                </div>
+
+                <div>
+                    <label for="default_location_id" class="field-label">Default destination location</label>
+                    <select id="default_location_id" name="default_location_id" x-ref="defaultLocationSelect" class="field">
+                        <option value="">Godown level (no specific bin)</option>
+                        @foreach ($godowns as $godown)
+                            @foreach ($godown->locations as $location)
+                                <option value="{{ $location->id }}"
+                                        data-godown="{{ $godown->id }}"
+                                        @selected($selectedDefaultLocation === (string) $location->id)>
+                                    {{ $godown->code }} · {{ $location->code }} — {{ $location->name }}
+                                </option>
+                            @endforeach
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-surface-soft">Optional bin/rack inside the default godown.</p>
+                    <x-input-error :messages="$errors->get('default_location_id')" class="mt-1" />
+                </div>
+            </div>
         </div>
 
         <div class="mt-6 border-t border-surface-line pt-5">

@@ -22,9 +22,9 @@
                 @foreach ([
                     ['Phase 1', 'Shell, auth, RBAC, design system', 'success'],
                     ['Phase 2', 'Dynamic masters: products, attributes, variants', 'success'],
-                    ['Phase 3', 'Units, conversions, packages & rolls', 'neutral'],
-                    ['Phase 4', 'Inventory ledger, balances, transfers', 'neutral'],
-                    ['Phase 5', 'Purchase orders & goods receipt', 'neutral'],
+                    ['Phase 3', 'Units, conversions, packages & rolls', 'success'],
+                    ['Phase 4', 'Inventory ledger, balances, transfers', 'success'],
+                    ['Phase 5', 'Purchase orders & goods receipt', 'success'],
                     ['Phase 7', 'Consumption formula engine & BOM', 'neutral'],
                     ['Phase 9', 'Manufacturing with excess-output allocation', 'neutral'],
                     ['Phase 10', 'Production routes, department & stage WIP', 'neutral'],

@@ -48,6 +48,20 @@ class ProductRequest extends FormRequest
                     ->ignore($product?->id),
             ],
             'description' => ['nullable', 'string', 'max:255'],
+            'default_godown_id' => [
+                'nullable', 'integer',
+                Rule::exists('godowns', 'id')->where(
+                    fn ($query) => $query->where('company_id', $companyId)->where('is_active', true),
+                ),
+            ],
+            'default_location_id' => [
+                'nullable', 'integer',
+                Rule::exists('locations', 'id')->where(
+                    fn ($query) => $query->where('company_id', $companyId)
+                        ->where('godown_id', $this->input('default_godown_id'))
+                        ->where('is_active', true),
+                ),
+            ],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }
@@ -65,6 +79,14 @@ class ProductRequest extends FormRequest
         if ($this->input('category_id') === '') {
             $this->merge(['category_id' => null]);
         }
+
+        if ($this->input('default_godown_id') === '') {
+            $this->merge(['default_godown_id' => null]);
+        }
+
+        if ($this->input('default_location_id') === '') {
+            $this->merge(['default_location_id' => null]);
+        }
     }
 
     public function attributes(): array
@@ -73,6 +95,8 @@ class ProductRequest extends FormRequest
             'code' => 'product code',
             'product_type_id' => 'product type',
             'category_id' => 'category',
+            'default_godown_id' => 'default godown',
+            'default_location_id' => 'default location',
         ];
     }
 }
