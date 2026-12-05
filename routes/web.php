@@ -12,6 +12,8 @@ use App\Http\Controllers\Organisation\CompanyController;
 use App\Http\Controllers\Organisation\DepartmentController;
 use App\Http\Controllers\Organisation\SectionController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Units\PackageController;
+use App\Http\Controllers\Units\UnitController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthenticatedSessionController::class, 'create'])
@@ -29,6 +31,65 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+/*
+|--------------------------------------------------------------------------
+| Units & packaging (PLAN Phase 3)
+|--------------------------------------------------------------------------
+| Two URI prefixes, two route-name namespaces (`units.` = the global
+| catalogue at /units, `packages.` = the company-scoped journal at
+| /packages), both gated by the same `units.*` abilities so the route-derived
+| authz matrix (tests/Feature/Authz) pins them under two entries.
+*/
+Route::middleware(['auth', 'verified'])->group(function () {
+
+    // ---- global unit catalogue -----------------------------------------
+    Route::prefix('units')->name('units.')->group(function () {
+
+        Route::middleware('permission:units.view')->group(function () {
+            Route::get('/', [UnitController::class, 'index'])->name('index');
+        });
+
+        Route::middleware('permission:units.create')->group(function () {
+            Route::get('create', [UnitController::class, 'create'])->name('create');
+            Route::post('/', [UnitController::class, 'store'])->name('store');
+            Route::post('conversions', [UnitController::class, 'storeConversion'])->name('conversions.store');
+        });
+
+        Route::middleware('permission:units.update')->group(function () {
+            Route::get('{unit}/edit', [UnitController::class, 'edit'])->name('edit');
+            Route::put('{unit}', [UnitController::class, 'update'])->name('update');
+        });
+
+        Route::middleware('permission:units.delete')->group(function () {
+            Route::delete('{unit}', [UnitController::class, 'destroy'])->name('destroy');
+            Route::delete('conversions/{conversion}', [UnitController::class, 'destroyConversion'])->name('conversions.destroy');
+        });
+    });
+
+    // ---- company-scoped package operations -------------------------------
+    Route::prefix('packages')->name('packages.')->group(function () {
+
+        Route::middleware('permission:units.view')->group(function () {
+            Route::get('/', [PackageController::class, 'index'])->name('index');
+            Route::get('create', [PackageController::class, 'create'])->name('create');
+            Route::get('{package}', [PackageController::class, 'show'])->name('show');
+        });
+
+        Route::middleware('permission:units.create')->group(function () {
+            Route::post('/', [PackageController::class, 'store'])->name('store');
+        });
+
+        Route::middleware('permission:units.update')->group(function () {
+            Route::post('{package}/issue', [PackageController::class, 'issue'])->name('issue');
+            Route::post('{package}/split', [PackageController::class, 'split'])->name('split');
+            Route::post('{package}/relabel', [PackageController::class, 'relabel'])->name('relabel');
+            Route::post('{package}/merge', [PackageController::class, 'merge'])->name('merge');
+            Route::post('{package}/close', [PackageController::class, 'close'])->name('close');
+            Route::post('{package}/reject', [PackageController::class, 'reject'])->name('reject');
+        });
+    });
+});
 
 /*
 |--------------------------------------------------------------------------

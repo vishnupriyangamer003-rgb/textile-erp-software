@@ -25,7 +25,8 @@ return [
         'items' => [
             ['label' => 'Organisation', 'route' => 'organisation.companies.index', 'active' => 'organisation.*', 'icon' => 'building', 'permission' => 'organisation.view', 'accent' => 'purchase'],
             ['label' => 'Masters', 'route' => 'masters.products.index', 'active' => 'masters.*', 'icon' => 'tag', 'permission' => 'masters.view', 'accent' => 'inventory'],
-            ['label' => 'Units & packaging', 'route' => null, 'icon' => 'ruler', 'permission' => 'units.view', 'accent' => 'inventory', 'phase' => 'Phase 3'],
+            ['label' => 'Unit catalogue', 'route' => 'units.index', 'active' => 'units.*', 'icon' => 'ruler', 'permission' => 'units.view', 'accent' => 'inventory'],
+            ['label' => 'Packages', 'route' => 'packages.index', 'active' => 'packages.*', 'icon' => 'box', 'permission' => 'units.view', 'accent' => 'inventory'],
         ],
     ],
     [

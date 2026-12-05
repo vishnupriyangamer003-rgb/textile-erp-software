@@ -9,41 +9,42 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — COMPLETE ✅ (2.1–2.7) · Phase 3 (Units & Packaging) approved & next** |
-| Code written | Phase 1 complete + audit trail + master schema + typed validation + variant engine + suppliers/customers + full Dynamic Masters UI (types, categories, attributes, products, inline/manual variants, MasterSeeder) + cross-company `authorize()` guards on all masters FormRequests + username login / modal-form UI refresh |
-| Tests | **168 passed / 1,582 assertions**, Pint clean, `npm run build` green |
+| Phase | **2 — COMPLETE ✅ (2.1–2.7) · Phase 3 (Units & Packaging) 3.1–3.4 ✅ · 3.5 close next** |
+| Code written | Phase 1 complete + audit trail + master schema + typed validation + variant engine + suppliers/customers + full Dynamic Masters UI + **Phase 3 units & packaging (schema, catalogue seeder, UnitConverter, PackageService, catalogue/package UI + routes + nav)** |
+| Tests | **248 passed / 2,125 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-05 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ COMPLETE (2.1 → 2.7) · Phase 3 (Units & Packaging, M3) approved by owner ("start"), tasks 3.1 → 3.5 below.**
+**Phase 1 ✅ · Phase 2 ✅ COMPLETE · Phase 3 (Units & Packaging, M3) 3.1 → 3.4 DONE this session, 3.5 close pending.**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
-- **2.1–2.5** (`0ae97dc` → `2ffed29`): audit trail (`AuditLogTest`), master schema (`MasterSchemaTest`),
-  typed validator (`TypedAttributeValidatorTest`), variant engine (`VariantEngineTest`),
-  suppliers/customers (`SupplierMasterTest` + `CustomerMasterTest`).
-- **2.6 masters UI & seeder** (this commit):
-  - Controllers & FormRequests (`ProductTypeController`, `CategoryController`, `ProductController`,
-    `ProductAttributeController`, `ProductVariantRequest`, plus `Category::descendantIds()` and
-    `Category::pathMapForCompany()`).
-  - Views under `resources/views/masters/{product_types,categories,attributes,products}/*` with
-    6-tab navigation (`_tabs.blade.php`), sidebar `active` pattern matching (`config/navigation.php`),
-    dashboard Phase 2 status update, `Value | CODE` option token parsing, data-type lock when values
-    exist, inactive historical attribute value preservation, `is_filterable` product list filters,
-    `VariantEngine::sync()` + inline variant edit (`sku`, `barcode`, `name`, `is_active`) + manual
-    variant creation (`combo_hash` uniqueness check).
-  - `MasterSeeder` (idempotent demo textile types, category tree, all 8 attribute types, products,
-    variants) wired into `DatabaseSeeder`.
-- `AuthzMatrixTest` updated to pin **39** `masters.*` routes with all 5 resource placeholders.
-- **2.7 Phase 2 test matrix** (this session): `ProductTypeMasterTest`, `CategoryMasterTest`,
-  `ProductAttributeMasterTest`, `ProductMasterTest` (HTTP CRUD, cycle guard, variant manual/inline,
-  cross-company isolation) + `MasterSeederTest` double-seed idempotency, then the pending
-  **cross-company `authorize()` guards** on the 5 masters FormRequests (403, not 404, for foreign
-  records) committed and verified.
-  - **Suite: 168 passed / 1,582 assertions, Pint clean, `npm run build` green.**
-  - `package.json` gained `"name": "textile-erp-software"` so `npm install` stops rewriting
-    `package-lock.json` with the folder name; `scripts/generate-gifs.php` Pint-fixed.
+- **Phase 2** (`0ae97dc` 2.1 → `d13716b` 2.7): audit trail, master schema, typed validator, variant
+  engine, suppliers/customers, dynamic masters UI + `MasterSeeder`, Phase 2 test matrix, cross-company
+  `authorize()` guards. **Suite at close: 168 tests / 1,582 assertions.**
+- **Phase 3 (this session):**
+  - **3.1 `feadde4`** — 5 migrations (`unit_categories`, `units`, `unit_conversions`,
+    `product_unit_settings`, `product_unit_conversions`), 5 models, `UnitCatalogueSeeder`
+    (9 categories / 29 units / 52 bidirectional pairs from base factors; `PKG` gets zero pairs),
+    17 tests (`UnitSchemaTest` + `UnitCatalogueSeederTest`); the 5 models are registered in
+    `config/audit.php`.
+  - **3.2 `5a16ff1`** — `UnitConverter` (identity → product override → standard catalogue; dimension
+    guard, package-type refusal, inactive/unknown refusals, round-half-up to 6 dp),
+    `UnitConversionException`, 16 tests.
+  - **3.3 `f7f30c5`** — `inventory_packages` + `package_movements` (append-only: no `updated_at` at
+    all, restrict-on-delete FK), `InventoryPackage`/`PackageMovement` models, `PackageService`
+    (create, partial issue, return, split, offcut, transfer, merge, relabel, close, reject, aggregate,
+    `reconciles()`), `PackageException`, 22 tests.
+  - **3.4 (this commit)** — catalogue + package UI & routes:
+    `UnitController` / `PackageController`, 3 FormRequests (`UnitRequest`, `ConversionRequest`
+    with the dimension guard as a validation error, `PackageRequest` with unit-role rules),
+    18 routes in two prefixes (`/units` → `units.*`, `/packages` → `packages.*`, both `units.*`
+    abilities), views under `resources/views/units` and `resources/views/packages`, sidebar entries
+    "Unit catalogue" + "Packages" replacing the Phase 3 placeholder, `AuthzMatrixTest` re-pinned
+    (`units` 8 + `packages` 10 routes, seeded `{unit}`/`{conversion}`/`{package}` placeholders),
+    25 UI tests (`UnitCatalogueUiTest` 11 + `PackageUiTest` 14).
+  - **Suite: 248 tests / 2,125 assertions, Pint clean, `npm run build` green.**
 - ⚠️ **Gotchas:** (1) Laravel caches the controller instance on the matched `Route` — resolve scope
   lazily. (2) Never index TEXT (MySQL 1071). (3) `new DateTime('2026-02-30')` rolls over — use
   `createFromFormat` + `getLastErrors()`. (4) A `hasMany` relation already pins the FK, so a
@@ -57,18 +58,28 @@
   row inputs via HTML5 `form="..."` (never wrap `<tr>` in `<form>`). (9) A FormRequest
   `authorize()` sees the *bound* route models, so a foreign-company variant under a local product
   is **403**, while a same-company variant belonging to a *different* product is **404** — assert
-  both distinctly (see `ProductMasterTest` cross-company isolation case).
+  both distinctly. (10) `Blueprint::check()` is unavailable in this framework build — the package
+  non-negativity guards live in `PackageService` (asserted by tests), not in DB CHECKs. (11) MySQL
+  auto-generates index names up to **64 chars** — composite unique/index names on
+  `product_unit_conversions` had to be shortened explicitly (`puc_product_from_to_unique`,
+  `puc_company_from_to_index`). (12) `hasMany(PackageMovement::class)` defaults the FK to
+  *`inventory_package_id`* (parent model name) — always pass `'package_id'` explicitly, same for
+  `belongsTo`. (13) A closure passed to `DB::transaction()` only sees variables in its `use` list —
+  a forgotten `use ($movementType)` silently reads `null`. (14) `Route::prefix('packages')->name('packages.')`
+  plus per-route `->name('packages.index')` doubles the prefix (`packages.packages.index`) — keep the
+  dots in ONE place. (15) Only `CompanyScoped` models have `active()`; `Unit` must query
+  `where('is_active', true)` directly. (16) PHP here: `list()` destructuring with a default value in
+  `foreach` is not writable — index the row instead.
 
 ## NEXT ACTION (for whoever resumes)
-1. Task **3.1 — Units & Packaging schema**: `unit_categories`, `units`, `unit_conversions`,
-   `product_unit_settings` migrations + models + `UnitCatalogueSeeder` (weight/length/area/volume/
-   count/textile/packaging) + schema & seeder-idempotency tests. **Re-read
-   `doc/Textile_ERP_System_Documentation` units/packaging sections first** — spec drives schema.
-2. Then 3.2 `UnitConverter` domain (dimension guard: kg↔g ok, **kg↔m rejected**, product override,
-   rounding) → 3.3 packaging (`inventory_packages` standard/variable qty, `package_movements`,
-   lineage split/offcut/partial issue) → 3.4 UI + routes (`permission:units.*`, re-pin
-   `AuthzMatrixTest` route counts) → 3.5 `migrate:fresh --seed` ×2 + Apache smoke + `TESTPLAN.md`
-   §5 Phase 3 row ✅ + push. **Owner approved the whole phase** ("start next phase" → 2026-12-05).
+1. Task **3.5 — Phase 3 close**: `D:\xampp\php\php.exe artisan migrate:fresh --seed` **twice**
+   (proves seeder idempotency on MariaDB: `UnitCatalogueSeeder` + `MasterSeeder` + parties + users),
+   then an Apache smoke pass over `/units` and `/packages` as `root`/`vishnu006`
+   (`http://localhost/mywork/textlieserp/public/units`), then `agent/TESTPLAN.md` §5 **Phase 3 row
+   → ✅**, append the PLAN changelog entry (v1.13), final full `artisan test` + Pint + `npm run build`,
+   and push. **Owner approved the whole phase.**
+2. Then Phase 4 (inventory: `StockPostingService`, ledger, godown/location tables — the
+   `godown_id`/`location_id` placeholder columns in `inventory_packages` get their FKs there).
 
 ---
 
@@ -92,11 +103,11 @@
 | 2.5 | 2 | Suppliers & customers masters | ✅ | soft deletes, shared `masters/partials/party-*` UI, customer screens, nav link, `PartySeeder`, 30 party tests + 2-namespace authz matrix |
 | 2.6 | 2 | Masters UI screens + nav (`permission:masters.*`) | ✅ | product type/category/attribute/product/variant CRUD UI, 6-tab nav, filterable attrs, `MasterSeeder`, 39-route `masters` authz matrix |
 | 2.7 | 2 | Phase 2 test matrix + TESTPLAN update | ✅ | HTTP master CRUD tests, cycle guard, variant manual/inline tests, seeder idempotency, cross-company `authorize()` guards (`6f74c7a`), TESTPLAN §5 Phase 2 → ✅ |
-| 3.1 | 3 | Unit schema + models + catalogue seeder | 🔄 next | `unit_categories`/`units`/`unit_conversions`/`product_unit_settings` + schema & idempotency tests (re-read doc/ units sections first) |
-| 3.2 | 3 | `UnitConverter` domain (dimensions, overrides, rounding) | ⬜ pending | kg↔g, m↔cm, m²↔ft² ok · kg↔m rejected · product-specific override · precision |
-| 3.3 | 3 | Packaging (standard/variable qty, split, lineage) | ⬜ pending | `inventory_packages`/`package_movements`, roll/bale/cone/bag, partial issue, Σ packages = aggregate, lineage |
-| 3.4 | 3 | Units & packaging UI + routes + nav | ⬜ pending | `permission:units.*`, re-pin `AuthzMatrixTest` counts |
-| 3.5 | 3 | Phase 3 close: DB refresh + TESTPLAN §5 + push | ⬜ pending | `migrate:fresh --seed` ×2, Apache smoke |
+| 3.1 | 3 | Unit schema + models + catalogue seeder | ✅ | `feadde4` — 5 migrations/5 models/`UnitCatalogueSeeder` (9 categories, 29 units, 52 pairs), 17 tests |
+| 3.2 | 3 | `UnitConverter` domain (dimensions, overrides, rounding) | ✅ | `5a16ff1` — kg↔g ok · kg↔m rejected · product override · 6-dp rounding, 16 tests |
+| 3.3 | 3 | Packaging (standard/variable qty, split, lineage) | ✅ | `f7f30c5` — `inventory_packages`/`package_movements` (append-only journal), `PackageService` 11 ops, 22 tests |
+| 3.4 | 3 | Units & packaging UI + routes + nav | ✅ | *(this commit)* `/units` + `/packages` (18 routes, `units.*` abilities), 2 nav entries, `AuthzMatrixTest` pins `units` 8 / `packages` 10, 25 UI tests |
+| 3.5 | 3 | Phase 3 close: DB refresh + TESTPLAN §5 + push | 🔄 next | `migrate:fresh --seed` ×2, Apache smoke, TESTPLAN §5 ✅, PLAN changelog, push |
 | 4.x | 4 | StockPostingService + ledger/balances | ⬜ pending | |
 | 5.x | 5 | Purchase + GRN | ⬜ pending | |
 | 6.x | 6 | Quality | ⬜ pending | |
@@ -174,7 +185,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-05 | MiMo | **Phase 2 closed (2.7)**: verified 168-test suite (incl. remote UI/auth commits), committed pending cross-company `authorize()` guards, lockfile name + Pint fixes, STATUS/TESTPLAN updated; Phase 3 approved & queued | *(this commit)* |
+| 2026-12-05 | MiMo | **Phase 3 tasks 3.1 → 3.4**: unit schema + catalogue seeder, `UnitConverter`, `PackageService` + append-only movement journal, catalogue/package UI + 18 routes + nav + authz re-pin (248 tests / 2,125 assertions green) | `feadde4` `5a16ff1` `f7f30c5` *(+ this commit)* |
+| 2026-12-05 | MiMo | **Phase 2 closed (2.7)**: verified 168-test suite (incl. remote UI/auth commits), committed pending cross-company `authorize()` guards, lockfile name + Pint fixes, STATUS/TESTPLAN updated; Phase 3 approved & queued | `6f74c7a` `851e1ac` `d13716b` |
 | 2026-12-04 | *(remote)* | UI/auth refresh: username login + `RootUserSeeder`, asymmetric login page (registration removed), modal forms, icon action buttons, sidebar mini-rail fix, local textile assets + Vite watch | `f79c443`→`e1b2301` |
 | 2026-12-04 | Antigravity | **Phase 2 task 2.6**: dynamic masters UI (product types, categories, attributes, products, inline + manual variants), 6-tab nav, `MasterSeeder`, 39-route `AuthzMatrixTest` (146 tests / 1,407 assertions green) | *(this commit)* |
 | 2026-12-04 | Buffy | **Phase 2 task 2.5**: suppliers & customers — soft deletes, shared party partials, customer screens, nav link, `PartySeeder`, `PartyMasterCases` + 2 suites, namespace-driven authz matrix, docs (146 tests green) | `2ffed29` |

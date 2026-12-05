@@ -7,14 +7,18 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
+use App\Models\InventoryPackage;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductType;
 use App\Models\ProductVariant;
 use App\Models\Section;
 use App\Models\Supplier;
+use App\Models\Unit;
+use App\Models\UnitConversion;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\UnitCatalogueSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Collection;
@@ -45,12 +49,18 @@ class AuthzMatrixTest extends TestCase
     private const NAMESPACE_PINS = [
         'organisation' => 25, // 4 entities × 6 + switch-company
         'masters' => 39,      // 6 entities × 6 + variants sync/store/update
+        'units' => 8,         // catalogue: index + create/store + edit/update + delete + conversion store/delete
+        'packages' => 10,     // index/create/store/show + issue/split/relabel/merge/close/reject
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
     private const NAMESPACE_PERMISSIONS = [
         'organisation' => ['organisation.create', 'organisation.delete', 'organisation.update', 'organisation.view'],
         'masters' => ['masters.create', 'masters.delete', 'masters.update', 'masters.view'],
+        'units' => ['units.create', 'units.delete', 'units.update', 'units.view'],
+        // Packages are lifecycle operations on stock: no destructive delete
+        // route — closure and rejection live under units.update.
+        'packages' => ['units.create', 'units.update', 'units.view'],
     ];
 
     private Company $company;
@@ -75,10 +85,17 @@ class AuthzMatrixTest extends TestCase
 
     private ProductVariant $variant;
 
+    private Unit $unit;
+
+    private UnitConversion $conversion;
+
+    private InventoryPackage $package;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(RolePermissionSeeder::class);
+        $this->seed(UnitCatalogueSeeder::class);
 
         $this->company = Company::create(['name' => 'Matrix Mills', 'code' => 'MTX']);
         $this->branch = Branch::create(['company_id' => $this->company->id, 'name' => 'Main', 'code' => 'MAIN']);
@@ -137,6 +154,23 @@ class AuthzMatrixTest extends TestCase
             'combination' => ['manual' => ['code' => 'MANUAL', 'value' => 'Standard']],
             'combo_hash' => sha1('matrix-std'),
         ]);
+
+        // Phase 3 — global catalogue + one package so the units/packages
+        // route namespaces resolve their placeholders.
+        $this->unit = Unit::where('code', 'KG')->firstOrFail();
+        $this->conversion = UnitConversion::firstOrFail();
+        $this->package = InventoryPackage::create([
+            'company_id' => $this->company->id,
+            'package_code' => 'PKG-000001',
+            'package_type_id' => Unit::where('code', 'ROLL')->firstOrFail()->id,
+            'product_id' => $this->product->id,
+            'product_variant_id' => $this->variant->id,
+            'stock_unit_id' => Unit::where('code', 'M')->firstOrFail()->id,
+            'quantity_type' => 'actual',
+            'original_quantity' => 45.5,
+            'available_quantity' => 45.5,
+            'status' => 'open',
+        ]);
     }
 
     /** @return Collection<int, RoutingRoute> */
@@ -173,6 +207,9 @@ class AuthzMatrixTest extends TestCase
             'product' => $this->product->id,
             'attribute' => $this->attribute->id,
             'variant' => $this->variant->id,
+            'unit' => $this->unit->id,
+            'conversion' => $this->conversion->id,
+            'package' => $this->package->id,
         ];
 
         return preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($map[$m[1]] ?? $m[1]), $route->uri());
