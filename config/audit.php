@@ -10,9 +10,14 @@ use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
 use App\Models\ProductType;
+use App\Models\ProductUnitConversion;
+use App\Models\ProductUnitSetting;
 use App\Models\ProductVariant;
 use App\Models\Section;
 use App\Models\Supplier;
+use App\Models\Unit;
+use App\Models\UnitCategory;
+use App\Models\UnitConversion;
 
 return [
 
@@ -41,6 +46,12 @@ return [
         ProductVariant::class,
         Supplier::class,
         Customer::class,
+        // Phase 3 — units & packaging
+        UnitCategory::class,
+        Unit::class,
+        UnitConversion::class,
+        ProductUnitSetting::class,
+        ProductUnitConversion::class,
     ],
 
     /*
@@ -77,5 +88,10 @@ return [
         ProductVariant::class => 'product_variant',
         Supplier::class => 'supplier',
         Customer::class => 'customer',
+        UnitCategory::class => 'unit_category',
+        Unit::class => 'unit',
+        UnitConversion::class => 'unit_conversion',
+        ProductUnitSetting::class => 'product_unit_setting',
+        ProductUnitConversion::class => 'product_unit_conversion',
     ],
 ];

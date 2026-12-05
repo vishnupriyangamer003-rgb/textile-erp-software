@@ -20,6 +20,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolePermissionSeeder::class);
 
+        // Phase 3 — global unit catalogue (no company scope, seeded once).
+        $this->call(UnitCatalogueSeeder::class);
+
         $company = $this->seedOrganisation();
 
         // Phase 2 tasks 2.5 & 2.6 — demo parties and dynamic masters per active company.
