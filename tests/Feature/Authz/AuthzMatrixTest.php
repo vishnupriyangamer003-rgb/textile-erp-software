@@ -20,6 +20,7 @@ use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\Section;
+use App\Models\StockBalance;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\UnitConversion;
@@ -58,7 +59,7 @@ class AuthzMatrixTest extends TestCase
         'masters' => 39,      // 6 entities × 6 + variants sync/store/update
         'units' => 8,         // catalogue: index + create/store + edit/update + delete + conversion store/delete
         'packages' => 11,     // index/create/store/show + issue/split/relabel/merge/close/reject/transfer
-        'inventory' => 13,    // godowns (9) + stock/movements enquiry (2) + adjustments create/store (2)
+        'inventory' => 17,    // godowns (9) + stock/movements enquiry (2) + adjustments create/store (2) + reservations index/create/store/release (4)
         'purchase' => 17,     // orders (11) + grns (6)
     ];
 
@@ -107,6 +108,8 @@ class AuthzMatrixTest extends TestCase
     private Godown $godown;
 
     private Location $location;
+
+    private StockBalance $balance;
 
     private PurchaseOrder $purchaseOrder;
 
@@ -201,6 +204,16 @@ class AuthzMatrixTest extends TestCase
             'godown_id' => $this->godown->id,
             'code' => 'A-01',
             'name' => 'Rack A1',
+        ]);
+        // …and a balance row so inventory.reservations/{balance}/release
+        // resolves its placeholder (the release route binds {balance}).
+        $this->balance = StockBalance::create([
+            'company_id' => $this->company->id,
+            'product_id' => $this->product->id,
+            'godown_id' => $this->godown->id,
+            'location_id' => $this->location->id,
+            'quantity' => 45.5,
+            'reserved' => 10,
         ]);
 
         // Phase 5 — draft PO and draft GRN (no destination override) so the
@@ -304,6 +317,7 @@ class AuthzMatrixTest extends TestCase
             'package' => $this->package->id,
             'godown' => $this->godown->id,
             'location' => $this->location->id,
+            'balance' => $this->balance->id,
             'purchase_order' => $this->purchaseOrder->id,
             'goods_receipt' => $this->goodsReceipt->id,
         ];

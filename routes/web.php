@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Inventory\GodownController;
+use App\Http\Controllers\Inventory\ReservationController;
 use App\Http\Controllers\Inventory\StockController;
 use App\Http\Controllers\Masters\CategoryController;
 use App\Http\Controllers\Masters\CustomerController;
@@ -112,6 +113,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('godowns', [GodownController::class, 'index'])->name('godowns.index');
             Route::get('stock', [StockController::class, 'balances'])->name('stock.index');
             Route::get('movements', [StockController::class, 'movements'])->name('movements.index');
+            Route::get('reservations', [ReservationController::class, 'index'])->name('reservations.index');
         });
 
         Route::middleware('permission:inventory.create')->group(function () {
@@ -130,6 +132,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('permission:inventory.adjust')->group(function () {
             Route::get('adjustments/create', [StockController::class, 'createAdjustment'])->name('adjustments.create');
             Route::post('adjustments', [StockController::class, 'storeAdjustment'])->name('adjustments.store');
+            // Reservations shrink/grow AVAILABLE only — same gate as a
+            // correction, because both decide what may be issued.
+            Route::get('reservations/create', [ReservationController::class, 'create'])->name('reservations.create');
+            Route::post('reservations', [ReservationController::class, 'store'])->name('reservations.store');
+            Route::post('reservations/{balance}/release', [ReservationController::class, 'release'])->name('reservations.release');
             Route::delete('godowns/{godown}', [GodownController::class, 'destroy'])->name('godowns.destroy');
             Route::delete('locations/{location}', [GodownController::class, 'destroyLocation'])->name('locations.destroy');
         });

@@ -11,12 +11,12 @@
 |-------|-------|
 | Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) next, active goal "complete all phases"** |
 | Code written | Phase 1–4 complete + **Phase 5: PO/GRN schema & 6 audited models, `PurchaseOrderService`, `DestinationSuggestionService`, `GoodsReceiptService` (single-writer `StockPostingService::receive`, split rounding reconciliation, override governance + `AuditLog`, quality hold isolation, GRN packages), 17 `purchase.*` routes & Blade views, product default destinations, demo PO/GRN story** |
-| Tests | **337 passed / 3,182 assertions**, Pint clean |
+| Tests | **350 passed / 3,309 assertions**, Pint clean |
 | Blockers | none |
 | Last updated | 2026-12-05 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5; 337 tests / 3,182 assertions, Pint clean, 36 Phase 5 tests) — Phase 6 (Quality) next; running under the active goal "complete all phases".**
+**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI shipped) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) — Phase 6 (Quality) next; running under the active goal "complete all phases". Suite: 350 tests / 3,309 assertions, Pint clean.**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
@@ -71,6 +71,18 @@
   Apache smoke as `root` 200 on `/dashboard`, `/inventory/godowns`, `/inventory/stock`,
   `/inventory/movements`, `/inventory/adjustments/create`, `/packages` (journal shows GRN-204,
   SO-114, DYE-07, PKG B-0001). **Suite: 300 tests / 2,564 assertions, Pint clean.**
+- **Phase 4 — Reservations UI (this session, the last unbuilt Phase 4 screen):**
+  `/inventory/reservations` index (`inventory.view`) + `reservations/create` + `reservations/store` +
+  `reservations/{balance}/release` (the three writes under `inventory.adjust`, the same gate as a
+  correction because both decide what may be issued). `ReservationController` calls only
+  `StockPostingService::reserve()`/`release()` — never a balance edit — so each promise lands as a
+  `reserve`/`unreserve` ledger row that `assertInvariants()` reconciles. Sidebar placeholder
+  (`route => null`) became a live link, "Coming soon" dropped 10 → 9, `AuthzMatrixTest` re-pinned
+  `inventory` 13 → **17** with a `{balance}` fixture + `uriFor` entry (so the release route binds a real
+  record instead of a literal 404), 13 new tests in `ReservationUiTest`. Live smoke as `root` on MySQL:
+  reserve 5 → release 2 → `reserved=3 / on-hand=20 / available=17`, over-release refused with
+  *"on-hand 20, reserved 3"*, missing reference rejected by validation, `assertInvariants()` OK.
+  **Suite: 350 tests / 3,309 assertions, Pint clean.**
 - ⚠️ **Gotchas:** (1) Laravel caches the controller instance on the matched `Route` — resolve scope
   lazily. (2) Never index TEXT (MySQL 1071). (3) `new DateTime('2026-02-30')` rolls over — use
   `createFromFormat` + `getLastErrors()`. (4) A `hasMany` relation already pins the FK, so a
@@ -149,6 +161,7 @@
 | 4.2 | 4 | Godown/location UI + nav + authz pin | ✅ | *(this commit)* `/inventory/godowns` (9 routes: index/create/store/edit/update/destroy + location store/update/destroy), `GodownRequest`/`LocationRequest`, `inventory` namespace pinned in `AuthzMatrixTest` (9 routes / adjust+create+update+view), nav "Inventory" now a live link, 12 UI tests, Apache smoke 200 |
 | 4.3 | 4 | Stock enquiry UI + package transfer wiring | ✅ | *(this commit)* `/inventory/stock` + `/inventory/movements` + `/inventory/adjustments/{create,store}` (correction via `StockPostingService`, signed delta, mandatory reason, never edits a balance), `packages/{package}/transfer` posts ledger **and** package journal in ONE transaction, 4 nav entries live, pins inventory 13 / packages 11, 16 tests |
 | 4.4 | 4 | Phase 4 close: TESTPLAN §4/§5 + DB refresh + smoke | ✅ | *(this commit)* `PackageStockBridge` shared by controller + seeder, demo stock story (2 godowns / 3 bins / 6 ledger rows / 0 violations), `migrate:fresh --seed` ×2 idempotent, Apache smoke 200 on 6 inventory/package screens, TESTPLAN §2/§4/§5 ✅, PLAN v1.18 |
+| 4.5 | 4 | Reservations UI (`reserve` / `unreserve` screens) | ✅ | *(this commit)* `/inventory/reservations` index (`inventory.view`) + create/store/release (`inventory.adjust`) via `StockPostingService::reserve()`/`release()` — never a direct balance edit; nav placeholder → live link ("Coming soon" 10 → 9); `AuthzMatrixTest` `inventory` pin 13 → **17** + `{balance}` fixture/`uriFor` entry; 13 tests (`ReservationUiTest`); live smoke reserve 5 → release 2 → invariants OK (**350 tests / 3,309 assertions, Pint clean**) |
 | 5.1 | 5 | Purchase/GRN schema, 6 models, audit config, delete guards | ✅ | 7 migrations (MariaDB `< 64` char indexes, `decimal(20,6)`, zero finance columns), 6 `CompanyScoped` models in `config/audit.php`, `Supplier::hasChildren()` + controller delete guards, `PurchaseSchemaTest` (6 tests) |
 | 5.2 | 5 | `PurchaseOrderService` + `DestinationSuggestionService` | ✅ | `PurchaseException`, 4-tier suggestion + `isOverride()` refinement vs override, PO lifecycle + `resolveStockUnit()` drift/packaging guard, `PurchaseOrderServiceTest` (5 tests) |
 | 5.3 | 5 | `GoodsReceiptService` posting, split rounding, override & hold | ✅ | Single `DB::transaction()` lock, `StockPostingService::receive` only, last-alloc rounding reconciliation, `purchase.approve` + `AuditLog('destination_overridden')`, package birth with address, `held_quantity` isolation, `GoodsReceiptServiceTest` (6 tests) |
@@ -229,6 +242,7 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
+| 2026-12-05 | MiMo | **Phase 4 task 4.5 — Reservations UI**: `/inventory/reservations` index + create/store/release through `StockPostingService::reserve()`/`release()` (never a balance edit), nav placeholder → live link ("Coming soon" 10 → 9), `AuthzMatrixTest` `inventory` pin 13 → 17 + `{balance}` fixture/`uriFor`, 13 tests (`ReservationUiTest`), live smoke on MySQL (**350 passed / 3,309 assertions, Pint clean**) | *(this commit)* |
 | 2026-12-05 | Teamwork | **Phase 5 COMPLETE (5.1 → 5.5)**: PO/GRN schema + 6 audited models + master delete guards; `PurchaseOrderService` + `DestinationSuggestionService`; `GoodsReceiptService` (single-writer `StockPostingService::receive`, split rounding, override audit, package birth, QA hold isolation); 17 `purchase.*` routes/views + `AuthzMatrixTest` pin + product defaults; `DemoDataSeeder` Phase 5 PO/GRN story + `PurchaseEdgeCasesTest` (9) + docs close (**337 passed / 3,182 assertions, Pint clean**) | *(pending commit)* |
 | 2026-12-05 | Claude | **Phase 4 COMPLETE (4.4 close)**: `PackageStockBridge` (ledger + package journal, one transaction) shared by `PackageController::transfer` and `DemoDataSeeder`; demo stock addresses + append-only ledger story; DB refresh ×2 + Apache smoke + TESTPLAN/PLAN docs (300 tests / 2,564 assertions green) | *(this commit)* |
 | 2026-12-05 | MiMo | **Phase 4 task 4.3**: stock enquiry + movement journal + correction screen (4 routes), package address transfer posting ledger **and** package journal in one transaction, 4 nav entries live, authz pins inventory 13 / packages 11, 16 tests (299 / 2,551 green) | `c87ba63` |
