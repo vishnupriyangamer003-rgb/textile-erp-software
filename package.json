@@ -1,4 +1,5 @@
 {
+    "name": "textile-erp-software",
     "private": true,
     "type": "module",
     "scripts": {

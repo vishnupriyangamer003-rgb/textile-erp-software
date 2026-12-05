@@ -20,8 +20,7 @@
  * Usage:  php scripts/generate-gifs.php
  * Output: public/assets/gif/*.gif   (see ASSETS.txt for provenance)
  */
-
-const OUT_DIR = __DIR__ . '/../public/assets/gif';
+const OUT_DIR = __DIR__.'/../public/assets/gif';
 
 // ---------------------------------------------------------------- helpers --
 
@@ -33,7 +32,7 @@ const OUT_DIR = __DIR__ . '/../public/assets/gif';
 function parseGif(string $gif): array
 {
     if (substr($gif, 0, 6) !== 'GIF89a' && substr($gif, 0, 6) !== 'GIF87a') {
-        throw new RuntimeException('Not a GIF: ' . bin2hex(substr($gif, 0, 6)));
+        throw new RuntimeException('Not a GIF: '.bin2hex(substr($gif, 0, 6)));
     }
 
     $len = strlen($gif);
@@ -108,11 +107,11 @@ function graphicControlExtension(int $delayCs, int $transparentIndex): string
     $packed = (2 << 2) | 1;
 
     return "\x21\xF9\x04"
-        . chr($packed)
-        . chr($delayCs & 0xFF)
-        . chr(($delayCs >> 8) & 0xFF)
-        . chr($transparentIndex)
-        . "\x00";
+        .chr($packed)
+        .chr($delayCs & 0xFF)
+        .chr(($delayCs >> 8) & 0xFF)
+        .chr($transparentIndex)
+        ."\x00";
 }
 
 /** NETSCAPE2.0 application block — tells the browser to loop forever. */
@@ -171,21 +170,21 @@ function render(callable $draw, int $width, int $height, int $count, int $delayC
         if ($part['header'] !== $header) {
             throw new RuntimeException(
                 "Frame $i produced a different header/palette — GD pruned the table. "
-                . 'Ensure every palette colour is painted in every frame.'
+                .'Ensure every palette colour is painted in every frame.'
             );
         }
         if (count($part['images']) !== 1) {
-            throw new RuntimeException("Frame $i produced " . count($part['images']) . ' image blocks, expected 1.');
+            throw new RuntimeException("Frame $i produced ".count($part['images']).' image blocks, expected 1.');
         }
     }
 
-    $out = $header . loopExtension();
+    $out = $header.loopExtension();
 
     foreach ($parsed as $part) {
-        $out .= graphicControlExtension($delayCs, 0) . $part['images'][0];
+        $out .= graphicControlExtension($delayCs, 0).$part['images'][0];
     }
 
-    return $out . "\x3B";
+    return $out."\x3B";
 }
 
 /**
@@ -253,7 +252,7 @@ function writePreview(string $dir, array $images, int $width, int $height): void
         imagepng($im, sprintf('%s/frame-%02d.png', $dir, $i));
     }
 
-    imagepng($sheet, $dir . '/contact-sheet.png');
+    imagepng($sheet, $dir.'/contact-sheet.png');
     imagedestroy($sheet);
 }
 
@@ -437,11 +436,11 @@ $jobs = [
 
 foreach ($jobs as $file => $job) {
     $preview = in_array('--preview', $argv, true)
-        ? sys_get_temp_dir() . '/gif-preview/' . pathinfo($file, PATHINFO_FILENAME)
+        ? sys_get_temp_dir().'/gif-preview/'.pathinfo($file, PATHINFO_FILENAME)
         : null;
 
     $gif = render($job['draw'], $job['w'], $job['h'], $job['frames'], $job['delay'], $job['palette'], $preview);
-    $path = OUT_DIR . '/' . $file;
+    $path = OUT_DIR.'/'.$file;
     file_put_contents($path, $gif);
 
     printf(
