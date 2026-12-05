@@ -1,0 +1,312 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Company;
+use App\Models\InventoryPackage;
+use App\Models\PackageMovement;
+use App\Models\Product;
+use App\Models\ProductUnitConversion;
+use App\Models\ProductUnitSetting;
+use App\Models\Unit;
+use App\Models\User;
+use App\Support\Units\PackageService;
+use Illuminate\Database\Seeder;
+
+/**
+ * Understandable dummy data for the units & packaging tables (PLAN Phase 3).
+ *
+ * WHY THIS EXISTS: the Phase 3 migrations create an empty but abstract schema
+ * (unit roles, product-specific conversions, packages, an append-only
+ * journal). Raw rows nobody can explain are useless for learning the data
+ * model, so every row seeded here tells a small, realistic textile story that
+ * can be read off the UI and the tables directly:
+ *
+ *  - product unit roles — a fabric measured in metres, yarn bought in kilos
+ *    but produced in cones (doc §6.1 "different purchase, stock, sales and
+ *    production units"),
+ *  - product-specific conversions — the ONLY legal kg↔m style escape hatch
+ *    (1 roll of POP1 ≈ 45 m, 1 bale of COM40 = 25 kg, doc §6.2),
+ *  - four package stories covering almost every doc §6.4 operation:
+ *      A. a 45.5 m roll is received (receipt), partially issued (10.25 m for
+ *         SO-114), 2.5 m comes back (return), 5 m is cut off as an offcut
+ *         package (offcut + relabel), the roll is then sealed (close),
+ *      B. a second 45.5 m roll is split into two parts (split) and the parts
+ *         are merged back together (merge) — the parent is closed,
+ *      C. a STANDARD 25 kg yarn bale with 5 kg issued (partial_issue) —
+ *         standard vs variable quantity in one screen,
+ *      D. an inbound Oxford roll is rejected for water damage (reject).
+ *
+ * The only movement type not represented is `transfer` — its godown/location
+ * columns are Phase 4 placeholders (their FKs arrive with the location tables).
+ *
+ * IDEMPOTENT (rule R3): unit roles and product conversions upsert by their
+ * natural key; the package story is written exactly once (guarded on an empty
+ * `inventory_packages` table) because replaying journal operations would
+ * double every quantity. Re-running is therefore always safe and never
+ * changes what a previous run created.
+ */
+class DemoDataSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $company = Company::query()->where('is_active', true)->orderBy('id')->first()
+            ?? Company::query()->orderBy('id')->first();
+
+        if ($company === null) {
+            $this->command?->warn('DemoDataSeeder: no company yet — run the full seed (`php artisan db:seed`) first.');
+
+            return;
+        }
+
+        if (($units = $this->units()) === null) {
+            $this->command?->warn('DemoDataSeeder: unit catalogue missing — run the full seed (`php artisan db:seed`) first.');
+
+            return;
+        }
+
+        $this->seedUnitRoles($company, $units);
+        $this->seedProductConversions($company, $units);
+        $this->seedPackageStories($company, $units);
+    }
+
+    /**
+     * Doc §6.1 unit roles per product, keyed by product code.
+     *
+     * @return array<string, array{purchase: string, stock: string, sales: string, production: string}>
+     */
+    private function roleDefinitions(): array
+    {
+        return [
+            // Fabric is measured (bought, stocked, sold, produced) in metres.
+            'POP1' => ['purchase' => 'M', 'stock' => 'M', 'sales' => 'M', 'production' => 'M'],
+            'OXF1' => ['purchase' => 'M', 'stock' => 'M', 'sales' => 'M', 'production' => 'M'],
+            // Yarn is bought/stocked/sold by weight but produced in cones —
+            // exactly the "different unit per role" case from the documentation.
+            'COM40' => ['purchase' => 'KG', 'stock' => 'KG', 'sales' => 'KG', 'production' => 'CONE'],
+        ];
+    }
+
+    /**
+     * Doc §6.2 product-specific conversions: 1 package of X = N stock units.
+     *
+     * @return array<string, array{product: string, from: string, to: string, factor: float, note: string}>
+     */
+    private function conversionDefinitions(): array
+    {
+        return [
+            ['product' => 'POP1', 'from' => 'ROLL', 'to' => 'M', 'factor' => 45, 'note' => 'Standard roll of Cotton Poplin 40s is about 45 m'],
+            ['product' => 'OXF1', 'from' => 'ROLL', 'to' => 'M', 'factor' => 30, 'note' => 'Standard roll of Oxford Shirting is about 30 m'],
+            ['product' => 'COM40', 'from' => 'BALE', 'to' => 'KG', 'factor' => 25, 'note' => 'Standard bale of 40s combed yarn weighs 25 kg'],
+        ];
+    }
+
+    /** @return array<string, Unit>|null null when the catalogue is not seeded yet */
+    private function units(): ?array
+    {
+        $codes = ['M', 'KG', 'ROLL', 'BALE', 'CONE'];
+        $units = Unit::query()->whereIn('code', $codes)->get()->keyBy('code');
+
+        foreach ($codes as $code) {
+            if (! $units->has($code)) {
+                return null;
+            }
+        }
+
+        return $units->all();
+    }
+
+    /** @param  array<string, Unit>  $units */
+    private function seedUnitRoles(Company $company, array $units): void
+    {
+        $seeded = 0;
+
+        foreach ($this->roleDefinitions() as $code => $roles) {
+            $product = Product::query()
+                ->where('company_id', $company->id)
+                ->where('code', $code)
+                ->first();
+
+            if ($product === null) {
+                continue;
+            }
+
+            ProductUnitSetting::updateOrCreate(
+                ['company_id' => $company->id, 'product_id' => $product->id],
+                [
+                    'purchase_unit_id' => $units[$roles['purchase']]->id,
+                    'stock_unit_id' => $units[$roles['stock']]->id,
+                    'sales_unit_id' => $units[$roles['sales']]->id,
+                    'production_unit_id' => $units[$roles['production']]->id,
+                ],
+            );
+
+            $seeded++;
+        }
+
+        $this->command?->info("Unit roles (doc §6.1): {$seeded} product(s) — fabric in metres, yarn kg bought / cones produced.");
+    }
+
+    /** @param  array<string, Unit>  $units */
+    private function seedProductConversions(Company $company, array $units): void
+    {
+        $seeded = 0;
+
+        foreach ($this->conversionDefinitions() as $definition) {
+            $product = Product::query()
+                ->where('company_id', $company->id)
+                ->where('code', $definition['product'])
+                ->first();
+
+            if ($product === null) {
+                continue;
+            }
+
+            ProductUnitConversion::updateOrCreate(
+                [
+                    'company_id' => $company->id,
+                    'product_id' => $product->id,
+                    'from_unit_id' => $units[$definition['from']]->id,
+                    'to_unit_id' => $units[$definition['to']]->id,
+                ],
+                [
+                    'factor' => $definition['factor'],
+                    'note' => $definition['note'],
+                    'is_active' => true,
+                ],
+            );
+
+            $seeded++;
+        }
+
+        $this->command?->info("Product conversions (doc §6.2): {$seeded} override row(s) — roll→m and bale→kg escape hatches.");
+    }
+
+    /**
+     * The four package stories (doc §6.3/§6.4). Runs at most once.
+     *
+     * @param  array<string, Unit>  $units
+     */
+    private function seedPackageStories(Company $company, array $units): void
+    {
+        $existing = InventoryPackage::query()->count();
+
+        if ($existing > 0) {
+            $this->command?->info("Packages: {$existing} already present — package story left untouched (journal is append-only).");
+
+            return;
+        }
+
+        $service = app(PackageService::class);
+        $userId = User::query()->where('username', RootUserSeeder::USERNAME)->value('id');
+
+        $poplin = $this->product($company, 'POP1');
+        $oxford = $this->product($company, 'OXF1');
+        $yarn = $this->product($company, 'COM40');
+
+        if ($poplin === null || $oxford === null || $yarn === null) {
+            $this->command?->warn('DemoDataSeeder: demo products missing — package story skipped. Run the full seed.');
+
+            return;
+        }
+
+        // ---- Story A: one variable 45.5 m roll through its whole life ----
+        // received → partially issued → a return → offcut cut off → sealed.
+        $roll = $service->create([
+            'company_id' => $company->id,
+            'package_code' => 'R-0001',
+            'package_type_id' => $units['ROLL']->id,
+            'product_id' => $poplin->id,
+            'stock_unit_id' => $units['M']->id,
+            'quantity_type' => InventoryPackage::QUANTITY_ACTUAL,
+            'original_quantity' => 45.5,
+            'note' => 'Received against GRN-204, shade lot 12',
+        ], $userId, 'GRN-204', PackageMovement::TYPE_RECEIPT);
+
+        $service->partialIssue($roll, 10.25, $userId, 'SO-114');   // 45.5 → 35.25 m
+        $service->returnQuantity($roll, 2.5, $userId, 'SO-114-RET'); // → 37.75 m
+
+        $offcut = $service->offcut($roll, 5, $userId, 'CUT-09');   // → roll 32.75 m, offcut 5 m
+        $service->relabel($offcut, 'R-0002', $userId);
+        $service->close($roll, $userId);
+
+        // ---- Story B: split a roll into two parts, then merge them back ----
+        $split = $service->create([
+            'company_id' => $company->id,
+            'package_code' => 'R-0003',
+            'package_type_id' => $units['ROLL']->id,
+            'product_id' => $poplin->id,
+            'stock_unit_id' => $units['M']->id,
+            'quantity_type' => InventoryPackage::QUANTITY_ACTUAL,
+            'original_quantity' => 45.5,
+            'note' => 'Opened for sample cutting',
+        ], $userId);
+
+        $parts = $service->split($split, [
+            ['package_code' => 'R-0004', 'quantity' => 20, 'note' => 'Part A for sample cutting'],
+            ['package_code' => 'R-0005', 'quantity' => 25.5, 'note' => 'Part B back in stock'],
+        ], $userId, 'CUT-10');
+
+        $service->merge($parts[0], $parts[1], $userId); // R-0004 = 45.5 m, R-0005 closed at 0
+        $service->close($split, $userId);                // parent exhausted and sealed
+
+        // ---- Story C: a STANDARD yarn bale (25 kg declared, 5 kg issued) ----
+        $bale = $service->create([
+            'company_id' => $company->id,
+            'package_code' => 'B-0001',
+            'package_type_id' => $units['BALE']->id,
+            'product_id' => $yarn->id,
+            'stock_unit_id' => $units['KG']->id,
+            'quantity_type' => InventoryPackage::QUANTITY_STANDARD,
+            'standard_quantity' => 25,
+            'original_quantity' => 25,
+            'note' => '40s combed ring spun yarn, bale 7 of lot COT-9',
+        ], $userId, 'GRN-228', PackageMovement::TYPE_RECEIPT);
+
+        $service->partialIssue($bale, 5, $userId, 'SO-207'); // → 20 kg
+
+        // ---- Story D: an inbound roll rejected for damage ----
+        $damaged = $service->create([
+            'company_id' => $company->id,
+            'package_code' => 'R-0006',
+            'package_type_id' => $units['ROLL']->id,
+            'product_id' => $oxford->id,
+            'stock_unit_id' => $units['M']->id,
+            'quantity_type' => InventoryPackage::QUANTITY_ACTUAL,
+            'original_quantity' => 12,
+            'note' => 'Inbound lot GRN-231',
+        ], $userId, 'GRN-231', PackageMovement::TYPE_RECEIPT);
+
+        $service->reject($damaged, 'Water damage in transit', $userId);
+
+        $this->reportPackages();
+    }
+
+    private function product(Company $company, string $code): ?Product
+    {
+        return Product::query()
+            ->where('company_id', $company->id)
+            ->where('code', $code)
+            ->first();
+    }
+
+    /** One understandable summary line: counts + which operations are shown. */
+    private function reportPackages(): void
+    {
+        $packages = InventoryPackage::query()->count();
+        $movements = PackageMovement::query()->count();
+        $types = PackageMovement::query()
+            ->distinct()
+            ->orderBy('movement_type')
+            ->pluck('movement_type')
+            ->map(fn (string $type) => str_replace('_', ' ', $type))
+            ->implode(', ');
+
+        $open = InventoryPackage::query()->where('status', InventoryPackage::STATUS_OPEN)->count();
+        $closed = InventoryPackage::query()->where('status', InventoryPackage::STATUS_CLOSED)->count();
+        $rejected = InventoryPackage::query()->where('status', InventoryPackage::STATUS_REJECTED)->count();
+
+        $this->command?->info("Packages: {$packages} ({$open} open, {$closed} closed, {$rejected} rejected) with {$movements} journal rows.");
+        $this->command?->info("Movement types shown: {$types}. `transfer` arrives with Phase 4 (godown/location FKs).");
+    }
+}

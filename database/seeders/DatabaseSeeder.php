@@ -57,6 +57,12 @@ class DatabaseSeeder extends Seeder
 
         // Primary local login — username `root` (see LOGIN.txt).
         $this->call(RootUserSeeder::class);
+
+        // Phase 3 — understandable dummy data (unit roles, product-specific
+        // conversions, four package stories). Every entry above is idempotent
+        // and so is this one, so `db:seed` can run repeatedly (rule R3).
+        // It must come last: the package journal is attributed to `root`.
+        $this->call(DemoDataSeeder::class);
     }
 
     /** Demo organisation tree: company → branch → departments → sections. */

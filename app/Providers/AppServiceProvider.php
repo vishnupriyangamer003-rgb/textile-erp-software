@@ -5,8 +5,14 @@ namespace App\Providers;
 use App\Models\User;
 use App\Support\Audit\AuditObserver;
 use App\Support\CurrentCompany;
+use Database\Seeders\DemoDataSeeder;
+use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,6 +39,57 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->registerAuditTrail();
+        $this->registerMigrateSeeding();
+    }
+
+    /**
+     * Local development convenience: `php artisan migrate` finishes with
+     * understandable data instead of empty tables.
+     *
+     * A migration only creates structure — once a migration command exits
+     * successfully we seed the demo rows so the schema can be read off the
+     * screens (owner request: "while running the migration, make the data
+     * understandable"):
+     *
+     *  - empty database  → the full `DatabaseSeeder` (roles, unit catalogue,
+     *    company tree, masters, demo logins, then `DemoDataSeeder`),
+     *  - database with data → `DemoDataSeeder` only, which is idempotent and
+     *    fills any *new* tables this migration just added.
+     *
+     * `migrate:fresh`/`migrate:refresh` are included because their nested
+     * `migrate` call never dispatches its own command event — only the
+     * top-level command does. `migrate:rollback` is deliberately excluded:
+     * dropping tables must not re-seed them.
+     *
+     * Never runs during tests (`runningUnitTests()` — `RefreshDatabase`
+     * migrates before every test) and never outside the local environment, so
+     * production and CI databases are untouched.
+     */
+    private function registerMigrateSeeding(): void
+    {
+        Event::listen(CommandFinished::class, static function (CommandFinished $event): void {
+            if (! in_array($event->command, ['migrate', 'migrate:fresh', 'migrate:refresh'], true)
+                || $event->exitCode !== 0
+            ) {
+                return;
+            }
+
+            if (app()->runningUnitTests() || ! app()->isLocal()) {
+                return;
+            }
+
+            $isEmpty = ! Schema::hasTable('companies') || ! Schema::hasTable('units')
+                || ! DB::table('companies')->exists();
+
+            Artisan::call('db:seed', $isEmpty
+                ? ['--force' => true]
+                : ['--class' => DemoDataSeeder::class, '--force' => true]);
+
+            $output = rtrim(Artisan::output());
+            if ($output !== '') {
+                $event->output->writeln($output);
+            }
+        });
     }
 
     /**

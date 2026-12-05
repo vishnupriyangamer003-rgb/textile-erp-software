@@ -9,9 +9,9 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — COMPLETE ✅ (2.1–2.7) · Phase 3 — Units & Packaging ✅ COMPLETE (3.1–3.5) · Phase 4 next (needs owner approval)** |
-| Code written | Phase 1 complete + audit trail + master schema + typed validation + variant engine + suppliers/customers + full Dynamic Masters UI + **Phase 3 units & packaging (schema, catalogue seeder, UnitConverter, PackageService, catalogue/package UI + routes + nav)** |
-| Tests | **248 passed / 2,125 assertions**, Pint clean, `npm run build` green |
+| Phase | **2 — COMPLETE ✅ (2.1–2.7) · Phase 3 — Units & Packaging ✅ COMPLETE (3.1–3.5) + demo-data-on-migrate · Phase 4 next (needs owner approval)** |
+| Code written | Phase 1 complete + audit trail + master schema + typed validation + variant engine + suppliers/customers + full Dynamic Masters UI + **Phase 3 units & packaging (schema, catalogue seeder, UnitConverter, PackageService, catalogue/package UI + routes + nav)** + **`DemoDataSeeder` understandable dummy data, auto-seeded after local `migrate`** |
+| Tests | **256 passed / 2,176 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-05 |
 
@@ -50,6 +50,14 @@
     `/units/create`, `/packages`, `/packages/create`; `agent/TESTPLAN.md` §2 inventory + §3 pins +
     §4 `units` row + §5 Phase 3 row all ✅; `agent/PLAN.md` gains the **v1.13** changelog entry and
     the Phase 3 header is marked DONE. Commit + push (R5).
+  - **Demo data on migrate (owner request, this commit)** — `DemoDataSeeder` writes *understandable*
+    dummy rows (3 product unit roles, 3 product-specific conversions, 4 package stories covering 10
+    of the 11 movement types — only `transfer` waits for Phase 4 — with 7 packages / 18 journal
+    rows and every journal reconciling), `DatabaseSeeder` calls it last, and `AppServiceProvider`
+    listens for `CommandFinished` on `migrate`/`migrate:fresh`/`migrate:refresh` to seed
+    automatically (full `DatabaseSeeder` when the DB is empty, `DemoDataSeeder` only otherwise,
+    output echoed to the console). Local-only + inert under tests. 8 tests
+    (`tests/Feature/Seeding/DemoDataSeederTest.php`); **suite: 256 tests / 2,176 assertions.**
   - **Suite: 248 tests / 2,125 assertions, Pint clean, `npm run build` green.**
 - ⚠️ **Gotchas:** (1) Laravel caches the controller instance on the matched `Route` — resolve scope
   lazily. (2) Never index TEXT (MySQL 1071). (3) `new DateTime('2026-02-30')` rolls over — use
@@ -78,7 +86,12 @@
   `foreach` is not writable — index the row instead. (17) The login field is named **`email`** but takes
   the username (`root`); posting `login=` fails validation silently and every page then renders the login
   screen (HTTP 200 — check the body, not just the status). (18) PowerShell `Invoke-WebRequest` can hang
-  indefinitely on the local Apache POST+redirect — drive smoke passes with `curl.exe`.
+  indefinitely on the local Apache POST+redirect — drive smoke passes with `curl.exe`. (19) **Seeders run
+  with Eloquent mass assignment UNGUARDED** (`Model::unguarded()` wraps `Seeder::run()`) — a key that is
+  not a column (`quantity` passed by `PackageService::split()` specs) is silently dropped in tests but
+  reaches the INSERT during seeding and fails. Domain services must strip non-column keys themselves.
+  (20) `migrate:fresh`/`migrate:refresh` never dispatch their nested `migrate`'s `CommandFinished` — a
+  "run after migration" hook must match the top-level command names too, and skip `migrate:rollback`.
 
 ## NEXT ACTION (for whoever resumes)
 1. **Ask the owner to approve Phase 4 (inventory ledger core, M4)** — R1: no phase starts without
@@ -193,7 +206,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-05 | MiMo | **Phase 3 COMPLETE (3.1 → 3.5)**: unit schema + catalogue seeder, `UnitConverter`, `PackageService` + append-only movement journal, catalogue/package UI + 18 routes + nav + authz re-pin, DB refresh ×2 + Apache smoke + TESTPLAN/PLAN docs (248 tests / 2,125 assertions green) | `feadde4` `5a16ff1` `f7f30c5` `d9d919d` *(+ this commit)* |
+| 2026-12-05 | MiMo | **Demo data with migrations**: `DemoDataSeeder` (unit roles, product conversions, 4 package stories / 7 packages / 18 journal rows) auto-seeded after local `migrate`/`migrate:fresh`/`migrate:refresh`; fixed unguarded-mass-assignment leak in `PackageService::split()` (256 tests green) | *(this commit)* |
+| 2026-12-05 | MiMo | **Phase 3 COMPLETE (3.1 → 3.5)**: unit schema + catalogue seeder, `UnitConverter`, `PackageService` + append-only movement journal, catalogue/package UI + 18 routes + nav + authz re-pin, DB refresh ×2 + Apache smoke + TESTPLAN/PLAN docs (248 tests / 2,125 assertions green) | `feadde4` `5a16ff1` `f7f30c5` `d9d919d` `30739fa` |
 | 2026-12-05 | MiMo | **Phase 2 closed (2.7)**: verified 168-test suite (incl. remote UI/auth commits), committed pending cross-company `authorize()` guards, lockfile name + Pint fixes, STATUS/TESTPLAN updated; Phase 3 approved & queued | `6f74c7a` `851e1ac` `d13716b` |
 | 2026-12-04 | *(remote)* | UI/auth refresh: username login + `RootUserSeeder`, asymmetric login page (registration removed), modal forms, icon action buttons, sidebar mini-rail fix, local textile assets + Vite watch | `f79c443`→`e1b2301` |
 | 2026-12-04 | Antigravity | **Phase 2 task 2.6**: dynamic masters UI (product types, categories, attributes, products, inline + manual variants), 6-tab nav, `MasterSeeder`, 39-route `AuthzMatrixTest` (146 tests / 1,407 assertions green) | *(this commit)* |

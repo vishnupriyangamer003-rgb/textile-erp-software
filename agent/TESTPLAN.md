@@ -56,6 +56,7 @@
 | `tests/Feature/Units/PackageServiceTest` | 22 | create/issue/return/split/offcut/transfer/merge/relabel/close/reject, aggregate reconciliation, append-only journal, audit rows, company scoping |
 | `tests/Feature/Units/UnitCatalogueUiTest` | 11 | catalogue CRUD + search, role gating, relationship define/remove (both directions), dimension refusal as validation error, delete refusal messages, sidebar entries |
 | `tests/Feature/Units/PackageUiTest` | 14 | package screens: guest/viewer gating, company scoping (403 on foreign package), unit-role validation, issue/split/relabel/merge/close/reject over HTTP |
+| `tests/Feature/Seeding/DemoDataSeederTest` | 8 | demo dummy data (unit roles, product conversions, 4 package stories covering 10 movement types), seeder idempotency, migrate-hook inertness under tests |
 
 ---
 

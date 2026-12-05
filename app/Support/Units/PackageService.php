@@ -146,7 +146,7 @@ class PackageService
             $lineage = $movementType === PackageMovement::TYPE_OFFCUT ? 'offcut' : 'split';
             $created = [];
             foreach ($children as $spec) {
-                $created[] = $this->create(array_merge([
+                $attributes = array_merge([
                     'company_id' => $parent->company_id,
                     'package_type_id' => $parent->package_type_id,
                     'product_id' => $parent->product_id,
@@ -159,7 +159,15 @@ class PackageService
                     'parent_package_id' => $parent->id,
                     'lineage' => $lineage,
                     'original_quantity' => (float) ($spec['original_quantity'] ?? $spec['quantity']),
-                ], $spec), $userId, $reference, $movementType);
+                ], $spec);
+
+                // `quantity` is this operation's command, not a package column.
+                // Mass assignment normally drops it — but seeders run with
+                // models UNGUARDED, so it would reach the INSERT and fail
+                // (sqlite: "table inventory_packages has no column named quantity").
+                unset($attributes['quantity']);
+
+                $created[] = $this->create($attributes, $userId, $reference, $movementType);
             }
 
             $before = $parent->available_quantity;
