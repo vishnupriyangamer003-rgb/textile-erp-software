@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — IN PROGRESS · tasks 2.1–2.6 ✅, 2.7 next** |
-| Code written | Phase 1 complete + audit trail + master schema + typed validation + variant engine + suppliers/customers + full Dynamic Masters UI (types, categories, attributes, products, inline/manual variants, MasterSeeder) |
-| Tests | **146 passed / 1,407 assertions**, Pint clean, `npm run build` green |
+| Phase | **2 — COMPLETE ✅ (2.1–2.7) · Phase 3 (Units & Packaging) approved & next** |
+| Code written | Phase 1 complete + audit trail + master schema + typed validation + variant engine + suppliers/customers + full Dynamic Masters UI (types, categories, attributes, products, inline/manual variants, MasterSeeder) + cross-company `authorize()` guards on all masters FormRequests + username login / modal-form UI refresh |
+| Tests | **168 passed / 1,582 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
-| Last updated | 2026-12-04 |
+| Last updated | 2026-12-05 |
 
 ## WHERE I STOPPED
-**Phase 1 fully complete · Phase 2 tasks 2.1 → 2.6 done · 2.7 (Phase 2 tests + MariaDB refresh + push) next.**
+**Phase 1 ✅ · Phase 2 ✅ COMPLETE (2.1 → 2.7) · Phase 3 (Units & Packaging, M3) approved by owner ("start"), tasks 3.1 → 3.5 below.**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
@@ -36,7 +36,14 @@
   - `MasterSeeder` (idempotent demo textile types, category tree, all 8 attribute types, products,
     variants) wired into `DatabaseSeeder`.
 - `AuthzMatrixTest` updated to pin **39** `masters.*` routes with all 5 resource placeholders.
-  - **Suite: 146 passed / 1,407 assertions, Pint clean, `npm run build` green.**
+- **2.7 Phase 2 test matrix** (this session): `ProductTypeMasterTest`, `CategoryMasterTest`,
+  `ProductAttributeMasterTest`, `ProductMasterTest` (HTTP CRUD, cycle guard, variant manual/inline,
+  cross-company isolation) + `MasterSeederTest` double-seed idempotency, then the pending
+  **cross-company `authorize()` guards** on the 5 masters FormRequests (403, not 404, for foreign
+  records) committed and verified.
+  - **Suite: 168 passed / 1,582 assertions, Pint clean, `npm run build` green.**
+  - `package.json` gained `"name": "textile-erp-software"` so `npm install` stops rewriting
+    `package-lock.json` with the folder name; `scripts/generate-gifs.php` Pint-fixed.
 - ⚠️ **Gotchas:** (1) Laravel caches the controller instance on the matched `Route` — resolve scope
   lazily. (2) Never index TEXT (MySQL 1071). (3) `new DateTime('2026-02-30')` rolls over — use
   `createFromFormat` + `getLastErrors()`. (4) A `hasMany` relation already pins the FK, so a
@@ -47,14 +54,21 @@
   query, not `fresh()`/`is null`. (7) A soft-deleted party keeps its `(company_id, code)` unique
   slot forever by design; never add trashed-filtering to the party `Rule::unique`. (8) When using
   inline `<form>` per table row in `.erp-table`, place `<form id="...">` inside a `<td>` and bind
-  row inputs via HTML5 `form="..."` (never wrap `<tr>` in `<form>`).
+  row inputs via HTML5 `form="..."` (never wrap `<tr>` in `<form>`). (9) A FormRequest
+  `authorize()` sees the *bound* route models, so a foreign-company variant under a local product
+  is **403**, while a same-company variant belonging to a *different* product is **404** — assert
+  both distinctly (see `ProductMasterTest` cross-company isolation case).
 
 ## NEXT ACTION (for whoever resumes)
-1. Task **2.7 — Phase 2 test matrix** (`ProductTypeMasterTest`, `CategoryMasterTest`,
-   `ProductAttributeMasterTest`, `ProductMasterTest`, `DatabaseSeeder` idempotency) + `TESTPLAN.md` §5
-   Phase 2 rows.
-2. Refresh & seed local dev MariaDB (`php artisan migrate:fresh --seed`, double-seed idempotency check,
-   Apache live smoke check), commit 2.7, and `git push origin main`.
+1. Task **3.1 — Units & Packaging schema**: `unit_categories`, `units`, `unit_conversions`,
+   `product_unit_settings` migrations + models + `UnitCatalogueSeeder` (weight/length/area/volume/
+   count/textile/packaging) + schema & seeder-idempotency tests. **Re-read
+   `doc/Textile_ERP_System_Documentation` units/packaging sections first** — spec drives schema.
+2. Then 3.2 `UnitConverter` domain (dimension guard: kg↔g ok, **kg↔m rejected**, product override,
+   rounding) → 3.3 packaging (`inventory_packages` standard/variable qty, `package_movements`,
+   lineage split/offcut/partial issue) → 3.4 UI + routes (`permission:units.*`, re-pin
+   `AuthzMatrixTest` route counts) → 3.5 `migrate:fresh --seed` ×2 + Apache smoke + `TESTPLAN.md`
+   §5 Phase 3 row ✅ + push. **Owner approved the whole phase** ("start next phase" → 2026-12-05).
 
 ---
 
@@ -77,8 +91,12 @@
 | 2.4 | 2 | Variant engine (auto-combine, duplicate combo, SKU/barcode per company) | ✅ | `VariantEngine` — cartesian combine, idempotent sync, deactivate-stale, txn-safe SKU collisions, 14 tests |
 | 2.5 | 2 | Suppliers & customers masters | ✅ | soft deletes, shared `masters/partials/party-*` UI, customer screens, nav link, `PartySeeder`, 30 party tests + 2-namespace authz matrix |
 | 2.6 | 2 | Masters UI screens + nav (`permission:masters.*`) | ✅ | product type/category/attribute/product/variant CRUD UI, 6-tab nav, filterable attrs, `MasterSeeder`, 39-route `masters` authz matrix |
-| 2.7 | 2 | Phase 2 test matrix + TESTPLAN update | 🔄 next | HTTP master CRUD tests, cycle guard, variant manual/inline tests, seeder idempotency, TESTPLAN §5 |
-| 3.x | 3 | Units, conversions, packages/rolls | ⬜ pending | |
+| 2.7 | 2 | Phase 2 test matrix + TESTPLAN update | ✅ | HTTP master CRUD tests, cycle guard, variant manual/inline tests, seeder idempotency, cross-company `authorize()` guards (`6f74c7a`), TESTPLAN §5 Phase 2 → ✅ |
+| 3.1 | 3 | Unit schema + models + catalogue seeder | 🔄 next | `unit_categories`/`units`/`unit_conversions`/`product_unit_settings` + schema & idempotency tests (re-read doc/ units sections first) |
+| 3.2 | 3 | `UnitConverter` domain (dimensions, overrides, rounding) | ⬜ pending | kg↔g, m↔cm, m²↔ft² ok · kg↔m rejected · product-specific override · precision |
+| 3.3 | 3 | Packaging (standard/variable qty, split, lineage) | ⬜ pending | `inventory_packages`/`package_movements`, roll/bale/cone/bag, partial issue, Σ packages = aggregate, lineage |
+| 3.4 | 3 | Units & packaging UI + routes + nav | ⬜ pending | `permission:units.*`, re-pin `AuthzMatrixTest` counts |
+| 3.5 | 3 | Phase 3 close: DB refresh + TESTPLAN §5 + push | ⬜ pending | `migrate:fresh --seed` ×2, Apache smoke |
 | 4.x | 4 | StockPostingService + ledger/balances | ⬜ pending | |
 | 5.x | 5 | Purchase + GRN | ⬜ pending | |
 | 6.x | 6 | Quality | ⬜ pending | |
@@ -97,7 +115,7 @@ Legend: ⬜ pending · 🔄 in progress · ✅ done · ⛔ blocked
 
 | Item | Value |
 |------|-------|
-| Project dir | `D:\xampp\htdocs\vichu\textlieserp` |
+| Project dir | `D:\xampp\htdocs\mywork\textlieserp` *(moved from `vichu\textlieserp` — `.env APP_URL` updated to match)* |
 | PHP | 8.2.12 at `D:\xampp\php\php.exe` — **not on PATH** |
 | DB server | ⚠️ **MariaDB 10.4.32** (XAMPP), port 3306, root no password — spec asked MySQL 8; owner informed, revisit for production hosting |
 | Database | ✅ `textile_erp` created (utf8mb4) |
@@ -118,7 +136,8 @@ Useful commands (PHP/Composer/MySQL are **not** on PATH — use full paths):
 & D:\xampp\mysql\bin\mysql.exe -u root       # DB shell
 npm run dev | npm run build                  # Vite assets
 ```
-Live app: `http://localhost/vichu/textlieserp/public/` (XAMPP Apache, health `/up`).
+Live app: `http://localhost/mywork/textlieserp/public/` (XAMPP Apache, health `/up`).
+Local root login (dev only): username `root` / `vishnu006` (`ROOT_PASSWORD` is set in `.env`).
 
 ## PROJECT FILE MAP
 ```
@@ -155,6 +174,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
+| 2026-12-05 | MiMo | **Phase 2 closed (2.7)**: verified 168-test suite (incl. remote UI/auth commits), committed pending cross-company `authorize()` guards, lockfile name + Pint fixes, STATUS/TESTPLAN updated; Phase 3 approved & queued | *(this commit)* |
+| 2026-12-04 | *(remote)* | UI/auth refresh: username login + `RootUserSeeder`, asymmetric login page (registration removed), modal forms, icon action buttons, sidebar mini-rail fix, local textile assets + Vite watch | `f79c443`→`e1b2301` |
 | 2026-12-04 | Antigravity | **Phase 2 task 2.6**: dynamic masters UI (product types, categories, attributes, products, inline + manual variants), 6-tab nav, `MasterSeeder`, 39-route `AuthzMatrixTest` (146 tests / 1,407 assertions green) | *(this commit)* |
 | 2026-12-04 | Buffy | **Phase 2 task 2.5**: suppliers & customers — soft deletes, shared party partials, customer screens, nav link, `PartySeeder`, `PartyMasterCases` + 2 suites, namespace-driven authz matrix, docs (146 tests green) | `2ffed29` |
 | 2026-12-04 | MiMo | **Phase 2 task 2.4**: variant engine — cartesian combine, idempotent transactional sync, SKU tokens, deactivate-stale, 14 tests (114 total green) | `9ccd05c` |

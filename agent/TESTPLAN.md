@@ -3,7 +3,7 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-04 — 146 tests, 1,407 assertions, 0 failures · Pint clean · `npm run build` green**
+> Last run: **2026-12-05 — 168 tests, 1,582 assertions, 0 failures · Pint clean · `npm run build` green**
 
 ---
 
@@ -23,7 +23,7 @@
 2. `phpunit.xml` overrides `APP_URL=http://localhost` — without it every test request 404s,
    because `.env APP_URL` carries the `/public` sub-path. Never delete that line.
 3. PHP/Composer/MySQL are **not on PATH**: always `& D:\xampp\php\php.exe …`.
-4. Live smoke checks use `http://localhost/vichu/textlieserp/public/` (Apache/XAMPP).
+4. Live smoke checks use `http://localhost/mywork/textlieserp/public/` (Apache/XAMPP).
 
 ---
 
@@ -35,7 +35,7 @@
 | `tests/Feature/ExampleTest` | 1 | `/` responds |
 | `tests/Feature/Auth/*` (Breeze) | 24 | login, logout, register, verification, password reset/confirm, profile |
 | `tests/Feature/RbacTest` | 11 | permission catalogue (52), 5 roles, exact role↔permission matrix, `Gate::before` super-admin bypass, guest gate, seeder idempotency |
-| `tests/Feature/Ui/ShellTest` | 8 | shell renders, permission-filtered sidebar per role, unbuilt modules are disabled roadmap entries (never dead links), nav config contract |
+| `tests/Feature/Ui/ShellTest` | 10 | shell renders, permission-filtered sidebar per role, unbuilt modules are disabled roadmap entries (never dead links), nav config contract, modal form hooks, accessible icon action buttons |
 | `tests/Feature/Organisation/OrganisationMasterTest` | 15 | CRUD permissions, uppercase/scoped-unique codes, cross-company 403, scope switching, deactivate-vs-delete, form pages |
 | `tests/Feature/Authz/AuthzMatrixTest` | 9 | **route-derived authz matrix**, guest redirects, CSRF token, session cookie, theme bootstrap |
 | `tests/Feature/Audit/AuditLogTest` | 8 | audit rows (create/update/delete, changed-keys only, no timestamp noise, redaction, transaction rollback) |
@@ -45,6 +45,11 @@
 | `tests/Feature/Masters/SupplierMasterTest` | 15 | supplier CRUD, permission gating, scoped+uppercase code, cross-company 403, soft delete (code stays reserved), inert delete guard, payment terms, search, audit rows |
 | `tests/Feature/Masters/CustomerMasterTest` | 15 | same 15 rules for customers; no payment-terms field |
 | `tests/Feature/Masters/Concerns/PartyMasterCases` | 0 | shared trait holding the 15 party cases for both suites |
+| `tests/Feature/Masters/ProductTypeMasterTest` | 5 | role gating, uppercase/scoped code, scoped list + search + cross-company 403, deactivate-vs-delete, audit rows |
+| `tests/Feature/Masters/CategoryMasterTest` | 4 | tree breadcrumbs + filters, parent company/type match + cycle guard, type lock with children/products, deactivate-vs-delete + audit |
+| `tests/Feature/Masters/ProductAttributeMasterTest` | 4 | `Value | CODE` option parsing, variant/option rule validation, data-type lock once values exist, delete + cross-company guard |
+| `tests/Feature/Masters/ProductMasterTest` | 6 | all 8 typed attribute types through the form, inactive value preservation, filterable-attribute filters, variant sync/manual/inline uniqueness, cross-company 403 vs same-company 404, nav tabs |
+| `tests/Feature/Masters/MasterSeederTest` | 1 | `DatabaseSeeder` idempotent on double run |
 
 ---
 
@@ -89,7 +94,7 @@ fails.
 | Module | Permissions | Route-backed tests |
 |--------|-------------|--------------------|
 | `organisation` | view, create, update, delete | ✅ matrix + 15 CRUD tests |
-| `masters` | view, create, update, delete | ✅ matrix (39 routes) + 30 party tests (2.7 CRUD tests next) |
+| `masters` | view, create, update, delete | ✅ matrix (39 routes) + 30 party tests + 2.7 CRUD tests (20: types, categories, attributes, products, seeder idempotency) |
 | `units` | view, create, update, delete | ⬜ Phase 3 |
 | `inventory` | view, create, update, adjust | ⬜ Phase 4 |
 | `purchase`, `sales`, `production` | view, create, update, approve, delete | ⬜ Phase 5 / 8 / 9 |
@@ -107,7 +112,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | Phase | Must-hold logic | Status |
 |-------|-----------------|--------|
 | 1 | unauthenticated → redirect; denied permission → 403; company scope isolation; session/CSRF present; theme persists | ✅ |
-| 2 | duplicate variant combo rejected ✅, typed attribute validation ✅, SKU uniqueness per company ✅, deactivate vs delete ✅ (2.5), soft delete + reserved code ✅ (2.5), delete guard inert until M5/M8 ✅ (2.5) | 🔄 |
+| 2 | duplicate variant combo rejected ✅, typed attribute validation ✅, SKU uniqueness per company ✅, deactivate vs delete ✅ (2.5), soft delete + reserved code ✅ (2.5), delete guard inert until M5/M8 ✅ (2.5), HTTP CRUD + tree cycle guard ✅ (2.7), variant manual/inline uniqueness ✅ (2.7), cross-company 403 vs same-company 404 ✅ (2.7), double-seed idempotency ✅ (2.7) | ✅ |
 | 3 | kg↔g / m↔cm / m²↔ft² conversions, kg↔m **rejected**, product-specific override, rounding, variable roll partial issue, package sum == aggregate balance, lineage integrity | ⬜ |
 | 4 | atomic posting (forced exception rolls both back), negative stock blocked, transfer reconciles both sides, concurrent double-issue never oversells, posted rows immutable, balance == Σ ledger | ⬜ |
 | 5 | allocation sum == accepted qty, partial receipt math, override permission + audit row, quality-held qty not issuable | ⬜ |
