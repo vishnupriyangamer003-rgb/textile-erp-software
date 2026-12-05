@@ -34,7 +34,6 @@ class UnitConverter
      * Convert $quantity from $from into $to (rounded, see PRECISION).
      *
      * @param  Unit|int|string  $from  unit model, id, or code (case-insensitive)
-     * @param  Unit|int|string  $to
      *
      * @throws UnitConversionException
      */
@@ -51,8 +50,6 @@ class UnitConverter
     /**
      * The factor to multiply by (1.0 for identity).
      *
-     * @param  Unit|int|string  $from
-     * @param  Unit|int|string  $to
      *
      * @throws UnitConversionException
      */
@@ -139,8 +136,6 @@ class UnitConverter
     }
 
     /**
-     * @param  Unit|int|string  $unit
-     *
      * @throws UnitConversionException
      */
     private function resolve(Unit|int|string $unit): Unit

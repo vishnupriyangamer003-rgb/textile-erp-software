@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
+use App\Models\InventoryPackage;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
@@ -52,6 +53,7 @@ return [
         UnitConversion::class,
         ProductUnitSetting::class,
         ProductUnitConversion::class,
+        InventoryPackage::class,
     ],
 
     /*
@@ -93,5 +95,6 @@ return [
         UnitConversion::class => 'unit_conversion',
         ProductUnitSetting::class => 'product_unit_setting',
         ProductUnitConversion::class => 'product_unit_conversion',
+        InventoryPackage::class => 'inventory_package',
     ],
 ];
