@@ -8,9 +8,16 @@
         </x-slot>
     </x-page-header>
 
-    {{-- KPI row — values populate from Phase 4 onwards (PLAN.md §4) --}}
+    {{-- KPI row — tiles turn live as each phase ships (PLAN.md §4) --}}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <x-kpi label="On-hand stock" value="—" hint="Inventory ledger · Phase 4" icon="box" accent="inventory" />
+        @if ($onHand === null)
+            <x-kpi label="On-hand stock" value="—" hint="Create a company to start the ledger" icon="box" accent="inventory" />
+        @else
+            <x-kpi label="On-hand stock"
+                   :value="rtrim(rtrim(number_format($onHand, 6, '.', ''), '0'), '.')"
+                   hint="{{ $stockAddresses }} address(es) · {{ rtrim(rtrim(number_format($promised, 6, '.', ''), '0'), '.') }} reserved"
+                   icon="box" accent="inventory" />
+        @endif
         <x-kpi label="Pending receipts" value="—" hint="Purchase orders & receipts · Phase 5" icon="cart" accent="purchase" />
         <x-kpi label="Work in progress" value="—" hint="WIP & routes · Phase 10" icon="route" accent="production" />
         <x-kpi label="Open sales orders" value="—" hint="Sales · Phase 8" icon="receipt" accent="sales" />
@@ -125,7 +132,7 @@
                 </div>
 
                 <div class="rounded-xl border border-dashed border-surface-line bg-surface-muted/40 px-3.5 py-2.5 text-xs text-surface-soft">
-                    <strong class="text-surface-ink">Next up:</strong> Units &amp; packaging (Phase 3) — measurement conversions and variable rolls.
+                    <strong class="text-surface-ink">Next up:</strong> Quality (Phase 6) — inspection criteria, measured results and hold disposition.
                 </div>
             </div>
         </x-card>

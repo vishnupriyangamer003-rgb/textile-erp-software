@@ -19,6 +19,8 @@ use App\Http\Controllers\Purchase\GoodsReceiptController;
 use App\Http\Controllers\Purchase\PurchaseOrderController;
 use App\Http\Controllers\Units\PackageController;
 use App\Http\Controllers\Units\UnitController;
+use App\Models\StockBalance;
+use App\Support\CurrentCompany;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthenticatedSessionController::class, 'create'])
@@ -26,7 +28,20 @@ Route::get('/', [AuthenticatedSessionController::class, 'create'])
     ->name('home');
 
 Route::get('/dashboard', function () {
-    return view('dashboard');
+    $companyId = app(CurrentCompany::class)->id();
+
+    // Phase 4 KPI: derived balances only — this reads stock_balances, it never
+    // writes. A null company (first-run install) simply shows no number yet.
+    $stock = $companyId === null ? null : StockBalance::query()
+        ->forCompany($companyId)
+        ->selectRaw('COALESCE(SUM(quantity), 0) AS on_hand, COALESCE(SUM(reserved), 0) AS promised, COUNT(*) AS addresses')
+        ->first();
+
+    return view('dashboard', [
+        'onHand' => $stock === null ? null : round((float) $stock->on_hand, 6),
+        'promised' => $stock === null ? null : round((float) $stock->promised, 6),
+        'stockAddresses' => $stock === null ? 0 : (int) $stock->addresses,
+    ]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {

@@ -242,4 +242,41 @@ class StockUiTest extends TestCase
         $response->assertSee('href="'.route('inventory.adjustments.create').'"', false);
         $response->assertSee('Stock enquiry');
     }
+
+    // ------------------------------------------------------------- dashboard
+
+    public function test_the_dashboard_on_hand_kpi_reads_the_derived_balance(): void
+    {
+        // A company exists but no stock has been posted yet: the tile reads 0
+        // from the (empty) derived balances rather than a stale placeholder.
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('0 address(es)')
+            ->assertDontSee('Create a company to start the ledger');
+
+        $this->receive(45.5);
+
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('45.5')      // on-hand total
+            ->assertSee('1 address(es)');
+    }
+
+    public function test_the_dashboard_kpi_counts_reserved_separately_from_on_hand(): void
+    {
+        $this->receive(45.5);
+        app(StockPostingService::class)->reserve([
+            'company_id' => $this->company->id,
+            'product_id' => $this->product->id,
+            'godown_id' => $this->godown->id,
+            'quantity' => 12.5,
+            'reference' => 'SO-114',
+        ]);
+
+        // On-hand stays 45.5 while the hint reports the 12.5 that is promised.
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('45.5')
+            ->assertSee('12.5 reserved');
+    }
 }
