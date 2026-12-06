@@ -100,22 +100,34 @@
             </div>
         </header>
 
-        {{-- Flash messages --}}
-        @foreach (['success' => 'pill-success', 'error' => 'pill-danger', 'info' => 'pill-info', 'warning' => 'pill-warning'] as $type => $tone)
-            @if (session()->has($type))
-                <div class="px-4 pt-4 lg:px-6" x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 6000)" x-transition>
-                    <div class="erp-card flex items-start gap-3 border-s-4 p-4
-                        {{ $type === 'success' ? 'border-s-emerald-500' : '' }}
-                        {{ $type === 'error' ? 'border-s-rose-500' : '' }}
-                        {{ $type === 'warning' ? 'border-s-amber-500' : '' }}
-                        {{ $type === 'info' ? 'border-s-sky-500' : '' }}">
-                        <span class="mt-0.5"><span class="{{ $tone }}">{{ ucfirst($type) }}</span></span>
-                        <p class="text-sm text-surface-ink">{{ session($type) }}</p>
-                        <button type="button" class="ms-auto text-surface-soft hover:text-surface-ink" @click="show = false" aria-label="Dismiss">×</button>
-                    </div>
+        {{-- Flash messages are handed to app.js as JSON, not rendered as HTML:
+             session messages embed user-derived text (names, codes) that must
+             never be parsed as markup. app.js turns each entry into a toast. --}}
+        @php
+            $flash = [];
+            foreach (['success', 'error', 'info', 'warning'] as $flashType) {
+                if (session()->has($flashType)) {
+                    $flash[$flashType] = (string) session($flashType);
+                }
+            }
+        @endphp
+
+        @if ($flash !== [])
+            <script type="application/json" id="erp-flash">{!! json_encode($flash, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
+
+            {{-- No-JS fallback: same messages, no toast. --}}
+            <noscript>
+                <div class="space-y-3 px-4 pt-4 lg:px-6">
+                    @foreach ($flash as $flashType => $flashMessage)
+                        <div class="erp-card flex items-start gap-3 border-s-4 p-4
+                            {{ ['success' => 'border-s-emerald-500', 'error' => 'border-s-rose-500', 'warning' => 'border-s-amber-500', 'info' => 'border-s-sky-500'][$flashType] ?? 'border-s-sky-500' }}">
+                            <span class="mt-0.5"><span class="{{ ['success' => 'pill-success', 'error' => 'pill-danger', 'info' => 'pill-info', 'warning' => 'pill-warning'][$flashType] ?? 'pill-info' }}">{{ ucfirst($flashType) }}</span></span>
+                            <p class="text-sm text-surface-ink">{{ $flashMessage }}</p>
+                        </div>
+                    @endforeach
                 </div>
-            @endif
-        @endforeach
+            </noscript>
+        @endif
 
         {{-- Optional page header (backwards compatible with Breeze's $header slot) --}}
         @isset($header)

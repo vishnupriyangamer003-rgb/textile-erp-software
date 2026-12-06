@@ -39,7 +39,7 @@
                 @endcan
                 @can('purchase.delete')
                     <form method="post" action="{{ route('purchase.grns.destroy', $grn) }}"
-                          onsubmit="return confirm('Delete draft GRN {{ $grn->grn_number }}?')">
+                          data-confirm="Delete draft GRN {{ $grn->grn_number }}?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn-danger">Delete Draft</button>

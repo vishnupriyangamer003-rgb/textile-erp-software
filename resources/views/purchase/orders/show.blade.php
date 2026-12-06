@@ -47,7 +47,7 @@
                 @endcan
                 @can('purchase.update')
                     <form method="post" action="{{ route('purchase.orders.close', $po) }}"
-                          onsubmit="return confirm('Short-close PO {{ $po->po_number }}? Remaining pending quantities will be closed.')">
+                          data-confirm="Short-close PO {{ $po->po_number }}? Remaining pending quantities will be closed.">
                         @csrf
                         <button type="submit" class="btn-secondary">Short-Close</button>
                     </form>
@@ -57,7 +57,7 @@
             @if (in_array($po->status, ['draft', 'submitted', 'approved'], true) && ! $po->hasChildren())
                 @can('purchase.update')
                     <form method="post" action="{{ route('purchase.orders.cancel', $po) }}"
-                          onsubmit="return confirm('Cancel PO {{ $po->po_number }}?')">
+                          data-confirm="Cancel PO {{ $po->po_number }}?">
                         @csrf
                         <button type="submit" class="btn-danger">Cancel</button>
                     </form>
@@ -67,7 +67,7 @@
             @if ($po->status === 'draft' && ! $po->hasChildren())
                 @can('purchase.delete')
                     <form method="post" action="{{ route('purchase.orders.destroy', $po) }}"
-                          onsubmit="return confirm('Delete draft PO {{ $po->po_number }}?')">
+                          data-confirm="Delete draft PO {{ $po->po_number }}?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn-icon-danger" title="Delete draft" aria-label="Delete draft">

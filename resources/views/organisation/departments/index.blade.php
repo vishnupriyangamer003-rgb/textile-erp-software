@@ -88,7 +88,7 @@
                                     @endcan
                                     @can('organisation.delete')
                                         <form method="post" action="{{ route('organisation.departments.destroy', $department) }}"
-                                              onsubmit="return confirm('Delete department {{ $department->name }}?')">
+                                              data-confirm="Delete department {{ $department->name }}?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"

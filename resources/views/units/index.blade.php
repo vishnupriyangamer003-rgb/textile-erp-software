@@ -96,7 +96,7 @@
                                                 @endcan
                                                 @can('units.delete')
                                                     <form method="post" action="{{ route('units.destroy', $unit) }}"
-                                                          onsubmit="return confirm('Delete unit {{ $unit->code }}?')">
+                                                          data-confirm="Delete unit {{ $unit->code }}?">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit"
@@ -208,7 +208,7 @@
                                 <div class="flex items-center justify-end gap-1">
                                     @can('units.delete')
                                         <form method="post" action="{{ route('units.conversions.destroy', $conversion) }}"
-                                              onsubmit="return confirm('Remove the relationship {{ $conversion->fromUnit?->code }} ↔ {{ $conversion->toUnit?->code }}?')">
+                                              data-confirm="Remove the relationship {{ $conversion->fromUnit?->code }} ↔ {{ $conversion->toUnit?->code }}?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"

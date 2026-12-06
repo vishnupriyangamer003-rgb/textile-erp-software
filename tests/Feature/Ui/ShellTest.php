@@ -153,4 +153,68 @@ class ShellTest extends TestCase
         $response->assertSee('aria-label="Edit Icon Mills"', false);
         $response->assertSee('aria-label="Delete Icon Mills"', false);
     }
+
+    public function test_flash_messages_reach_the_client_as_escaped_json_not_as_markup(): void
+    {
+        // Session messages embed user-derived text (names, codes), so the
+        // payload must survive a hostile value without becoming markup.
+        $response = $this->actingAs(User::factory()->create())
+            ->withSession(['success' => 'Saved <script>alert(1)</script>'])
+            ->get('/dashboard');
+
+        $response->assertOk();
+        $response->assertSee('id="erp-flash"', false);
+        $response->assertSee('type="application/json"', false);
+
+        // JSON_HEX_TAG keeps a stray </script> from closing the payload tag,
+        // and app.js reads it with titleText (innerText), never title/text.
+        $response->assertSee('\u003Cscript\u003E', false);
+        $response->assertDontSee('<script>alert(1)</script>', false);
+
+        // The old inline banner (and its dismiss button) is gone — app.js
+        // owns presentation now, so nothing is rendered except the payload.
+        $response->assertDontSee('aria-label="Dismiss"', false);
+        $response->assertDontSee('x-init="setTimeout(() => show = false, 6000)"', false);
+    }
+
+    public function test_no_flash_payload_is_emitted_when_the_session_is_clean(): void
+    {
+        $response = $this->actingAs(User::factory()->create())->get('/dashboard');
+
+        $response->assertOk();
+        $response->assertDontSee('id="erp-flash"', false);
+    }
+
+    public function test_a_real_flash_survives_the_redirect_into_the_json_payload(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)
+            ->post('/organisation/companies', ['name' => 'Toast Mills', 'code' => 'TSM'])
+            ->assertRedirect('/organisation/companies')
+            ->assertSessionHas('success');
+
+        $response = $this->actingAs($admin)->get('/organisation/companies');
+
+        $response->assertOk();
+        $response->assertSee('id="erp-flash"', false);
+        $response->assertSee('Company created.', false);
+    }
+
+    public function test_destructive_forms_declare_data_confirm_instead_of_calling_native_confirm(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        Company::create(['name' => 'Confirm Mills', 'code' => 'CFM']);
+
+        $response = $this->actingAs($admin)->get('/organisation/companies');
+
+        $response->assertOk();
+        $response->assertSee('data-confirm="Delete Confirm Mills? This cannot be undone."', false);
+        // No inline handlers left anywhere in the response — app.js owns the
+        // dialog now, so the question lives in an attribute JS reads safely.
+        $response->assertDontSee('onsubmit="return confirm(', false);
+        $response->assertDontSee('onclick="return confirm(', false);
+    }
 }

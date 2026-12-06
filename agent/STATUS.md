@@ -11,12 +11,12 @@
 |-------|-------|
 | Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) next, active goal "complete all phases"** |
 | Code written | Phase 1–4 complete + **Phase 5: PO/GRN schema & 6 audited models, `PurchaseOrderService`, `DestinationSuggestionService`, `GoodsReceiptService` (single-writer `StockPostingService::receive`, split rounding reconciliation, override governance + `AuditLog`, quality hold isolation, GRN packages), 17 `purchase.*` routes & Blade views, product default destinations, demo PO/GRN story** |
-| Tests | **350 passed / 3,309 assertions**, Pint clean |
+| Tests | **357 passed / 3,341 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
-| Last updated | 2026-12-05 |
+| Last updated | 2026-12-06 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI shipped) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) — Phase 6 (Quality) next; running under the active goal "complete all phases". Suite: 350 tests / 3,309 assertions, Pint clean.**
+**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI + dashboard on-hand KPI) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) · UX polish ✅ (SweetAlert2 toasts + confirms) — Phase 6 (Quality) next; running under the active goal "complete all phases". Suite: 357 tests / 3,341 assertions, Pint clean.**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
@@ -83,6 +83,43 @@
   reserve 5 → release 2 → `reserved=3 / on-hand=20 / available=17`, over-release refused with
   *"on-hand 20, reserved 3"*, missing reference rejected by validation, `assertInvariants()` OK.
   **Suite: 350 tests / 3,309 assertions, Pint clean.**
+- **Dashboard "On-hand stock" KPI (`932798e`)** — `/dashboard` now derives three aggregates off
+  `stock_balances` (on-hand, reserved, address count) instead of a placeholder; the tile renders live
+  and falls back to "—" when no company is in scope. **The read never writes** — it is a pure
+  aggregate over the ledger's balances. "Next up" corrected to Phase 6 Quality, +2 tests in
+  `StockUiTest`.
+  ⚠️ **R5 gap, closed in this commit:** `932798e` shipped without touching `agent/STATUS.md` /
+  `agent/TESTPLAN.md`, so both still claimed 350 tests and TESTPLAN §2 still listed `StockUiTest`
+  at 10. Corrected below and in TESTPLAN §2/§6.
+- **SweetAlert2 toasts + confirms (this commit — owner: *"use sweetalert and toaster kind of things
+  to good look"*)**
+  - **Flash → toast.** `layouts/app.blade.php` no longer renders the Alpine banner loop; it emits
+    `<script type="application/json" id="erp-flash">` (with `JSON_HEX_TAG`, so a `</script>` inside a
+    message cannot escape the tag) and `app.js` shows each entry as `Swal.fire({ toast: true,
+    position: 'bottom-end', titleText, timer, timerProgressBar })` — errors linger 8 s, the rest 4.5 s.
+    A `<noscript>` block keeps the messages readable without JS.
+  - **`confirm()` → `data-confirm` on the `<form>`.** All **21** inline `confirm(` handlers (20
+    `onsubmit` + 1 `onclick` on a submit button) are gone. A delegated `submit` listener opens the
+    dialog, then re-submits with `HTMLFormElement.prototype.submit.call(form)` — that fires **no**
+    `submit` event (so no loop), and it avoids `form.submit()`, which any `<input name="submit">`
+    would shadow. A `data-confirming` flag stops a double-click opening two dialogs.
+  - **XSS.** SweetAlert2 parses `title`/`html` through DOMParser, but `titleText` → `innerText` and
+    `text` → `textContent`. Every user-derived string (flash messages *and* confirm questions both
+    embed names and codes) therefore goes through **`titleText`** only — never `title`/`text`/`html`.
+    Moving the question out of `onsubmit="confirm('…')"` also fixes a latent bug: a `'` in a product
+    name used to break the inline JS (Blade's `&#039;` is decoded back by the HTML parser).
+  - **Theming.** `@import 'sweetalert2/dist/sweetalert2.min.css'` sits at the very top of `app.css`,
+    *before* `@tailwind`, so the cascade puts our `--swal2-*` overrides after the library's. Light +
+    `.dark` tokens ride the existing `--surface-*` variables; `.swal2-popup` gets `shadow-pop` (the
+    library ships a shadow-less popup); toasts sit bottom-right so they clear the sticky top bar.
+    Verified in the built bundle: library `:root` @ 279, our light override @ 94513, our `.dark` @ 95452.
+  - **Deps.** `package.json` / `package-lock.json` (sweetalert2 **11.26.26**, 0 vulns) land in **this**
+    commit, exactly as `932798e` flagged. Deep-import `sweetalert2/dist/sweetalert2.esm.min.js`: the
+    package `module` field points at `sweetalert2.esm.all.js`, which *does* style-inject.
+  - **Proof.** +5 tests (`ShellTest` 4, `ReservationUiTest` 1); live smoke returned
+    `{"success":"Now working in Aarav Textiles Pvt Ltd."}` as JSON with the old dismiss button gone,
+    the flash one-shot on the next request, and `/build/assets/*` 200. **Suite: 357 tests / 3,341
+    assertions, Pint clean, `npm run build` green.**
 - ⚠️ **Gotchas:** (1) Laravel caches the controller instance on the matched `Route` — resolve scope
   lazily. (2) Never index TEXT (MySQL 1071). (3) `new DateTime('2026-02-30')` rolls over — use
   `createFromFormat` + `getLastErrors()`. (4) A `hasMany` relation already pins the FK, so a
@@ -118,7 +155,12 @@
   "run after migration" hook must match the top-level command names too, and skip `migrate:rollback`.
   (21) SQLite does not enforce `VARCHAR(n)` length caps, whereas MariaDB 10.4 truncates/errors on
   overflow — `audit_logs.action` was widened from `16` to `64` chars (`2026_12_06_100007`) to
-  accommodate domain actions like `destination_overridden`.
+  accommodate domain actions like `destination_overridden`. (22) **PowerShell aliases outrank
+  functions** — a helper named `Cp` silently resolves to `Copy-Item` and fails on a path you meant to
+  *create*; name helpers `New-Something` instead. (23) SweetAlert2's `package.json` `module` field
+  points at `sweetalert2.esm.all.js`, which **style-injects at import time** — always deep-import
+  `sweetalert2/dist/sweetalert2.esm.min.js` from `app.js`, and pull the CSS in with a separate
+  `@import` in `app.css`.
 
 ## NEXT ACTION (for whoever resumes)
 1. **Phase 6 — Quality (M6)** (PLAN §Phase 6, under the active session goal *"complete all
@@ -145,6 +187,7 @@
 | 1.3 | 1 | Company/branch/department/section masters | ✅ | 4 CRUD modules, company-scope middleware + switcher, scoped uniqueness, delete guards, 15 tests |
 | 1.4 | 1 | Authz test matrix | ✅ | Route-derived matrix (`AuthzMatrixTest`, 9 tests) + `agent/TESTPLAN.md`; suite 68/68 green |
 | 1.0 | 1 | ~~Awaiting owner approval to start Phase 1~~ | ✅ | owner said "start" |
+| 1.5 | 1 | Flash → SweetAlert2 toasts + `data-confirm` confirms (UX polish) | ✅ | *(this commit)* `#erp-flash` JSON payload (`JSON_HEX_TAG`) replaces the Alpine banner loop; 21 inline `confirm(` → `data-confirm` on the `<form>` + delegated async submit handler (`HTMLFormElement.prototype.submit.call`, `data-confirming` debounce); `titleText`/`textContent` only — never `title`/`html` (user-derived strings); `--swal2-*` light+dark theming, `@import` before `@tailwind`; `package.json`+lock committed; +5 tests (**357 tests / 3,341 assertions, Pint clean, build green**) |
 | 2.1 | 2 | Audit-log service + global observer | ✅ | `audit_logs` (JSON before/after/changed, actor, IP, URL), `AuditLogger`, config-driven observer, redaction, transactional, 8 tests |
 | 2.2 | 2 | Master schema: types/categories/products/attributes/values/variants | ✅ | 7 migrations, 8 models + `CompanyScoped` trait, audited, 11 schema tests (87 total green) |
 | 2.3 | 2 | Typed-attribute validation service | ✅ | `TypedAttributeValidator` (8 types, required/unknown/inactive guards, `laravelRules()`, `TypedValues` result), 13 tests (100 total green) |
@@ -162,6 +205,7 @@
 | 4.3 | 4 | Stock enquiry UI + package transfer wiring | ✅ | *(this commit)* `/inventory/stock` + `/inventory/movements` + `/inventory/adjustments/{create,store}` (correction via `StockPostingService`, signed delta, mandatory reason, never edits a balance), `packages/{package}/transfer` posts ledger **and** package journal in ONE transaction, 4 nav entries live, pins inventory 13 / packages 11, 16 tests |
 | 4.4 | 4 | Phase 4 close: TESTPLAN §4/§5 + DB refresh + smoke | ✅ | *(this commit)* `PackageStockBridge` shared by controller + seeder, demo stock story (2 godowns / 3 bins / 6 ledger rows / 0 violations), `migrate:fresh --seed` ×2 idempotent, Apache smoke 200 on 6 inventory/package screens, TESTPLAN §2/§4/§5 ✅, PLAN v1.18 |
 | 4.5 | 4 | Reservations UI (`reserve` / `unreserve` screens) | ✅ | *(this commit)* `/inventory/reservations` index (`inventory.view`) + create/store/release (`inventory.adjust`) via `StockPostingService::reserve()`/`release()` — never a direct balance edit; nav placeholder → live link ("Coming soon" 10 → 9); `AuthzMatrixTest` `inventory` pin 13 → **17** + `{balance}` fixture/`uriFor` entry; 13 tests (`ReservationUiTest`); live smoke reserve 5 → release 2 → invariants OK (**350 tests / 3,309 assertions, Pint clean**) |
+| 4.6 | 4 | Dashboard "On-hand stock" KPI | ✅ | `932798e` `/dashboard` aggregates `stock_balances` (on-hand, reserved, address count) — **read-only**, never writes; "—" when no company is in scope; "Next up" → Phase 6 Quality; +2 tests (`StockUiTest` 10 → 12) |
 | 5.1 | 5 | Purchase/GRN schema, 6 models, audit config, delete guards | ✅ | 7 migrations (MariaDB `< 64` char indexes, `decimal(20,6)`, zero finance columns), 6 `CompanyScoped` models in `config/audit.php`, `Supplier::hasChildren()` + controller delete guards, `PurchaseSchemaTest` (6 tests) |
 | 5.2 | 5 | `PurchaseOrderService` + `DestinationSuggestionService` | ✅ | `PurchaseException`, 4-tier suggestion + `isOverride()` refinement vs override, PO lifecycle + `resolveStockUnit()` drift/packaging guard, `PurchaseOrderServiceTest` (5 tests) |
 | 5.3 | 5 | `GoodsReceiptService` posting, split rounding, override & hold | ✅ | Single `DB::transaction()` lock, `StockPostingService::receive` only, last-alloc rounding reconciliation, `purchase.approve` + `AuditLog('destination_overridden')`, package birth with address, `held_quantity` isolation, `GoodsReceiptServiceTest` (6 tests) |
@@ -242,9 +286,11 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-05 | MiMo | **Phase 4 task 4.5 — Reservations UI**: `/inventory/reservations` index + create/store/release through `StockPostingService::reserve()`/`release()` (never a balance edit), nav placeholder → live link ("Coming soon" 10 → 9), `AuthzMatrixTest` `inventory` pin 13 → 17 + `{balance}` fixture/`uriFor`, 13 tests (`ReservationUiTest`), live smoke on MySQL (**350 passed / 3,309 assertions, Pint clean**) | *(this commit)* |
-| 2026-12-05 | Teamwork | **Phase 5 COMPLETE (5.1 → 5.5)**: PO/GRN schema + 6 audited models + master delete guards; `PurchaseOrderService` + `DestinationSuggestionService`; `GoodsReceiptService` (single-writer `StockPostingService::receive`, split rounding, override audit, package birth, QA hold isolation); 17 `purchase.*` routes/views + `AuthzMatrixTest` pin + product defaults; `DemoDataSeeder` Phase 5 PO/GRN story + `PurchaseEdgeCasesTest` (9) + docs close (**337 passed / 3,182 assertions, Pint clean**) | *(pending commit)* |
-| 2026-12-05 | Claude | **Phase 4 COMPLETE (4.4 close)**: `PackageStockBridge` (ledger + package journal, one transaction) shared by `PackageController::transfer` and `DemoDataSeeder`; demo stock addresses + append-only ledger story; DB refresh ×2 + Apache smoke + TESTPLAN/PLAN docs (300 tests / 2,564 assertions green) | *(this commit)* |
+| 2026-12-06 | MiMo | **UX polish — SweetAlert2 toasts + confirms**: flash banners → `#erp-flash` JSON payload + bottom-right toast (`titleText`, timer/progress, 8 s errors / 4.5 s rest), all 21 inline `confirm(` → `data-confirm` on the `<form>` + delegated async submit handler, `--swal2-*` light/dark theming (`@import` before `@tailwind`), `<noscript>` fallback, `package.json` + lock committed, +5 tests, live smoke (**357 passed / 3,341 assertions, Pint clean, build green**) | *(this commit)* |
+| 2026-12-06 | MiMo | **Dashboard "On-hand stock" KPI**: `/dashboard` aggregates `stock_balances` (on-hand / reserved / addresses), read-only, "—" fallback, "Next up" → Phase 6 Quality, +2 `StockUiTest` — ⚠️ shipped **without** the R5 STATUS/TESTPLAN update; corrected in the next commit | `932798e` |
+| 2026-12-05 | MiMo | **Phase 4 task 4.5 — Reservations UI**: `/inventory/reservations` index + create/store/release through `StockPostingService::reserve()`/`release()` (never a balance edit), nav placeholder → live link ("Coming soon" 10 → 9), `AuthzMatrixTest` `inventory` pin 13 → 17 + `{balance}` fixture/`uriFor`, 13 tests (`ReservationUiTest`), live smoke on MySQL (**350 passed / 3,309 assertions, Pint clean**) | `2e32a09` |
+| 2026-12-05 | Teamwork | **Phase 5 COMPLETE (5.1 → 5.5)**: PO/GRN schema + 6 audited models + master delete guards; `PurchaseOrderService` + `DestinationSuggestionService`; `GoodsReceiptService` (single-writer `StockPostingService::receive`, split rounding, override audit, package birth, QA hold isolation); 17 `purchase.*` routes/views + `AuthzMatrixTest` pin + product defaults; `DemoDataSeeder` Phase 5 PO/GRN story + `PurchaseEdgeCasesTest` (9) + docs close (**337 passed / 3,182 assertions, Pint clean**) | `e3af033` `754f78d` `f334a4a` `09a3b95` `708fb83` |
+| 2026-12-05 | Claude | **Phase 4 COMPLETE (4.4 close)**: `PackageStockBridge` (ledger + package journal, one transaction) shared by `PackageController::transfer` and `DemoDataSeeder`; demo stock addresses + append-only ledger story; DB refresh ×2 + Apache smoke + TESTPLAN/PLAN docs (300 tests / 2,564 assertions green) | `9023613` |
 | 2026-12-05 | MiMo | **Phase 4 task 4.3**: stock enquiry + movement journal + correction screen (4 routes), package address transfer posting ledger **and** package journal in one transaction, 4 nav entries live, authz pins inventory 13 / packages 11, 16 tests (299 / 2,551 green) | `c87ba63` |
 | 2026-12-05 | MiMo | **Phase 4 task 4.2**: godown/location screens (`/inventory/godowns`, 9 routes under `inventory.*` gates), requests with company-scoped/per-godown code uniqueness, delete guards for stock history, nav link, `inventory` authz pin (283 tests / 2,397 assertions green), Apache smoke | `31c2b61` |
 | 2026-12-05 | MiMo | **Phase 4 task 4.1**: `godowns`/`locations`/`stock_balances`/`stock_movements` + models + `StockPostingService` (atomic single-writer: post/receive/issue/reserve/release/transfer, negative-stock + reservation capacity guards, `violations()` invariant check, immutable ledger), 15 tests — 271 tests / 2,223 assertions green | `01b44e0` |

@@ -1,6 +1,7 @@
 import './bootstrap';
 
 import Alpine from 'alpinejs';
+import Swal from 'sweetalert2/dist/sweetalert2.esm.min.js';
 
 window.Alpine = Alpine;
 
@@ -309,6 +310,85 @@ document.addEventListener('click', (event) => {
         size: link.dataset.modalSize || '3xl',
     });
 });
+
+/**
+ * Flash messages reach us as JSON (see layouts/app.blade.php) rather than as
+ * pre-rendered markup, because session messages routinely embed user input —
+ * `Cannot delete "Acme"` — and SweetAlert2 parses its `title`/`text` params as
+ * HTML. `titleText` is written with innerText, so the message stays inert text
+ * while still wrapping naturally in the toast.
+ *
+ * Errors linger longer: they are the ones that need reading.
+ */
+function showFlashToasts() {
+    const payload = document.getElementById('erp-flash');
+    if (! payload) return;
+
+    let flash;
+    try {
+        flash = JSON.parse(payload.textContent || '{}');
+    } catch {
+        return; // Malformed payload — no toast beats a broken page.
+    }
+
+    const icons = ['success', 'error', 'info', 'warning'];
+
+    Object.entries(flash).forEach(([type, message]) => {
+        const text = String(message ?? '').trim();
+        if (! text) return;
+
+        Swal.fire({
+            toast: true,
+            position: 'bottom-end', // clears the sticky top bar and account menu
+            icon: icons.includes(type) ? type : 'info',
+            titleText: text,
+            showConfirmButton: false,
+            timer: type === 'error' ? 8000 : 4500,
+            timerProgressBar: true,
+        });
+    });
+}
+
+/**
+ * Destructive forms carry their question in `data-confirm` instead of an inline
+ * `confirm()`. The dialog is async, so on accept the form is re-submitted with
+ * the native submit() — which fires no submit event, so there is no loop — and
+ * the pending flag stops a double-click from opening two dialogs.
+ */
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (! (form instanceof HTMLFormElement)) return;
+
+    const question = form.dataset.confirm;
+    if (! question) return;
+
+    event.preventDefault();
+
+    if (form.dataset.confirming === '1') return;
+    form.dataset.confirming = '1';
+
+    try {
+        const { isConfirmed } = await Swal.fire({
+            titleText: question, // innerText, never HTML
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, continue',
+            cancelButtonText: 'Cancel',
+            reverseButtons: true,
+            focusCancel: true, // Escape/click-away are the safe default here
+        });
+
+        if (! isConfirmed) return;
+
+        // Not form.requestSubmit(): that would re-fire submit and re-prompt.
+        // Not form.submit(): an <input name="submit"> would shadow the method.
+        HTMLFormElement.prototype.submit.call(form);
+    } finally {
+        delete form.dataset.confirming;
+    }
+});
+
+showFlashToasts();
 
 Alpine.start();
 

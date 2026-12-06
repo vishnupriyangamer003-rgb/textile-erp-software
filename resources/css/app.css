@@ -1,3 +1,5 @@
+@import 'sweetalert2/dist/sweetalert2.min.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -15,6 +17,25 @@
     --surface-ink: 15 23 42;       /* primary text    */
     --surface-soft: 100 116 139;   /* secondary text  */
     --brand-glow: 99 102 241 / 0.14;
+
+    /* SweetAlert2 (toasts + confirms) rides the same tokens. The library CSS
+       is @import-ed at the top of this file, so these overrides win. */
+    --swal2-background: rgb(var(--surface-card));
+    --swal2-color: rgb(var(--surface-ink));
+    --swal2-border: 1px solid rgb(var(--surface-line));
+    --swal2-border-radius: 0.75rem;
+    --swal2-width: 26em;
+    --swal2-backdrop: rgba(15, 23, 42, 0.45);
+    --swal2-outline: 0 0 0 3px rgba(99, 102, 241, 0.35);
+    --swal2-confirm-button-background-color: #4f46e5; /* brand-600 */
+    --swal2-confirm-button-color: #fff;
+    --swal2-confirm-button-border-radius: 0.5rem;
+    --swal2-cancel-button-background-color: rgb(var(--surface-muted));
+    --swal2-cancel-button-color: rgb(var(--surface-ink));
+    --swal2-cancel-button-border-radius: 0.5rem;
+    --swal2-close-button-color: rgb(var(--surface-soft));
+    --swal2-toast-box-shadow: 0 10px 30px -8px rgba(15, 23, 42, 0.35);
+    --swal2-timer-progress-bar-background: rgba(99, 102, 241, 0.7);
 }
 
 .dark {
@@ -25,6 +46,19 @@
     --surface-ink: 226 232 240;
     --surface-soft: 148 163 184;
     --brand-glow: 99 102 241 / 0.28;
+
+    --swal2-background: rgb(var(--surface-card));
+    --swal2-color: rgb(var(--surface-ink));
+    --swal2-border: 1px solid rgb(var(--surface-line));
+    --swal2-backdrop: rgba(2, 6, 23, 0.65);
+    --swal2-confirm-button-background-color: #6366f1; /* brand-500, brighter on dark */
+    --swal2-cancel-button-background-color: rgb(var(--surface-muted));
+    --swal2-cancel-button-color: rgb(var(--surface-ink));
+    --swal2-close-button-color: rgb(var(--surface-soft));
+    --swal2-toast-box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.6);
+    /* Mix-to-black hovers read as "nothing happened" on an already dark surface. */
+    --swal2-action-button-hover: white 12%;
+    --swal2-action-button-active: white 20%;
 }
 
 @layer base {
@@ -154,8 +188,48 @@
                dark:text-rose-400 dark:hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50;
     }
 
-    /* ---------------- Badges / pills ---------------- */
-    .pill {
+    /* ---------------- SweetAlert2: confirms + toasts ---------------- */
+    /* The library ships its own box-shadow-less popup, so we re-add the
+       elevation the rest of the UI gets from shadow-card / shadow-pop. */
+    .swal2-popup {
+        @apply shadow-pop;
+        font-family: inherit;
+    }
+
+    /* Our messages are full sentences, not one-word titles — dial the default
+       1.875em headline down so it reads as a dialog, not a billboard. */
+    .swal2-popup .swal2-title {
+        font-size: 1.0625rem;
+        line-height: 1.5;
+        font-weight: 600;
+    }
+
+    .swal2-popup .swal2-html-container {
+        font-size: 0.9375rem;
+    }
+
+    .swal2-styled {
+        @apply font-semibold;
+        padding: 0.625em 1.25em;
+    }
+
+    /* Confirm is the primary action; make it feel like .btn-primary. */
+    .swal2-confirm {
+        @apply shadow-sm;
+    }
+
+    /* Bottom-right so the toast never covers the sticky top bar or the
+       account menu; clear the footer too. */
+    body.swal2-toast-shown .swal2-container.swal2-bottom-end {
+        inset: auto 1rem 1rem auto;
+    }
+
+    .swal2-toast .swal2-title {
+        font-size: 0.9375rem;
+        font-weight: 600;
+    }
+
+    /* ---------------- Badges / pills ---------------- */    .pill {
         @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold;
     }
 

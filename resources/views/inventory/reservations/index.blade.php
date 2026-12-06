@@ -95,6 +95,7 @@
                                     {{-- One <form> per row inside a <td>, never wrapping <tr> (gotcha 8). --}}
                                     <form id="rf-{{ $balance->id }}" method="post"
                                           action="{{ route('inventory.reservations.release', $balance) }}"
+                                          data-confirm="Release this reservation back to available stock?"
                                           class="flex items-center justify-end gap-2">
                                         @csrf
                                         <input type="number" name="quantity" step="any" min="0.000001"
@@ -103,8 +104,7 @@
                                                class="field w-28 py-1 text-right" required
                                                aria-label="Quantity to release"
                                                title="At most the {{ rtrim(rtrim(number_format((float) $balance->reserved, 6, '.', ''), '0'), '.') }} reserved here">
-                                        <button type="submit" class="btn-secondary py-1"
-                                                onclick="return confirm('Release this reservation back to available stock?')">
+                                        <button type="submit" class="btn-secondary py-1">
                                             Release
                                         </button>
                                     </form>

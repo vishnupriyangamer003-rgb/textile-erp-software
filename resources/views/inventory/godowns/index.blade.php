@@ -82,7 +82,7 @@
                                     @endcan
                                     @can('inventory.adjust')
                                         <form method="post" action="{{ route('inventory.godowns.destroy', $godown) }}"
-                                              onsubmit="return confirm('Delete godown {{ $godown->code }}?')">
+                                              data-confirm="Delete godown {{ $godown->code }}?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"
@@ -191,7 +191,7 @@
                                         @endcan
                                         @can('inventory.adjust')
                                             <form method="post" action="{{ route('inventory.locations.destroy', $location) }}"
-                                                  onsubmit="return confirm('Delete location {{ $location->code }}?')">
+                                                  data-confirm="Delete location {{ $location->code }}?">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit"

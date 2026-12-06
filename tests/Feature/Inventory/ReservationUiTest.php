@@ -376,6 +376,21 @@ class ReservationUiTest extends TestCase
             ->assertSee('Reference');
     }
 
+    public function test_the_release_button_asks_through_data_confirm_on_its_form(): void
+    {
+        $this->receive(45.5);
+        $this->reserve(20);
+
+        $response = $this->get('/inventory/reservations');
+
+        $response->assertOk();
+        // The question lives on the <form>, not as an inline handler on the
+        // button: app.js intercepts submit and shows a SweetAlert2 confirm.
+        $response->assertSee('data-confirm="Release this reservation back to available stock?"', false);
+        $response->assertDontSee('onclick="return confirm(', false);
+        $response->assertDontSee('onsubmit="return confirm(', false);
+    }
+
     public function test_the_sidebar_links_the_live_reservation_screens(): void
     {
         $response = $this->get('/dashboard');

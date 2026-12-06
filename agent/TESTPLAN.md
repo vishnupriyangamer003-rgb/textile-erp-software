@@ -3,7 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-05 — Phase 5 complete (337 tests / 3,182 assertions, Pint clean)**
+> Last run: **2026-12-06 — UX polish (SweetAlert2 toasts + `data-confirm` confirms) complete
+> (357 tests / 3,341 assertions, Pint clean, `npm run build` green)**
 
 ---
 
@@ -35,7 +36,7 @@
 | `tests/Feature/ExampleTest` | 1 | `/` responds |
 | `tests/Feature/Auth/*` (Breeze) | 24 | login, logout, register, verification, password reset/confirm, profile |
 | `tests/Feature/RbacTest` | 11 | permission catalogue (52), 5 roles, exact role↔permission matrix, `Gate::before` super-admin bypass, guest gate, seeder idempotency |
-| `tests/Feature/Ui/ShellTest` | 10 | shell renders, permission-filtered sidebar per role, unbuilt modules are disabled roadmap entries (never dead links), nav config contract, modal form hooks, accessible icon action buttons |
+| `tests/Feature/Ui/ShellTest` | 14 | shell renders, permission-filtered sidebar per role, unbuilt modules are disabled roadmap entries (never dead links), nav config contract, modal form hooks, accessible icon action buttons, **flash reaches the client as escaped `#erp-flash` JSON (`JSON_HEX_TAG`, one-shot, absent when the session is clean, old banner gone)**, **destructive forms declare `data-confirm`, never an inline `confirm(`** |
 | `tests/Feature/Organisation/OrganisationMasterTest` | 15 | CRUD permissions, uppercase/scoped-unique codes, cross-company 403, scope switching, deactivate-vs-delete, form pages |
 | `tests/Feature/Authz/AuthzMatrixTest` | 9 | **route-derived authz matrix**, guest redirects, CSRF token, session cookie, theme bootstrap |
 | `tests/Feature/Audit/AuditLogTest` | 8 | audit rows (create/update/delete, changed-keys only, no timestamp noise, redaction, transaction rollback) |
@@ -59,8 +60,9 @@
 | `tests/Feature/Seeding/DemoDataSeederTest` | 10 | demo dummy data (unit roles, product conversions, 4 package stories covering all 11 movement types), Phase 4 stock addresses + append-only ledger story, Phase 5 PO/GRN story (`PO-000001` partially received via `GRN-000001` with 5 kg QA hold & `root` override audit, `PO-000002` approved), seeder idempotency, migrate-hook inertness |
 | `tests/Feature/Inventory/StockPostingServiceTest` | 15 | **Phase 4 core**: ledger+balance written in one transaction (forced exception rolls both back), over-issue refused with nothing written, double-issue cannot oversell, reserved stock unissuable + release restores, transfer = 2 linked rows reconciling both sides, ledger rows immutable (update/delete throw), correction needs a reason, invariant check catches a hand-edited balance, company scoping of product/godown/location |
 | `tests/Feature/Inventory/GodownUiTest` | 12 | godown/location screens: guest redirect, viewer read-only, uppercase code + company-scoped uniqueness (same code in two companies kept, duplicate rejected), cross-company 403, index scoped to own company, delete refused while stock history exists (godown and location), per-godown (not per-company) location code uniqueness, role gate view/create/update/adjust, live nav link |
-| `tests/Feature/Inventory/StockUiTest` | 10 | stock enquiry + journal read (empty states, receipt visible with balance before → after), type filter, cross-company isolation of balances **and** journal, correction posted with reason/user and reconciling, refusal without reason / with zero, correction cannot go negative, foreign address rejected, adjust-only role gate, live nav links |
+| `tests/Feature/Inventory/StockUiTest` | 12 | stock enquiry + journal read (empty states, receipt visible with balance before → after), type filter, cross-company isolation of balances **and** journal, correction posted with reason/user and reconciling, refusal without reason / with zero, correction cannot go negative, foreign address rejected, adjust-only role gate, live nav links, **dashboard "On-hand stock" / reserved / address KPI read off `stock_balances` (read-only, "—" when no company is in scope)** |
 | `tests/Feature/Inventory/PackageTransferTest` | 6 | package address transfer: first addressing posts one inward + package journal row, second move posts 2 linked transfer rows emptying the source, **failed ledger transfer rolls back the package journal too** (one transaction), location/godown/address/closed refusals, foreign package 403, transfer form on the show page |
+| `tests/Feature/Inventory/ReservationUiTest` | 14 | **Phase 4.5**: reserve/release screens — index under `inventory.view`, create/store/release under `inventory.adjust`, writes only through `StockPostingService::reserve()`/`release()` (on-hand untouched, `reserve`/`unreserve` ledger rows, `assertInvariants()` reconciles), over-reserve & over-release refused, missing/blank reference rejected, bad quantity rejected, cross-company 403, viewer cannot release, **release button asks through `data-confirm` on its form (no inline `confirm(`)**, live sidebar link |
 | `tests/Feature/Purchase/PurchaseSchemaTest` | 6 | **Phase 5 schema**: 6 purchase/GRN tables (zero finance columns) + product default destination columns, per-company PO/GRN uniqueness & scoping, `PurchaseOrderItem::CLASSIFICATIONS` & `pendingQuantity()` math, FK `restrictOnDelete` / `nullOnDelete`, controller delete guards (product/godown/location/unit), audit config registration & `AuditLog` emission |
 | `tests/Feature/Purchase/PurchaseOrderServiceTest` | 5 | PO mixed classifications, lifecycle (`draft`→`submitted`→`approved`→`closed`/`cancelled`), cancel blocked once GRN exists, `resolveStockUnit` packaging & unit-drift guards, line validation, `DestinationSuggestionService` all 4 priority tiers + `isOverride` refinement vs override |
 | `tests/Feature/Purchase/GoodsReceiptServiceTest` | 6 | **Phase 5 GRN core**: allocation sum == accepted qty & zero-accepted empty allocations, split conversion rounding reconciliation, partial receipt + held pending math across multiple GRNs + cross-unit conversion, destination override (`purchase.approve` + reason + `AuditLog`), quality hold excluded from ledger & un-issuable, GRN packages + `PackageStockBridge::address()` without double-posting, double-post & atomic rollback |
@@ -149,3 +151,8 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 - **Idempotent seeding:** `db:seed` twice is safe (RbacTest + seeder uses `updateOrCreate`).
 - **No dead navigation:** ShellTest asserts unbuilt modules render as disabled roadmap
   entries, never as `href`s (protects against 404s in the sidebar).
+- **Safe flash & confirms:** session messages are handed to the client as an escaped
+  `#erp-flash` JSON payload (`JSON_HEX_TAG`) and shown by SweetAlert2 with `titleText`
+  (→ `innerText`), never `title`/`html`, so user-derived names and codes cannot become
+  markup; destructive forms carry `data-confirm` on the `<form>` and no view may contain
+  an inline `confirm(` (`ShellTest` ×4, `ReservationUiTest` ×1).

@@ -117,7 +117,7 @@
                                     @endcan
                                     @can('organisation.delete')
                                         <form method="post" action="{{ route('organisation.companies.destroy', $company) }}"
-                                              onsubmit="return confirm('Delete {{ $company->name }}? This cannot be undone.')">
+                                              data-confirm="Delete {{ $company->name }}? This cannot be undone.">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"

@@ -188,7 +188,7 @@
                     <div class="sm:col-span-2 border-t border-surface-line pt-4">
                         <div class="flex flex-wrap items-center gap-3">
                             <form method="post" action="{{ route('packages.close', $package) }}"
-                                  onsubmit="return confirm('Close package {{ $package->package_code }}? No further issues will be allowed.')">
+                                  data-confirm="Close package {{ $package->package_code }}? No further issues will be allowed.">
                                 @csrf
                                 <button type="submit" class="btn-secondary">Close package</button>
                             </form>

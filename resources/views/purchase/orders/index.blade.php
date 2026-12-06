@@ -107,7 +107,7 @@
                                         @endcan
                                         @can('purchase.delete')
                                             <form method="post" action="{{ route('purchase.orders.destroy', $order) }}"
-                                                  onsubmit="return confirm('Delete draft PO {{ $order->po_number }}?')">
+                                                  data-confirm="Delete draft PO {{ $order->po_number }}?">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit"
