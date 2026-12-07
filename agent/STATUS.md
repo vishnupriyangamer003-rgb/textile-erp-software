@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) next, active goal "complete all phases"** |
-| Code written | Phase 1–4 complete + **Phase 5: PO/GRN schema & 6 audited models, `PurchaseOrderService`, `DestinationSuggestionService`, `GoodsReceiptService` (single-writer `StockPostingService::receive`, split rounding reconciliation, override governance + `AuditLog`, quality hold isolation, GRN packages), 17 `purchase.*` routes & Blade views, product default destinations, demo PO/GRN story** |
-| Tests | **357 passed / 3,341 assertions**, Pint clean, `npm run build` green |
+| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) — 🔄 6.1 ✅ DONE, 6.2 next, active goal "complete all phases"** |
+| Code written | Phase 1–5 complete + **Phase 6.1: 5 quality migrations (`quality_standards`, `quality_criteria`, `inspections`, `inspection_results`, `quality_dispositions`), 5 `CompanyScoped` models registered in `config/audit.php`, inspection snapshot + disjoint accepted/rejected/held partition** |
+| Tests | **365 passed / 3,447 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
-| Last updated | 2026-12-06 |
+| Last updated | 2026-12-07 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI + dashboard on-hand KPI) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) · UX polish ✅ (SweetAlert2 toasts + confirms) — Phase 6 (Quality) next; running under the active goal "complete all phases". Suite: 357 tests / 3,341 assertions, Pint clean.**
+**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI + dashboard on-hand KPI) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) · UX polish ✅ · Phase 6 (Quality) 🔄 6.1 ✅ (schema + models + audit) — running under the active goal "complete all phases". Suite: 365 tests / 3,447 assertions, Pint clean, build green.**
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
@@ -120,6 +120,20 @@
     `{"success":"Now working in Aarav Textiles Pvt Ltd."}` as JSON with the old dismiss button gone,
     the flash one-shot on the next request, and `/build/assets/*` 200. **Suite: 357 tests / 3,341
     assertions, Pint clean, `npm run build` green.**
+- **Phase 6 — Quality (M6), task 6.1 (this commit):** schema + models + audit only —
+  5 migrations (`2026_12_07_100000…100004`) creating **`quality_standards`** (scope axis
+  `applies_to` = `all` | `product_type` | `product` | `receipt`, so "criteria by product type /
+  item / receipt" is data, not code), **`quality_criteria`** (typed `data_type`, `unit_id`,
+  inclusive `min_value`/`max_value` band, `is_mandatory`, `sort_order`, unique per standard),
+  **`inspections`** (GRN / GRN-line / package / free-text lot link, plus the doc §7.5/§13.1
+  disjoint partition `inspected = accepted + rejected + held`), **`inspection_results`**
+  (band + name + unit **copied** onto the row so later edits never rewrite a past verdict, and
+  `is_pass` stored so it cannot drift), and **`quality_dispositions`**
+  (`release` | `rework` | `reject`, `stock_movement_id` only on release, FK into
+  `goods_receipt_items.held_quantity`). 5 `CompanyScoped` models registered in
+  `config/audit.php` (`auditable` + `morph_map`). `QualitySchemaTest` — 8 tests covering
+  scope-axis matching, result snapshotting, FK restrict-vs-cascade, and audit emission.
+  `migrate:fresh --seed` verified on MariaDB (5 tables present), Pint clean, build green.
 - ⚠️ **Gotchas:** (1) Laravel caches the controller instance on the matched `Route` — resolve scope
   lazily. (2) Never index TEXT (MySQL 1071). (3) `new DateTime('2026-02-30')` rolls over — use
   `createFromFormat` + `getLastErrors()`. (4) A `hasMany` relation already pins the FK, so a
@@ -163,10 +177,19 @@
   `@import` in `app.css`.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Phase 6 — Quality (M6)** (PLAN §Phase 6, under the active session goal *"complete all
-   phases"*): configurable quality criteria by product type/item/receipt, inspection records &
-   measured results, pass/fail, and quality-hold disposition workflow (`release` to available stock
-   through `StockPostingService::receive()` / `rework` / `reject`) consuming `goods_receipt_items.held_quantity`.
+1. **Phase 6 — Quality (M6), task 6.2 — the disposition service** (PLAN §Phase 6, under the
+   active session goal *"complete all phases"*): `app/Support/Quality/QualityService.php` +
+   `QualityException`. Must (a) refuse a `release` with no `inspection_id` ("disposition required
+   to release"), (b) lock the receipt line with `lockForUpdate()` and enforce
+   `held_quantity == Σ disposition.quantity` so a concurrent double-disposition cannot oversell,
+   (c) post **only** `release` through `StockPostingService::receive()` at the chosen
+   godown/location (rework and reject post NOTHING — that is what stops a rework loop
+   double-counting), (d) leave `assertInvariants()` green. Then 6.3 inspection criteria/result
+   screens + `AuthzMatrixTest` `quality` pin (`NAMESPACE_PINS['quality']` +
+   `NAMESPACE_PERMISSIONS['quality']` = `approve/create/update/view`), 6.4 disposition UI with the
+   `held = released + reworked + rejected` preview + scoped godown/location dropdowns, 6.5
+   drag-and-drop attachments (nothing exists yet — no `attachments` table, no upload component),
+   and 6.6 `DemoDataSeeder` quality story + docs close.
 2. Phase 5 is closed: **5.1** schema + models + audit + delete guards (6 tests + active `SupplierMasterTest` guard),
    **5.2** `PurchaseOrderService` + `DestinationSuggestionService` (5 tests),
    **5.3** `GoodsReceiptService` (6 tests), **5.4** controllers/requests/17 routes/views + `AuthzMatrixTest` pin (10 UI tests: `PurchaseOrderUiTest` 5 + `GoodsReceiptUiTest` 5),
@@ -211,7 +234,7 @@
 | 5.3 | 5 | `GoodsReceiptService` posting, split rounding, override & hold | ✅ | Single `DB::transaction()` lock, `StockPostingService::receive` only, last-alloc rounding reconciliation, `purchase.approve` + `AuditLog('destination_overridden')`, package birth with address, `held_quantity` isolation, `GoodsReceiptServiceTest` (6 tests) |
 | 5.4 | 5 | Purchase/GRN UI, 17 routes, nav, product defaults, `AuthzMatrixTest` | ✅ | `PurchaseOrderController`, `GoodsReceiptController`, FormRequests, product default destination fields, 17 `purchase.*` routes, Blade views + Alpine builders, `AuthzMatrixTest` `purchase` pin (17), 10 UI tests (`PurchaseOrderUiTest` 5, `GoodsReceiptUiTest` 5) |
 | 5.5 | 5 | Demo PO/GRN story (`DemoDataSeeder`) + Phase 5 close | ✅ | Loose-stock `PO-000001` + `GRN-000001` (`MAIN`/`DYE` split, 5 kg QA hold, `root` override audit) + `PO-000002` approved, `DemoDataSeederTest` (10 tests), `PurchaseEdgeCasesTest` (9 tests), `PLAN.md` v1.19, `TESTPLAN.md` updated (**337 tests / 3,182 assertions, Pint clean**) |
-| 6.x | 6 | Quality | ⬜ pending | |
+| 6.x | 6 | Quality — 6.1 schema + models + audit | 🔄 | `2026_12_07_100000…100004` — `quality_standards` + `quality_criteria` + `inspections` + `inspection_results` + `quality_dispositions`, 5 `CompanyScoped` models in `config/audit.php`, `QualitySchemaTest` (8 tests). Next: 6.2 disposition service |
 | 7.x | 7 | Formula engine + BOM | ⬜ pending | |
 | 8.x | 8 | Sales | ⬜ pending | |
 | 9.x | 9 | Manufacturing | ⬜ pending | |
@@ -286,6 +309,7 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
+| 2026-12-07 | MiMo | **Phase 6 task 6.1 — Quality schema + models + audit**: 5 migrations (`quality_standards` with `applies_to` scope axis, `quality_criteria` with typed band, `inspections` with the §7.5 `inspected = accepted + rejected + held` partition, `inspection_results` with a stored band/verdict snapshot, `quality_dispositions` consuming `goods_receipt_items.held_quantity`), 5 `CompanyScoped` models in `config/audit.php`, `QualitySchemaTest` (8 tests), `migrate:fresh --seed` verified on MariaDB (**365 tests / 3,447 assertions, Pint clean, build green**) | *(this commit)* |
 | 2026-12-06 | MiMo | **UX polish — SweetAlert2 toasts + confirms**: flash banners → `#erp-flash` JSON payload + bottom-right toast (`titleText`, timer/progress, 8 s errors / 4.5 s rest), all 21 inline `confirm(` → `data-confirm` on the `<form>` + delegated async submit handler, `--swal2-*` light/dark theming (`@import` before `@tailwind`), `<noscript>` fallback, `package.json` + lock committed, +5 tests, live smoke (**357 passed / 3,341 assertions, Pint clean, build green**) | *(this commit)* |
 | 2026-12-06 | MiMo | **Dashboard "On-hand stock" KPI**: `/dashboard` aggregates `stock_balances` (on-hand / reserved / addresses), read-only, "—" fallback, "Next up" → Phase 6 Quality, +2 `StockUiTest` — ⚠️ shipped **without** the R5 STATUS/TESTPLAN update; corrected in the next commit | `932798e` |
 | 2026-12-05 | MiMo | **Phase 4 task 4.5 — Reservations UI**: `/inventory/reservations` index + create/store/release through `StockPostingService::reserve()`/`release()` (never a balance edit), nav placeholder → live link ("Coming soon" 10 → 9), `AuthzMatrixTest` `inventory` pin 13 → 17 + `{balance}` fixture/`uriFor`, 13 tests (`ReservationUiTest`), live smoke on MySQL (**350 passed / 3,309 assertions, Pint clean**) | `2e32a09` |

@@ -10,6 +10,8 @@ use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptAllocation;
 use App\Models\GoodsReceiptItem;
 use App\Models\GoodsReceiptPackage;
+use App\Models\Inspection;
+use App\Models\InspectionResult;
 use App\Models\InventoryPackage;
 use App\Models\Product;
 use App\Models\ProductAttribute;
@@ -20,6 +22,9 @@ use App\Models\ProductUnitSetting;
 use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\QualityCriterion;
+use App\Models\QualityDisposition;
+use App\Models\QualityStandard;
 use App\Models\Section;
 use App\Models\Supplier;
 use App\Models\Unit;
@@ -67,6 +72,12 @@ return [
         GoodsReceiptItem::class,
         GoodsReceiptAllocation::class,
         GoodsReceiptPackage::class,
+        // Phase 6 — quality
+        QualityStandard::class,
+        QualityCriterion::class,
+        Inspection::class,
+        InspectionResult::class,
+        QualityDisposition::class,
     ],
 
     /*
@@ -115,5 +126,10 @@ return [
         GoodsReceiptItem::class => 'goods_receipt_item',
         GoodsReceiptAllocation::class => 'goods_receipt_allocation',
         GoodsReceiptPackage::class => 'goods_receipt_package',
+        QualityStandard::class => 'quality_standard',
+        QualityCriterion::class => 'quality_criterion',
+        Inspection::class => 'inspection',
+        InspectionResult::class => 'inspection_result',
+        QualityDisposition::class => 'quality_disposition',
     ],
 ];
