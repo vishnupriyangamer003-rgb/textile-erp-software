@@ -5,7 +5,9 @@ namespace App\Support\Quality;
 use App\Models\Godown;
 use App\Models\GoodsReceiptItem;
 use App\Models\Inspection;
+use App\Models\InspectionResult;
 use App\Models\Location;
+use App\Models\QualityCriterion;
 use App\Models\QualityDisposition;
 use App\Models\User;
 use App\Support\Inventory\InventoryException;
@@ -13,14 +15,21 @@ use App\Support\Inventory\StockPostingService;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The hold/disposition workflow (PLAN Phase 6, M6, doc §7.5 / §15).
+ * The quality workflow (PLAN Phase 6, M6, doc §7.5 / §13.1 / §15).
  *
- * Held quantity from a GRN line **never entered the stock ledger** (Phase 5),
- * so a hold is consumed here rather than reversed:
+ * Two halves, one class, because both decide what a past reading means:
  *
- *     goods_receipt_item.held_quantity == Σ disposition.quantity
+ *  1. **inspection** — `saveResults()` snapshots each criterion onto its
+ *     result row and stores `is_pass`; `complete()` enforces the disjoint
+ *     partition `inspected = accepted + rejected + held`, requires every
+ *     mandatory reading, and refuses a verdict that contradicts the data.
+ *  2. **disposition** — held quantity from a GRN line **never entered the
+ *     stock ledger** (Phase 5), so a hold is consumed here rather than
+ *     reversed:
  *
- * Rules enforced by this class:
+ *         goods_receipt_item.held_quantity == Σ disposition.quantity
+ *
+ * Rules enforced by the disposition half:
  *
  *  - **a disposition is gated on the inspection that decided the hold** —
  *    without one, nothing may leave the hold (PLAN §Phase 6 test:
@@ -161,6 +170,178 @@ class QualityService
     }
 
     /**
+     * Save the measured readings of an inspection, snapshotting the criterion
+     * onto each row (name, type, unit, band, mandatory flag) and storing the
+     * verdict so a later edit to the standard can never rewrite it.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     *
+     * @throws QualityException
+     */
+    public function saveResults(Inspection $inspection, array $rows, User $actor): Inspection
+    {
+        if ($inspection->status !== Inspection::STATUS_DRAFT) {
+            throw new QualityException("Inspection {$inspection->inspection_number} is already completed — its readings are frozen.");
+        }
+
+        return DB::transaction(function () use ($inspection, $rows, $actor): Inspection {
+            foreach ($rows as $row) {
+                $criterionId = $this->nullableInt($row['quality_criterion_id'] ?? null);
+
+                if ($criterionId === null) {
+                    continue;
+                }
+
+                $criterion = QualityCriterion::query()
+                    ->where('id', $criterionId)
+                    ->where('company_id', (int) $inspection->company_id)
+                    ->first();
+
+                if ($criterion === null) {
+                    throw new QualityException('One of the criteria no longer exists in this company.');
+                }
+
+                $text = $this->nullableTrimmed($row['measured_text'] ?? null);
+                $value = $row['measured_value'] ?? null;
+                $numeric = $criterion->isNumeric();
+
+                InspectionResult::query()->updateOrCreate(
+                    [
+                        'inspection_id' => $inspection->id,
+                        'quality_criterion_id' => $criterion->id,
+                    ],
+                    [
+                        'company_id' => (int) $inspection->company_id,
+                        'criterion_name' => $criterion->name,
+                        'data_type' => $criterion->data_type,
+                        'unit_id' => $criterion->unit_id,
+                        'min_value' => $criterion->min_value,
+                        'max_value' => $criterion->max_value,
+                        'is_mandatory' => $criterion->is_mandatory,
+                        'measured_value' => $numeric && $value !== null && $value !== '' ? (float) $value : null,
+                        'measured_text' => $numeric ? null : $text,
+                        'is_pass' => $this->evaluatePass($criterion, $value, $text),
+                        'note' => $this->nullableTrimmed($row['note'] ?? null),
+                    ],
+                );
+            }
+
+            if ($inspection->inspected_by === null) {
+                $inspection->forceFill([
+                    'inspected_by' => $actor->id,
+                    'inspected_at' => now(),
+                ])->save();
+            }
+
+            return $inspection->fresh(['results', 'standard.criteria']);
+        });
+    }
+
+    /**
+     * Sign an inspection off: the quantities must balance as the doc §7.5
+     * disjoint partition, every mandatory criterion must have a reading, and
+     * the verdict must agree with what was measured.
+     *
+     * @param  array<string, mixed>  $data  `result`, `accepted_quantity`, `rejected_quantity`, `held_quantity`, `defect_summary`, `notes`
+     *
+     * @throws QualityException
+     */
+    public function complete(Inspection $inspection, array $data, User $actor): Inspection
+    {
+        return DB::transaction(function () use ($inspection, $data, $actor): Inspection {
+            $locked = Inspection::query()->whereKey($inspection->id)->lockForUpdate()->first();
+
+            if ($locked === null) {
+                throw new QualityException('That inspection no longer exists.');
+            }
+
+            if ($locked->status !== Inspection::STATUS_DRAFT) {
+                throw new QualityException("Inspection {$locked->inspection_number} is already completed.");
+            }
+
+            $inspected = round((float) $locked->inspected_quantity, self::PRECISION);
+            $accepted = round((float) ($data['accepted_quantity'] ?? $locked->accepted_quantity), self::PRECISION);
+            $rejected = round((float) ($data['rejected_quantity'] ?? $locked->rejected_quantity), self::PRECISION);
+            $held = round((float) ($data['held_quantity'] ?? $locked->held_quantity), self::PRECISION);
+
+            if ($accepted < 0 || $rejected < 0 || $held < 0) {
+                throw new QualityException('Accepted, rejected and held quantities cannot be negative.');
+            }
+
+            if (round($accepted + $rejected + $held, self::PRECISION) !== $inspected) {
+                throw new QualityException(sprintf(
+                    'Quantities must balance: accepted %s + rejected %s + held %s = %s, but %s was inspected.',
+                    $this->fmt($accepted),
+                    $this->fmt($rejected),
+                    $this->fmt($held),
+                    $this->fmt($accepted + $rejected + $held),
+                    $this->fmt($inspected),
+                ));
+            }
+
+            $result = trim((string) ($data['result'] ?? ''));
+
+            if (! in_array($result, [Inspection::RESULT_PASS, Inspection::RESULT_FAIL, Inspection::RESULT_HOLD], true)) {
+                throw new QualityException("Pick a verdict — pass, fail or hold (got '{$result}').");
+            }
+
+            if ($result === Inspection::RESULT_PASS && ($held > 0 || $rejected > 0)) {
+                throw new QualityException('A passing inspection accepts everything: rejected and held must both be zero.');
+            }
+
+            if ($result === Inspection::RESULT_FAIL && $accepted > 0) {
+                throw new QualityException('A failing inspection accepts nothing: accepted must be zero.');
+            }
+
+            if ($result === Inspection::RESULT_HOLD && $held <= 0) {
+                throw new QualityException('A hold needs held quantity — there would be nothing left to disposition.');
+            }
+
+            $this->assertMandatoryCriteriaRead($locked);
+
+            $failed = (int) $locked->results()->where('is_pass', false)->count();
+
+            if ($result === Inspection::RESULT_PASS && $failed > 0) {
+                throw new QualityException("{$failed} measured criterion/criteria failed — the inspection cannot pass.");
+            }
+
+            $locked->forceFill([
+                'accepted_quantity' => $accepted,
+                'rejected_quantity' => $rejected,
+                'held_quantity' => $held,
+                'result' => $result,
+                'status' => Inspection::STATUS_COMPLETED,
+                'defect_summary' => $this->nullableTrimmed($data['defect_summary'] ?? $locked->defect_summary),
+                'notes' => $this->nullableTrimmed($data['notes'] ?? $locked->notes),
+                'inspected_by' => $locked->inspected_by ?? $actor->id,
+                'inspected_at' => $locked->inspected_at ?? now(),
+                'completed_by' => $actor->id,
+                'completed_at' => now(),
+            ])->save();
+
+            return $locked->fresh(['results', 'standard.criteria', 'goodsReceipt', 'goodsReceiptItem', 'product', 'unit']);
+        });
+    }
+
+    /** Next per-company inspection number: `INS-000001`, collision-checked. */
+    public function nextInspectionNumber(int $companyId): string
+    {
+        $next = (int) Inspection::query()->where('company_id', $companyId)->max('id') + 1;
+
+        do {
+            $candidate = 'INS-'.str_pad((string) $next, 6, '0', STR_PAD_LEFT);
+            $next++;
+        } while (
+            Inspection::query()
+                ->where('company_id', $companyId)
+                ->where('inspection_number', $candidate)
+                ->exists()
+        );
+
+        return $candidate;
+    }
+
+    /**
      * Σ dispositions already taken against a receipt line, in stock units of
      * the line (all dispositions are recorded in the line's own unit).
      */
@@ -212,6 +393,82 @@ class QualityService
     }
 
     // ------------------------------------------------------------- internals
+
+    /**
+     * Does one reading sit inside its criterion's band?
+     *
+     * Numeric criteria compare inclusively against the snapshotted
+     * `min_value` / `max_value` (an open end is simply not compared);
+     * boolean criteria pass on a truthy reading; text and date criteria have
+     * no band, so producing a reading is the whole check — their gate is the
+     * mandatory flag.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function evaluatePass(QualityCriterion $criterion, mixed $value, ?string $text): bool
+    {
+        if ($criterion->isNumeric()) {
+            if ($value === null || $value === '') {
+                return false;
+            }
+
+            $number = (float) $value;
+
+            if ($criterion->min_value !== null && $number < $criterion->min_value) {
+                return false;
+            }
+
+            if ($criterion->max_value !== null && $number > $criterion->max_value) {
+                return false;
+            }
+
+            return true;
+        }
+
+        if ($criterion->data_type === QualityCriterion::TYPE_BOOLEAN) {
+            return in_array(strtolower((string) $text), ['1', 'true', 'yes', 'y', 'pass'], true);
+        }
+
+        return $text !== null && $text !== '';
+    }
+
+    /**
+     * Every mandatory criterion of the standard must carry a reading before
+     * the inspection can be signed off.
+     *
+     * @throws QualityException
+     */
+    private function assertMandatoryCriteriaRead(Inspection $inspection): void
+    {
+        $standardId = $inspection->quality_standard_id;
+
+        if ($standardId === null) {
+            return;
+        }
+
+        $criteria = QualityCriterion::query()
+            ->where('quality_standard_id', $standardId)
+            ->where('is_mandatory', true)
+            ->pluck('id', 'name');
+
+        if ($criteria->isEmpty()) {
+            return;
+        }
+
+        $read = InspectionResult::query()
+            ->where('inspection_id', $inspection->id)
+            ->whereIn('quality_criterion_id', $criteria->values())
+            ->pluck('quality_criterion_id')
+            ->map(fn ($id) => (int) $id);
+
+        // `pluck('id', 'name')` keys the collection by name, so the reject has
+        // to compare against the criterion *ids* it holds as values.
+        $missing = $criteria->reject(fn ($id) => $read->contains((int) $id))->keys();
+
+        if ($missing->isNotEmpty()) {
+            throw new QualityException('Missing reading for mandatory criterion/criteria: '.$missing->implode(', ').'.');
+        }
+    }
 
     /**
      * The inspection that authorised this hold — mandatory, same company, and
