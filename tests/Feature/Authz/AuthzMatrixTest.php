@@ -10,6 +10,8 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
+use App\Models\Dispatch;
+use App\Models\DispatchItem;
 use App\Models\Formula;
 use App\Models\FormulaType;
 use App\Models\FormulaVersion;
@@ -27,6 +29,10 @@ use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\QualityStandard;
+use App\Models\SalesAllocation;
+use App\Models\SalesOrder;
+use App\Models\SalesOrderItem;
+use App\Models\SalesProductionRequirement;
 use App\Models\Section;
 use App\Models\StockBalance;
 use App\Models\Supplier;
@@ -72,6 +78,7 @@ class AuthzMatrixTest extends TestCase
         'quality' => 17,      // standards (6) + inspections (6) + holds (2) + attachments (3)
         'formulas' => 11,     // index/create/store/show/edit/update + new version/test/approve/retire/preview
         'bom' => 13,          // index/create/store/show/edit/update + new version/explode/approve/retire + attachments (3)
+        'sales' => 23,        // orders (11) + allocations (3) + requirements (3) + dispatches (6)
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -91,6 +98,10 @@ class AuthzMatrixTest extends TestCase
         'quality' => ['quality.approve', 'quality.create', 'quality.update', 'quality.view'],
         'formulas' => ['formulas.approve', 'formulas.create', 'formulas.update', 'formulas.view'],
         'bom' => ['bom.approve', 'bom.create', 'bom.update', 'bom.view'],
+        // `approve` is the order confirmation (the commitment that makes lines
+        // allocatable); `update` covers edits, allocation, release, production
+        // requests and posting a dispatch; `delete` is drafts only.
+        'sales' => ['sales.approve', 'sales.create', 'sales.delete', 'sales.update', 'sales.view'],
     ];
 
     private Company $company;
@@ -148,6 +159,18 @@ class AuthzMatrixTest extends TestCase
     private BomVersion $bomVersion;
 
     private Attachment $bomAttachment;
+
+    private SalesOrder $salesOrder;
+
+    private SalesOrderItem $salesOrderItem;
+
+    private SalesAllocation $salesAllocation;
+
+    private SalesProductionRequirement $salesRequirement;
+
+    private Dispatch $dispatch;
+
+    private DispatchItem $dispatchItem;
 
     protected function setUp(): void
     {
@@ -424,6 +447,82 @@ class AuthzMatrixTest extends TestCase
             'size_bytes' => 128,
             'category' => Attachment::CATEGORY_SPEC_SHEET,
         ]);
+
+        // Phase 8 — a draft sales order (line + allocation + production
+        // requirement) and a draft dispatch so the sales placeholders bind.
+        $this->salesOrder = SalesOrder::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'so_number' => 'SO-MATRIX',
+            'customer_id' => $this->customer->id,
+            'order_date' => '2026-12-06',
+            'status' => SalesOrder::STATUS_DRAFT,
+        ]);
+
+        $this->salesOrderItem = SalesOrderItem::create([
+            'company_id' => $this->company->id,
+            'sales_order_id' => $this->salesOrder->id,
+            'line_no' => 1,
+            'product_id' => $this->product->id,
+            'unit_id' => $this->unit->id,
+            'stock_unit_id' => $this->unit->id,
+            'ordered_quantity' => 10,
+            'stock_quantity' => 10,
+            'dispatched_stock_quantity' => 0,
+            'status' => SalesOrderItem::STATUS_OPEN,
+        ]);
+
+        $this->salesAllocation = SalesAllocation::create([
+            'company_id' => $this->company->id,
+            'sales_order_id' => $this->salesOrder->id,
+            'sales_order_item_id' => $this->salesOrderItem->id,
+            'product_id' => $this->product->id,
+            'stock_unit_id' => $this->unit->id,
+            'godown_id' => $this->godown->id,
+            'location_id' => $this->location->id,
+            'allocated_stock_quantity' => 4,
+            'dispatched_stock_quantity' => 0,
+            'released_stock_quantity' => 0,
+            'status' => SalesAllocation::STATUS_ACTIVE,
+        ]);
+
+        $this->salesRequirement = SalesProductionRequirement::create([
+            'company_id' => $this->company->id,
+            'sales_order_id' => $this->salesOrder->id,
+            'sales_order_item_id' => $this->salesOrderItem->id,
+            'product_id' => $this->product->id,
+            'stock_unit_id' => $this->unit->id,
+            'required_stock_quantity' => 6,
+            'available_stock_snapshot' => 0,
+            'allocated_stock_snapshot' => 4,
+            'shortfall_quantity' => 6,
+            'fulfilled_quantity' => 0,
+            'status' => SalesProductionRequirement::STATUS_PENDING,
+            'requested_at' => now(),
+        ]);
+
+        $this->dispatch = Dispatch::create([
+            'company_id' => $this->company->id,
+            'sales_order_id' => $this->salesOrder->id,
+            'customer_id' => $this->customer->id,
+            'dispatch_number' => 'DSP-MATRIX',
+            'dispatch_date' => '2026-12-06',
+            'status' => Dispatch::STATUS_DRAFT,
+        ]);
+
+        $this->dispatchItem = DispatchItem::create([
+            'company_id' => $this->company->id,
+            'dispatch_id' => $this->dispatch->id,
+            'sales_order_item_id' => $this->salesOrderItem->id,
+            'line_no' => 1,
+            'product_id' => $this->product->id,
+            'unit_id' => $this->unit->id,
+            'stock_unit_id' => $this->unit->id,
+            'dispatched_quantity' => 1,
+            'stock_quantity' => 1,
+            'godown_id' => $this->godown->id,
+            'location_id' => $this->location->id,
+        ]);
     }
 
     /** @return Collection<int, RoutingRoute> */
@@ -474,6 +573,11 @@ class AuthzMatrixTest extends TestCase
             'goods_receipt_item' => $this->goodsReceiptItem->id,
             'formula' => $this->formula->id,
             'bom' => $this->bomHeader->id,
+            'sales_order' => $this->salesOrder->id,
+            'sales_order_item' => $this->salesOrderItem->id,
+            'allocation' => $this->salesAllocation->id,
+            'requirement' => $this->salesRequirement->id,
+            'dispatch' => $this->dispatch->id,
         ];
 
         $name = (string) $route->getName();

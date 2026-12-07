@@ -24,6 +24,10 @@ use App\Http\Controllers\Quality\HoldController;
 use App\Http\Controllers\Quality\InspectionController;
 use App\Http\Controllers\Quality\QualityAttachmentController;
 use App\Http\Controllers\Quality\QualityStandardController;
+use App\Http\Controllers\Sales\DispatchController;
+use App\Http\Controllers\Sales\SalesAllocationController;
+use App\Http\Controllers\Sales\SalesOrderController;
+use App\Http\Controllers\Sales\SalesProductionRequirementController;
 use App\Http\Controllers\Units\PackageController;
 use App\Http\Controllers\Units\UnitController;
 use App\Models\StockBalance;
@@ -319,6 +323,65 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('permission:bom.approve')->group(function () {
             Route::post('{bom}/versions/{version}/approve', [BomController::class, 'approve'])->name('versions.approve');
             Route::post('{bom}/versions/{version}/retire', [BomController::class, 'retire'])->name('versions.retire');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Sales (PLAN Phase 8, doc §10.1)
+    |--------------------------------------------------------------------------
+    | Quantity-only customer orders, stock allocations, production shortfalls
+    | and dispatches. Static `/create` routes are registered before
+    | `{sales_order}` / `{dispatch}` so route-model binding never swallows them.
+    |
+    | Gate map (seeded `sales.*` abilities):
+    |   view    — read screens + the live availability preview,
+    |   create  — draft an order or a dispatch,
+    |   update  — edit, allocate, release, request production, post a dispatch,
+    |   approve — confirm an order (the commitment that makes lines allocatable),
+    |   delete  — remove a draft order or a draft dispatch.
+    */
+    Route::prefix('sales')->name('sales.')->group(function () {
+
+        Route::middleware('permission:sales.create')->group(function () {
+            Route::get('orders/create', [SalesOrderController::class, 'create'])->name('orders.create');
+            Route::post('orders', [SalesOrderController::class, 'store'])->name('orders.store');
+            Route::get('dispatches/create', [DispatchController::class, 'create'])->name('dispatches.create');
+            Route::post('dispatches', [DispatchController::class, 'store'])->name('dispatches.store');
+        });
+
+        Route::middleware('permission:sales.view')->group(function () {
+            Route::get('orders', [SalesOrderController::class, 'index'])->name('orders.index');
+            Route::get('orders/{sales_order}', [SalesOrderController::class, 'show'])->name('orders.show');
+            Route::get('orders/{sales_order}/allocations', [SalesAllocationController::class, 'index'])->name('allocations.index');
+            Route::get('orders/{sales_order}/requirements', [SalesProductionRequirementController::class, 'index'])->name('requirements.index');
+            Route::get('availability', [SalesOrderController::class, 'availability'])->name('availability');
+            Route::get('dispatches', [DispatchController::class, 'index'])->name('dispatches.index');
+            Route::get('dispatches/{dispatch}', [DispatchController::class, 'show'])->name('dispatches.show');
+        });
+
+        Route::middleware('permission:sales.approve')->group(function () {
+            Route::post('orders/{sales_order}/confirm', [SalesOrderController::class, 'confirm'])->name('orders.confirm');
+        });
+
+        Route::middleware('permission:sales.update')->group(function () {
+            Route::get('orders/{sales_order}/edit', [SalesOrderController::class, 'edit'])->name('orders.edit');
+            Route::put('orders/{sales_order}', [SalesOrderController::class, 'update'])->name('orders.update');
+            Route::post('orders/{sales_order}/close', [SalesOrderController::class, 'close'])->name('orders.close');
+            Route::post('orders/{sales_order}/cancel', [SalesOrderController::class, 'cancel'])->name('orders.cancel');
+
+            Route::post('orders/{sales_order}/items/{sales_order_item}/allocations', [SalesAllocationController::class, 'store'])->name('allocations.store');
+            Route::post('allocations/{allocation}/release', [SalesAllocationController::class, 'release'])->name('allocations.release');
+
+            Route::post('orders/{sales_order}/items/{sales_order_item}/requirements', [SalesProductionRequirementController::class, 'store'])->name('requirements.store');
+            Route::post('requirements/{requirement}/cancel', [SalesProductionRequirementController::class, 'cancel'])->name('requirements.cancel');
+
+            Route::post('dispatches/{dispatch}/post', [DispatchController::class, 'post'])->name('dispatches.post');
+        });
+
+        Route::middleware('permission:sales.delete')->group(function () {
+            Route::delete('orders/{sales_order}', [SalesOrderController::class, 'destroy'])->name('orders.destroy');
+            Route::delete('dispatches/{dispatch}', [DispatchController::class, 'destroy'])->name('dispatches.destroy');
         });
     });
 });

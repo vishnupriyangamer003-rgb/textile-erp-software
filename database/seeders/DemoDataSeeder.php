@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\Customer;
 use App\Models\Formula;
 use App\Models\FormulaType;
 use App\Models\Godown;
@@ -20,6 +21,7 @@ use App\Models\PurchaseOrderItem;
 use App\Models\QualityCriterion;
 use App\Models\QualityDisposition;
 use App\Models\QualityStandard;
+use App\Models\SalesOrder;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\Supplier;
@@ -32,6 +34,8 @@ use App\Support\Inventory\StockPostingService;
 use App\Support\Purchase\GoodsReceiptService;
 use App\Support\Purchase\PurchaseOrderService;
 use App\Support\Quality\QualityService;
+use App\Support\Sales\SalesAllocationService;
+use App\Support\Sales\SalesOrderService;
 use App\Support\Units\PackageService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
@@ -105,6 +109,7 @@ class DemoDataSeeder extends Seeder
         $this->seedPurchaseAndGrn($company);
         $this->seedQuality($company, $units);
         $this->seedFormulasAndBom($company, $units);
+        $this->seedSales($company);
     }
 
     /**
@@ -711,6 +716,81 @@ class DemoDataSeeder extends Seeder
         }
 
         $this->command?->info('Formula & BOM (doc §9.4): FRM-POP-CUT v1 approved (test 100 panels × 1.5 m = 162 m) and BOM-POP1 v1 approved (100 m poplin = 12 kg COM40 + 2%).');
+    }
+
+    /**
+     * Doc §10.1 sales story: one confirmed customer order with stock reserved
+     * at a real address, so the availability screen reads `on-hand − reserved`
+     * and is not all zeros on a fresh install.
+     *
+     * Written through SalesOrderService/SalesAllocationService (never raw
+     * inserts) so the reserve movement lands in the ledger and every balance
+     * keeps reconciling. Allocation falls back to whichever address actually
+     * holds stock, because the earlier stock story decides that.
+     */
+    private function seedSales(Company $company): void
+    {
+        if (SalesOrder::query()->where('company_id', $company->id)->exists()) {
+            return;
+        }
+
+        $root = User::query()->where('username', 'root')->first()
+            ?? User::query()->orderBy('id')->first();
+        $poplin = Product::query()->where('company_id', $company->id)->where('code', 'POP1')->first();
+        $customer = Customer::query()->where('company_id', $company->id)->where('code', 'CUS-001')->first()
+            ?? Customer::query()->where('company_id', $company->id)->where('is_active', true)->orderBy('id')->first();
+        $unit = Unit::query()->where('code', 'M')->first();
+
+        if ($root === null || $poplin === null || $customer === null || $unit === null) {
+            return;
+        }
+
+        $previousUser = Auth::user();
+        Auth::setUser($root);
+
+        try {
+            $orders = app(SalesOrderService::class);
+
+            $order = $orders->create([
+                'company_id' => $company->id,
+                'customer_id' => $customer->id,
+                'customer_po_no' => 'ANK/2026/118',
+                'order_date' => now()->startOfDay()->toDateString(),
+                'requested_delivery_date' => now()->addDays(10)->startOfDay()->toDateString(),
+                'notes' => 'First demo delivery: 10 m of 40s poplin for the Anand Knits sampling room.',
+                'items' => [
+                    [
+                        'product_id' => $poplin->id,
+                        'unit_id' => $unit->id,
+                        'ordered_quantity' => 10,
+                        'instructions' => 'Rolled, not folded',
+                    ],
+                ],
+            ], $root);
+
+            $orders->confirm($order, $root);
+
+            $preview = $orders->availabilityPreview($company->id, $poplin->id);
+            $address = collect($preview['addresses'])->sortByDesc('available')->first();
+            $reservable = $address === null ? 0.0 : min(10.0, (float) $address['available']);
+
+            if ($address !== null && $reservable > 0) {
+                app(SalesAllocationService::class)->allocate($order->items()->firstOrFail(), [
+                    'godown_id' => $address['godown_id'],
+                    'location_id' => $address['location_id'],
+                    'quantity' => $reservable,
+                    'note' => 'Reserved for the first Anand Knits delivery',
+                ], $root);
+            }
+        } finally {
+            if ($previousUser !== null) {
+                Auth::setUser($previousUser);
+            } else {
+                Auth::forgetGuards();
+            }
+        }
+
+        $this->command?->info('Sales (doc §10.1): SO-000001 confirmed for '.$customer->name.' — 10 m POP1 with the reservable part allocated, so availability reads on-hand − reserved.');
     }
 
     /**

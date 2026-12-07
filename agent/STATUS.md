@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) — ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM, M7) — ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales, M8) — 🔄 backend done (8.1), UI next**, active goal "complete all phases"** |
-| Code written | Phase 1–7 complete (formula engine + versioned BOM + UI) + **Phase 8 schema/services (no sales screens yet)** + reusable drag-and-drop `attachments` (`AttachmentService`, `<x-attach-drop>`) |
+| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) — ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM, M7) — ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales, M8) — ✅ COMPLETE (8.1 → 8.2)**, active goal "complete all phases"** |
+| Code written | Phase 1–8 complete (formula engine + versioned BOM, sales orders + allocations + production requirements + dispatch screens) + reusable drag-and-drop `attachments` (`AttachmentService`, `<x-attach-drop>`) |
 | Tests | **428 passed / 5,878 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-07 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI + dashboard on-hand KPI) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) · UX polish ✅ · Phase 6 (Quality) ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM) ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales) 🔄 backend 8.1 done (schema + 4 services + 20 tests), screens next — running under the active goal "complete all phases". Suite: 428 tests / 5,878 assertions, Pint clean, build green.**
+**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI + dashboard on-hand KPI) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) · UX polish ✅ · Phase 6 (Quality) ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM) ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales) ✅ COMPLETE (8.1 → 8.2) — running under the active goal "complete all phases". Suite: 433 tests / 6,207 assertions, Pint clean, build green.**
 
 ### Phase 7 — Formula engine & BOM (M7) — ✅ COMPLETE (this checkpoint)
 - **7.1 schema:** 12 migrations `2026_12_08_100000…100011` — `formula_types`, `formulas`, `formula_versions`,
@@ -40,18 +40,29 @@
   `formulas` 11 / `bom` 13, `DemoDataSeeder::seedFormulasAndBom()` → `FRM-POP-CUT` (approved v1, passing
   100 × 1.5 m = 162 m case) and `BOM-POP1` (approved v1, 100 m poplin = 12 kg COM40 + 2% waste).
 
-### Phase 8 — Sales (M8) — 🔄 backend only (8.1, this checkpoint)
-- Six migrations `2026_12_08_200000…200005` (`sales_orders`, `sales_order_items`, `sales_allocations`,
-  `sales_production_requirements`, `dispatches`, `dispatch_items`) + six audited `CompanyScoped` models.
-- `App\Support\Sales`: `SalesOrderService` (unit resolution + packaging/drift guards, `available = on-hand − reserved`
-  address preview, create/update/confirm/close/cancel/delete, dispatch progress), `SalesAllocationService`
-  (reserve/release through `StockPostingService`, over-allocation blocked against line **and** address),
-  `SalesProductionRequirementService` (shortfall + Phase-9 order link), `DispatchService` (aggregate multi-line
-  drafts, atomic post = release reservation then issue stock, package dispatch) + `SalesException`.
-- Product/Customer/Unit/Godown/Reservation delete guards now include sales and formula/BOM references.
-- 20 tests (`SalesSchemaTest` 7, `SalesOrderServiceTest` 4, `SalesAllocationServiceTest` 3, `DispatchServiceTest` 3,
-  `SalesEdgeCasesTest` 3). **Still missing for 8.2:** `SalesOrderController`/`AllocationController`/
-  `DispatchController` + FormRequests + views + `sales.*` routes + nav link + `sales` authz pin.
+### Phase 8 — Sales (M8) — ✅ COMPLETE (8.1 → 8.2, this checkpoint)
+- **8.1 backend:** six migrations `2026_12_08_200000…200005` (`sales_orders`, `sales_order_items`,
+  `sales_allocations`, `sales_production_requirements`, `dispatches`, `dispatch_items`) + six audited
+  `CompanyScoped` models. `App\Support\Sales`: `SalesOrderService` (unit resolution + packaging/drift guards,
+  `available = on-hand − reserved` address preview, create/update/confirm/close/cancel/delete, dispatch progress),
+  `SalesAllocationService` (reserve/release through `StockPostingService`, over-allocation blocked against line
+  **and** address), `SalesProductionRequirementService` (shortfall + Phase-9 order link), `DispatchService`
+  (aggregate multi-line drafts, atomic post = release reservation then issue stock, package dispatch) +
+  `SalesException`. Product/Customer/Unit/Godown/Reservation delete guards extended.
+- **8.2 UI/routes/nav:** `SalesOrderController` (`sales.orders.*` index/create/store/show/edit/update +
+  confirm/close/cancel/destroy + a JSON `sales.availability` preview), `SalesAllocationController`
+  (`sales.allocations.*` — per-line allocate + release), `SalesProductionRequirementController`
+  (`sales.requirements.*` — record/cancel) and `DispatchController` (`sales.dispatches.*` — draft with
+  order-driven lines, scoped godown/location/allocation/package selects, post, delete) + `SalesOrderRequest` /
+  `DispatchRequest`. Views under `resources/views/sales/`; the sidebar "Sales" placeholder is now live (plus a
+  "Dispatches" entry); **23 `sales.*` routes** gated view/create/update/approve/delete and pinned in
+  `AuthzMatrixTest` (`sales` 23) with `{sales_order}`/`{sales_order_item}`/`{allocation}`/`{requirement}`/
+  `{dispatch}` fixtures.
+- `DemoDataSeeder::seedSales()` writes the doc §10.1 story through the services (never raw inserts):
+  `SO-000001` confirmed for Anand Knits (10 m POP1) with the reservable part allocated at a real address, so
+  `availability = on-hand − reserved` reads truthfully on a fresh install; the seeder test asserts the
+  reservation, the preview arithmetic and ledger invariants.
+- Tests: 20 service/schema tests from 8.1 plus `SalesUiTest` (5) and the seeder story.
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
@@ -233,16 +244,15 @@
   assert a DB-default-backed value off a freshly created model.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Phase 8 — Sales (M8), task 8.2: the sales UI** (PLAN §Phase 8, under the active session goal *"complete all phases"*). The backend is done and tested; wire screens on top of it:
-   - `SalesOrderController` (`/sales/orders` index/create/store/show/edit/update, confirm/close/cancel/delete) +
-     `SalesOrderRequest`, with the plain-language availability preview (`available = on-hand − reserved` per address).
-   - Allocation screens (`allocate`/`release` on an SO line) and the production-requirement screen (shortfall → Phase 9 order).
-   - `DispatchController` (draft create, add lines, post, delete) with scoped godown/location/package dropdowns.
-   - `sales.*` routes under `sales.view|create|update|approve`, live sidebar link ("Sales" placeholder), and an
-     `AuthzMatrixTest` `sales` pin with `{sales_order}`/`{allocation}`/`{dispatch}` fixtures.
-   - UI tests mirroring `PurchaseOrderUiTest` (role gates, company isolation, availability preview, over-allocation flash).
-   - Then `DemoDataSeeder::seedSales()` (SO-000001 partially allocated + dispatched) and the Phase 8 close (docs, DB refresh, smoke).
-2. Phase 7 is closed: **7.1** schema (12 migrations/models), **7.2** restricted lexer/parser/AST evaluator, **7.3** `FormulaService` lifecycle + test-case gate, **7.4** `BomService` + `BomExplosionService` (cycle detection, substitutions), **7.5** formulas/bom UI + 24 routes + nav + authz pins + `DemoDataSeeder` story. Phase 8 backend **8.1** is committed: schema, four services, delete guards, 20 tests — **no sales screens exist yet**.
+1. **Phase 9 — Manufacturing (M9) is next** (PLAN §Phase 9), under the active session goal *"complete all phases"*
+   — and Phase 8 is closed, so the sales side is a finished input to it: `SalesProductionRequirement` carries
+   `production_order_id` + `status = pending`, waiting for Phase 9 to bind a manufacturing order and fulfil it.
+   Start with the Phase 9 schema (manufacturing orders / stage progress) exactly as Phases 5–8 started, then the
+   service layer, then screens.
+2. Phase 8 is closed: **8.1** six migrations/models + four sales services, **8.2** `SalesOrderController` /
+   `SalesAllocationController` / `SalesProductionRequirementController` / `DispatchController`, 23 `sales.*` routes,
+   live nav, `AuthzMatrixTest` `sales` 23, `SalesUiTest` (5), `DemoDataSeeder::seedSales()`. Sales screens were
+   verified by tests and a `php artisan test` run, **not** clicked through in a browser.
 3. Phase 6 is closed: **6.1** schema + 5 audited models (8 tests), **6.2** `QualityService` disposition core (12 tests), **6.3** standards/inspections/holds UI + nav (`QualityUiTest` 9 tests, fixed `assertMandatoryCriteriaRead()` criterion ID lookup), **6.4** drag-and-drop `attachments` + `<x-attach-drop>` + `AuthzMatrixTest` `quality` pin 17 (`QualityAttachmentTest` 3 tests), **6.5** `DemoDataSeeder::seedQuality()` + `DemoDataSeederTest`, **6.6** docs close + full suite **389 passed / 3,854 assertions**, Pint clean, `npm run build` green.
 
 ---
@@ -296,7 +306,7 @@
 | 7.4 | 7 | BOM service + multi-level explosion | ✅ | `BomService` (versions, formula links, depth-guarded cycle detection, substitutions) + `BomExplosionService` (multi-level, unit-converted, wastage, consolidated leaves, snapshots); `BomSchemaAndServiceTest` (5) |
 | 7.5 | 7 | Formula/BOM UI, routes, nav, authz pins, demo story | ✅ | `FormulaController` (11 routes) + `BomController` + `BomAttachmentController` (13 routes), FormRequests, views, live sidebar links, `AuthzMatrixTest` `formulas` 11 / `bom` 13, `DemoDataSeeder::seedFormulasAndBom()` (`FRM-POP-CUT`, `BOM-POP1`) + seeder test |
 | 8.1 | 8 | Sales schema + services + delete guards | ✅ | 6 migrations/models (`SalesOrder`, `SalesOrderItem`, `SalesAllocation`, `SalesProductionRequirement`, `Dispatch`, `DispatchItem`), `SalesOrderService`/`SalesAllocationService`/`SalesProductionRequirementService`/`DispatchService` + `SalesException`, availability preview, over-allocation & draft guards, delete guards extended; 20 tests |
-| 8.2 | 8 | Sales UI, routes, nav, authz pin, demo story, close | 🔄 next | Backend ready — screens (`SalesOrderController`, allocation, dispatch), `sales.*` routes, `AuthzMatrixTest` pin, `DemoDataSeeder::seedSales()`, Phase 8 docs close |
+| 8.2 | 8 | Sales UI, routes, nav, authz pin, demo story, close | ✅ | *(this commit)* `SalesOrderController` (+ `sales.availability` JSON), `SalesAllocationController`, `SalesProductionRequirementController`, `DispatchController`, `SalesOrderRequest`/`DispatchRequest`, views under `resources/views/sales/`, 23 `sales.*` routes, live "Sales"/"Dispatches" nav, `AuthzMatrixTest` `sales` 23, `SalesUiTest` (5), `DemoDataSeeder::seedSales()` + seeder test, Phase 8 close |
 | 9.x | 9 | Manufacturing | ⬜ pending | |
 | 10.x | 10 | Routes + WIP | ⬜ pending | |
 | 11.x | 11 | Reports + approvals + notifications | ⬜ pending | |
@@ -369,6 +379,7 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
+| 2026-12-07 | Buffy | **Phase 8 COMPLETE (8.1 → 8.2)**: sales screens on top of the committed services — `SalesOrderController` (index/create/store/show/edit/update + confirm/close/cancel/destroy + JSON availability preview), `SalesAllocationController` (per-line allocate/release), `SalesProductionRequirementController` (record/cancel), `DispatchController` (order-driven draft, post, delete), `SalesOrderRequest`/`DispatchRequest`, `resources/views/sales/*`, **23 `sales.*` routes** (view/create/update/approve/delete), live sidebar "Sales" + "Dispatches", `AuthzMatrixTest` `sales` pin with five fixtures, `SalesUiTest` (5 tests: role gates, availability preview, allocation/release, dispatch post, isolation/guards), `DemoDataSeeder::seedSales()` (`SO-000001` confirmed + reserved) and the Phase 8 docs close. **433 passed / 6,207 assertions, Pint clean, `npm run build` green** | *(this commit)* |
 | 2026-12-07 | Buffy | **Phase 7 COMPLETE (7.1 → 7.5) + Phase 8 sales backend (8.1) committed as a checkpoint**: restricted formula lexer/parser/AST engine (no `eval()`), `FormulaService` lifecycle with test-case approval gate and effective windows, `BomService` + `BomExplosionService` (cycle detection, substitutions, consolidated leaves), formulas/bom screens + 24 routes + live nav + `AuthzMatrixTest` pins (11/13) + `BomAttachmentController`, six sales migrations/models and `SalesOrderService`/`SalesAllocationService`/`SalesProductionRequirementService`/`DispatchService`, delete guards extended, `DemoDataSeeder::seedFormulasAndBom()` (`FRM-POP-CUT`, `BOM-POP1`) + seeder test, Pint fixes in 6 new files, `PLAN.md` v1.25 + `STATUS.md` + `TESTPLAN.md` (**428 passed / 5,878 assertions, Pint clean, `npm run build` green**) | *(this commit)* |
 | 2026-12-07 | Antigravity | **Phase 6 COMPLETE (6.3 → 6.6)**: finished Quality UI (`QualityUiTest` 9, fixed `assertMandatoryCriteriaRead()` criterion ID lookup, live `Quality` nav), implemented drag-and-drop `attachments` (`AttachmentService`, `<x-attach-drop>`, `QualityAttachmentController`, `AuthzMatrixTest` `quality` pin 17, `QualityAttachmentTest` 3), added `DemoDataSeeder::seedQuality()` (`QS-YRN-IN`/`QS-FAB-IN`, `INS-000001`/`000002`, 3 kg partial release leaving 2 kg hold), updated `PLAN.md` v1.22 + `STATUS.md` + `TESTPLAN.md` (**389 passed / 3,854 assertions, Pint clean, `npm run build` green**) | *(this commit)* |
 | 2026-12-07 | MiMo | **Phase 6 task 6.2 — Quality-hold disposition service**: `QualityService` + `QualityException` — one `DB::transaction` with `lockForUpdate` on the held receipt line; a completed inspection *about this lot* is mandatory for every disposition; `quantity ≤ held − Σ dispositions`; **only `release` posts**, through `StockPostingService::receive()` at a company-owned godown/location, while `rework`/`reject` post nothing; ledger + disposition roll back together; `dispositionTotals()` gives the `held = released + reworked + rejected + remaining` preview; 12 tests covering the three PLAN §8 Quality rules (**377 tests / 3,507 assertions, Pint clean, build green**) | *(this commit)* |

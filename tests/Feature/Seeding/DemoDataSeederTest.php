@@ -24,6 +24,9 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\QualityDisposition;
 use App\Models\QualityStandard;
+use App\Models\SalesAllocation;
+use App\Models\SalesOrder;
+use App\Models\SalesOrderItem;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\User;
@@ -32,6 +35,7 @@ use App\Support\Formula\FormulaService;
 use App\Support\Inventory\StockPostingService;
 use App\Support\Purchase\GoodsReceiptService;
 use App\Support\Quality\QualityService;
+use App\Support\Sales\SalesOrderService;
 use App\Support\Units\PackageService;
 use App\Support\Units\UnitConversionException;
 use App\Support\Units\UnitConverter;
@@ -363,6 +367,42 @@ class DemoDataSeederTest extends TestCase
         $this->assertEqualsWithDelta(12.24, $leaves['COM40']['required_quantity'], 0.000001);
     }
 
+    // ------------------------------------------------ Phase 8 sales story
+
+    public function test_sales_demo_order_is_confirmed_and_reserves_real_stock(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $company = Company::query()->firstOrFail();
+        $poplin = $this->product('POP1');
+
+        $order = SalesOrder::query()->where('company_id', $company->id)->sole();
+        $this->assertSame('SO-000001', $order->so_number);
+        $this->assertSame(SalesOrder::STATUS_CONFIRMED, $order->status);
+
+        $line = $order->items()->sole();
+        $this->assertSame($poplin->id, $line->product_id);
+        $this->assertEqualsWithDelta(10.0, (float) $line->stock_quantity, 0.000001);
+
+        $allocation = SalesAllocation::query()->where('sales_order_id', $order->id)->sole();
+        $this->assertSame(SalesAllocation::STATUS_ACTIVE, $allocation->status);
+        $this->assertNotNull($allocation->godown_id);
+        $this->assertGreaterThan(0.0, $allocation->remainingQuantity());
+
+        // The reservation shows up in the live preview and in the ledger.
+        $preview = app(SalesOrderService::class)
+            ->availabilityPreview($company->id, $poplin->id);
+
+        $this->assertEqualsWithDelta($allocation->remainingQuantity(), $preview['reserved'], 0.000001);
+        $this->assertEqualsWithDelta(
+            $preview['on_hand'] - $preview['reserved'],
+            $preview['available'],
+            0.000001,
+        );
+
+        app(StockPostingService::class)->assertInvariants();
+    }
+
     // ------------------------------------------------------ idempotency
 
     public function test_seeding_twice_changes_nothing(): void
@@ -391,6 +431,9 @@ class DemoDataSeederTest extends TestCase
             'formula_versions' => FormulaVersion::count(),
             'bom_headers' => BomHeader::count(),
             'bom_versions' => BomVersion::count(),
+            'sales_orders' => SalesOrder::count(),
+            'sales_order_items' => SalesOrderItem::count(),
+            'sales_allocations' => SalesAllocation::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -421,6 +464,9 @@ class DemoDataSeederTest extends TestCase
             'formula_versions' => FormulaVersion::count(),
             'bom_headers' => BomHeader::count(),
             'bom_versions' => BomVersion::count(),
+            'sales_orders' => SalesOrder::count(),
+            'sales_order_items' => SalesOrderItem::count(),
+            'sales_allocations' => SalesAllocation::count(),
         ]);
     }
 
