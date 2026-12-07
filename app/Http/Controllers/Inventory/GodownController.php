@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Inventory;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Inventory\GodownRequest;
 use App\Http\Requests\Inventory\LocationRequest;
+use App\Models\DispatchItem;
 use App\Models\Godown;
 use App\Models\GoodsReceiptAllocation;
 use App\Models\Location;
+use App\Models\SalesAllocation;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Support\CurrentCompany;
@@ -102,9 +104,11 @@ class GodownController extends Controller
         $balances = StockBalance::where('godown_id', $godown->id)->count();
         $movements = StockMovement::where('godown_id', $godown->id)->count();
         $allocations = GoodsReceiptAllocation::where('godown_id', $godown->id)->count();
+        $salesAllocations = SalesAllocation::where('godown_id', $godown->id)->count();
+        $dispatchItems = DispatchItem::where('godown_id', $godown->id)->count();
 
-        if ($balances > 0 || $movements > 0 || $allocations > 0) {
-            return back()->with('error', "{$godown->code} already has stock or receipt history ({$balances} balance(s), {$movements} movement(s), {$allocations} GRN allocation(s)) — deactivate it instead.");
+        if ($balances > 0 || $movements > 0 || $allocations > 0 || $salesAllocations > 0 || $dispatchItems > 0) {
+            return back()->with('error', "{$godown->code} already has stock, receipt, or sales history ({$balances} balance(s), {$movements} movement(s), {$allocations} GRN allocation(s), {$salesAllocations} sales allocation(s), {$dispatchItems} dispatch line(s)) — deactivate it instead.");
         }
 
         $godown->delete();
@@ -144,10 +148,12 @@ class GodownController extends Controller
 
         $used = StockBalance::where('location_id', $location->id)->count()
             + StockMovement::where('location_id', $location->id)->count()
-            + GoodsReceiptAllocation::where('location_id', $location->id)->count();
+            + GoodsReceiptAllocation::where('location_id', $location->id)->count()
+            + SalesAllocation::where('location_id', $location->id)->count()
+            + DispatchItem::where('location_id', $location->id)->count();
 
         if ($used > 0) {
-            return back()->with('error', "{$location->code} still holds stock or receipt history — deactivate it instead.");
+            return back()->with('error', "{$location->code} still holds stock, receipt, or sales history — deactivate it instead.");
         }
 
         $location->delete();

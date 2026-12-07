@@ -3,7 +3,11 @@
 namespace Tests\Feature\Seeding;
 
 use App\Models\AuditLog;
+use App\Models\BomHeader;
+use App\Models\BomVersion;
 use App\Models\Company;
+use App\Models\Formula;
+use App\Models\FormulaVersion;
 use App\Models\Godown;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptAllocation;
@@ -23,6 +27,8 @@ use App\Models\QualityStandard;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Support\Bom\BomExplosionService;
+use App\Support\Formula\FormulaService;
 use App\Support\Inventory\StockPostingService;
 use App\Support\Purchase\GoodsReceiptService;
 use App\Support\Quality\QualityService;
@@ -320,6 +326,43 @@ class DemoDataSeederTest extends TestCase
         $stock->assertInvariants();
     }
 
+    // ------------------------------------------------ Phase 7 formula & BOM
+
+    public function test_formula_and_bom_demo_story_is_approved_and_explodes(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $company = Company::query()->firstOrFail();
+
+        $formula = Formula::query()
+            ->where('company_id', $company->id)
+            ->where('code', 'FRM-POP-CUT')
+            ->firstOrFail();
+        $version = $formula->versions()->firstOrFail();
+
+        $this->assertSame(FormulaVersion::STATUS_APPROVED, $version->status);
+        $this->assertNotNull($version->effective_from);
+        $this->assertEqualsWithDelta(162.0, (float) $version->tests()->value('expected_result'), 0.000001);
+
+        $summary = app(FormulaService::class)->runTests($version);
+        $this->assertSame(1, $summary['total']);
+        $this->assertSame(0, $summary['failed']);
+
+        $bom = BomHeader::query()
+            ->where('company_id', $company->id)
+            ->where('code', 'BOM-POP1')
+            ->firstOrFail();
+        $bomVersion = $bom->versions()->firstOrFail();
+
+        $this->assertSame(BomVersion::STATUS_APPROVED, $bomVersion->status);
+        $this->assertSame(1, $bomVersion->items()->count());
+
+        // 100 m of poplin needs 12 kg of yarn plus its 2% weaving allowance.
+        $explosion = app(BomExplosionService::class)->explode($bomVersion, 100);
+        $leaves = collect($explosion->consolidatedLeaves)->keyBy('product_code');
+        $this->assertEqualsWithDelta(12.24, $leaves['COM40']['required_quantity'], 0.000001);
+    }
+
     // ------------------------------------------------------ idempotency
 
     public function test_seeding_twice_changes_nothing(): void
@@ -344,6 +387,10 @@ class DemoDataSeederTest extends TestCase
             'quality_standards' => QualityStandard::count(),
             'inspections' => Inspection::count(),
             'quality_dispositions' => QualityDisposition::count(),
+            'formulas' => Formula::count(),
+            'formula_versions' => FormulaVersion::count(),
+            'bom_headers' => BomHeader::count(),
+            'bom_versions' => BomVersion::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -370,6 +417,10 @@ class DemoDataSeederTest extends TestCase
             'quality_standards' => QualityStandard::count(),
             'inspections' => Inspection::count(),
             'quality_dispositions' => QualityDisposition::count(),
+            'formulas' => Formula::count(),
+            'formula_versions' => FormulaVersion::count(),
+            'bom_headers' => BomHeader::count(),
+            'bom_versions' => BomVersion::count(),
         ]);
     }
 

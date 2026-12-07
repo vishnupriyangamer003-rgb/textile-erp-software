@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\Formula;
+use App\Models\FormulaType;
 use App\Models\Godown;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
@@ -23,6 +25,8 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
+use App\Support\Bom\BomService;
+use App\Support\Formula\FormulaService;
 use App\Support\Inventory\PackageStockBridge;
 use App\Support\Inventory\StockPostingService;
 use App\Support\Purchase\GoodsReceiptService;
@@ -100,6 +104,7 @@ class DemoDataSeeder extends Seeder
         $this->seedStockLedger($company);
         $this->seedPurchaseAndGrn($company);
         $this->seedQuality($company, $units);
+        $this->seedFormulasAndBom($company, $units);
     }
 
     /**
@@ -605,6 +610,107 @@ class DemoDataSeeder extends Seeder
         }
 
         $this->command?->info('Quality (doc §7.5): 2 standards, 2 completed inspections (INS-000001 hold / INS-000002 pass), 3 kg released from 5 kg hold (2 kg remaining).');
+    }
+
+    /**
+     * Phase 7 Formula & BOM story (doc §9.4): a consumption formula with one
+     * stored, passing test case and an approved version (so the preview and
+     * test-runner screens have something to compute), plus a single-component
+     * BOM that is linked to that product and approved — 100 m of poplin needs
+     * 12 kg of 40s yarn plus a 2% weaving allowance.
+     *
+     * @param  array<string, Unit>  $units
+     */
+    private function seedFormulasAndBom(Company $company, array $units): void
+    {
+        if (Formula::query()->where('company_id', $company->id)->exists()) {
+            return;
+        }
+
+        $root = User::query()->where('username', 'root')->first()
+            ?? User::query()->orderBy('id')->first();
+        $poplin = Product::query()->where('company_id', $company->id)->where('code', 'POP1')->first();
+        $yarn = Product::query()->where('company_id', $company->id)->where('code', 'COM40')->first();
+
+        if ($root === null || $poplin === null || $yarn === null) {
+            return;
+        }
+
+        $type = FormulaType::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'CONS'],
+            [
+                'name' => 'Consumption',
+                'description' => 'Material consumed per unit of output',
+                'is_active' => true,
+            ],
+        );
+
+        $previousUser = Auth::user();
+        Auth::setUser($root);
+
+        try {
+            $formulaService = app(FormulaService::class);
+
+            $formula = $formulaService->createFormula([
+                'company_id' => $company->id,
+                'formula_type_id' => $type->id,
+                'product_id' => $poplin->id,
+                'code' => 'FRM-POP-CUT',
+                'name' => 'Poplin cutting consumption per shirt',
+                'description' => 'Metres of 40s poplin needed for qty shirt panels, including an 8% cutting allowance.',
+                'expression' => 'qty * length_m * 1.08',
+                'output_unit_id' => $units['M']->id,
+                'precision' => 4,
+                'variables' => [
+                    ['code' => 'qty', 'label' => 'Panels', 'data_type' => 'decimal', 'min_value' => 1],
+                    ['code' => 'length_m', 'label' => 'Panel length (m)', 'data_type' => 'decimal', 'unit_id' => $units['M']->id, 'min_value' => 0.1],
+                ],
+                'tests' => [
+                    [
+                        'name' => '100 panels of 1.5 m',
+                        'inputs_json' => ['qty' => 100, 'length_m' => 1.5],
+                        'expected_result' => 162,
+                    ],
+                ],
+                'change_notes' => 'Initial cutting consumption standard',
+            ], $root);
+
+            $formulaService->approve($formula->versions()->firstOrFail(), $root, now()->startOfDay()->toDateString());
+
+            $bomService = app(BomService::class);
+
+            $bom = $bomService->createBom([
+                'company_id' => $company->id,
+                'code' => 'BOM-POP1',
+                'name' => 'Cotton Poplin 40s — greige fabric',
+                'description' => '100 m of greige poplin woven from 40s combed yarn.',
+                'product_id' => $poplin->id,
+                'base_quantity' => 100,
+                'yield_unit_id' => $units['M']->id,
+                'items' => [
+                    [
+                        'component_product_id' => $yarn->id,
+                        'quantity_mode' => 'fixed',
+                        'fixed_quantity' => 12,
+                        'unit_id' => $units['KG']->id,
+                        'wastage_pct' => 2,
+                        'stage_hint' => 'Weaving',
+                        'notes' => '12 kg of 40s combed yarn per 100 m, plus 2% weaving waste',
+                    ],
+                ],
+                'change_notes' => 'Initial weaving bill of materials',
+            ], $root);
+
+            $bomService->approve($bom->versions()->firstOrFail(), $root, now()->startOfDay()->toDateString());
+        } finally {
+            if ($previousUser !== null) {
+                Auth::setUser($previousUser);
+            } else {
+                Auth::forgetGuards();
+            }
+        }
+
+        $this->command?->info('Formula & BOM (doc §9.4): FRM-POP-CUT v1 approved (test 100 panels × 1.5 m = 162 m) and BOM-POP1 v1 approved (100 m poplin = 12 kg COM40 + 2%).');
     }
 
     /**

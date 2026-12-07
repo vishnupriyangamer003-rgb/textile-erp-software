@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Masters;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Masters\ProductAttributeRequest;
 use App\Models\AttributeOption;
+use App\Models\BomItemFormulaMapping;
+use App\Models\FormulaVariable;
 use App\Models\ProductAttribute;
 use App\Support\CurrentCompany;
 use Illuminate\Http\RedirectResponse;
@@ -110,6 +112,11 @@ class ProductAttributeController extends Controller
 
         if ($attribute->productAttributeValues()->exists()) {
             return back()->with('error', 'Products already store a value for this attribute — deactivate it instead.');
+        }
+
+        if (FormulaVariable::where('source_attribute_id', $attribute->id)->count() > 0
+            || BomItemFormulaMapping::where('source_attribute_id', $attribute->id)->count() > 0) {
+            return back()->with('error', 'This attribute is referenced by formula variables or BOM mappings — deactivate it instead.');
         }
 
         // Options cascade with the attribute. Existing variant combinations keep

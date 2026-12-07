@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-07 — Phase 6 (Quality, M6) COMPLETE (6.1 → 6.6)
-> (389 tests / 3,854 assertions, Pint clean, `npm run build` green)**
+> Last run: **2026-12-07 — Phase 7 (Formula engine & BOM, M7) COMPLETE (7.1 → 7.5)
+> + Phase 8 (Sales, M8) backend 8.1 (428 tests, Pint clean, `npm run build` green)**
 
 ---
 
@@ -57,7 +57,16 @@
 | `tests/Feature/Units/PackageServiceTest` | 22 | create/issue/return/split/offcut/transfer/merge/relabel/close/reject, aggregate reconciliation, append-only journal, audit rows, company scoping |
 | `tests/Feature/Units/UnitCatalogueUiTest` | 11 | catalogue CRUD + search, role gating, relationship define/remove (both directions), dimension refusal as validation error, delete refusal messages, sidebar entries |
 | `tests/Feature/Units/PackageUiTest` | 14 | package screens: guest/viewer gating, company scoping (403 on foreign package), unit-role validation, issue/split/relabel/merge/close/reject over HTTP |
-| `tests/Feature/Seeding/DemoDataSeederTest` | 10 | demo dummy data (unit roles, product conversions, 4 package stories covering all 11 movement types), Phase 4 stock addresses + append-only ledger story, Phase 5 PO/GRN story (`PO-000001` partially received via `GRN-000001` with 5 kg QA hold & `root` override audit, `PO-000002` approved), Phase 6 quality story (`QS-YRN-IN` / `QS-FAB-IN`, `INS-000001` hold / `INS-000002` pass, 3 kg partial release leaving 2 kg hold), seeder idempotency, migrate-hook inertness |
+| `tests/Feature/Seeding/DemoDataSeederTest` | 11 | demo dummy data (unit roles, product conversions, 4 package stories covering all 11 movement types), Phase 4 stock addresses + append-only ledger story, Phase 5 PO/GRN story (`PO-000001` partially received via `GRN-000001` with 5 kg QA hold & `root` override audit, `PO-000002` approved), Phase 6 quality story (`QS-YRN-IN` / `QS-FAB-IN`, `INS-000001` hold / `INS-000002` pass, 3 kg partial release leaving 2 kg hold), Phase 7 formula & BOM story (`FRM-POP-CUT` approved with a passing test case, `BOM-POP1` approved and exploding to 12.24 kg COM40 per 100 m), seeder idempotency, migrate-hook inertness |
+| `tests/Unit/Formula/FormulaLexerParserTest` | 8 | restricted tokenizer/parser: numbers, strings, precedence, parens, unary, comparisons, allowlisted calls, unknown/invalid tokens, unsafe input (`eval`, `system(`) rejected, variable extraction |
+| `tests/Feature/Formula/FormulaEngineTest` | 3 | doc §9.4 examples (1890 m / 10 kg / 27 kg), unit-aware inputs & incompatible-unit refusal, wastage/clamping/rounding/output conversion, immutable snapshots |
+| `tests/Feature/Formula/FormulaLifecycleTest` | 2 | approval requires passing test cases and locks the version against edits; clone/overlap rejection/retire/active resolution |
+| `tests/Feature/Bom/BomSchemaAndServiceTest` | 5 | BOM schema + version lifecycle, fixed & formula-linked items with unit conversion, substitution resolution, cycle detection, explosion leaves & snapshots |
+| `tests/Feature/Sales/SalesSchemaTest` | 7 | six sales tables without finance columns, per-company SO/dispatch numbering, item/allocation/requirement helper math, transactional FK restricts, controller delete guards, audit registration |
+| `tests/Feature/Sales/SalesOrderServiceTest` | 4 | create/update/confirm/soft-delete (number stays reserved), stock-unit resolution guards, `available = on-hand − reserved` preview, close/cancel guards |
+| `tests/Feature/Sales/SalesAllocationServiceTest` | 3 | allocate/release move stock reservations and keep invariants, over-allocation blocked against SO line **and** address, manual release cannot dip below active allocations |
+| `tests/Feature/Sales/DispatchServiceTest` | 3 | allocated dispatch releases then issues atomically and updates SO progress, unallocated dispatch cannot consume allocated capacity, package dispatch, aggregate draft/rollback |
+| `tests/Feature/Sales/SalesEdgeCasesTest` | 3 | production-requirement shortfall guards + Phase 9 link, cross-unit/roll/order partial dispatch, draft delete does not mutate stock, foreign/inactive masters rejected |
 | `tests/Feature/Inventory/StockPostingServiceTest` | 15 | **Phase 4 core**: ledger+balance written in one transaction (forced exception rolls both back), over-issue refused with nothing written, double-issue cannot oversell, reserved stock unissuable + release restores, transfer = 2 linked rows reconciling both sides, ledger rows immutable (update/delete throw), correction needs a reason, invariant check catches a hand-edited balance, company scoping of product/godown/location |
 | `tests/Feature/Inventory/GodownUiTest` | 12 | godown/location screens: guest redirect, viewer read-only, uppercase code + company-scoped uniqueness (same code in two companies kept, duplicate rejected), cross-company 403, index scoped to own company, delete refused while stock history exists (godown and location), per-godown (not per-company) location code uniqueness, role gate view/create/update/adjust, live nav link |
 | `tests/Feature/Inventory/StockUiTest` | 12 | stock enquiry + journal read (empty states, receipt visible with balance before → after), type filter, cross-company isolation of balances **and** journal, correction posted with reason/user and reconciling, refusal without reason / with zero, correction cannot go negative, foreign address rejected, adjust-only role gate, live nav links, **dashboard "On-hand stock" / reserved / address KPI read off `stock_balances` (read-only, "—" when no company is in scope)** |
@@ -122,9 +131,10 @@ fails.
 | `units` | view, create, update, delete | ✅ matrix (units 8 + packages 10 routes) + 80 Phase 3 tests |
 | `inventory` | view, create, update, adjust | ✅ Phase 4 — matrix pins `inventory` 13 routes + `packages` 11 (transfer), 15 service tests + 12 godown UI tests + 10 stock UI tests + 6 transfer tests |
 | `purchase` | view, create, update, approve, delete | ✅ Phase 5 — matrix pins `purchase` 17 routes, 6 schema + 5 PO service + 6 GRN service + 5 PO UI + 5 GRN UI + 9 edge-case tests |
-| `sales`, `production` | view, create, update, approve, delete | ⬜ Phase 8 / 9 |
+| `sales` | view, create, update, approve, delete | 🔄 Phase 8 backend only (8.1) — 20 service/schema tests; routes + `sales` matrix pin arrive with 8.2 |
+| `production` | view, create, update, approve, delete | ⬜ Phase 9 |
 | `quality` | view, create, update, approve | ✅ Phase 6 — matrix pins `quality` 17 routes (standards 6, inspections 6, holds 2, attachments 3), 8 schema + 12 disposition service + 9 UI + 3 attachment tests |
-| `formulas`, `bom` | view, create, update, approve | ⬜ Phase 7 |
+| `formulas`, `bom` | view, create, update, approve | ✅ Phase 7 — matrix pins `formulas` 11 + `bom` 13 routes, 18 engine/lifecycle/BOM tests + formulas/bom UI covered by the matrix |
 | `wip` | view, create, update | ⬜ Phase 10 |
 | `reports` (view, export), `approvals` (view, approve), `audit` (view), `settings` (view, update) | — | ⬜ Phase 11 |
 
@@ -143,8 +153,9 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 4 | atomic posting (forced exception rolls both back) ✅, negative stock blocked ✅, transfer reconciles both sides ✅, concurrent double-issue never oversells ✅, posted rows immutable ✅, balance == Σ ledger ✅ — all at service level (4.1); address CRUD ✅ (4.2); enquiry/journal/correction screens + package transfer wiring ✅ (4.3); demo ledger story reconciles + DB refresh ×2 + Apache smoke ✅ (4.4); **reservations UI ✅ (4.5 — reserve/release screens post `reserve`/`unreserve` through `StockPostingService`, on-hand untouched, over-reserve & over-release refused, cross-company 403, `inventory` matrix pin 13 → 17, 13 tests)** | ✅ |
 | 5 | allocation sum == accepted qty ✅, partial receipt math ✅, override permission + audit row ✅, quality-held qty not issuable ✅, split rounding & GRN package birth ✅ (schema 6, PO service 5, GRN service 6, PO UI 5, GRN UI 5, edge cases 9, DemoDataSeeder 1) | ✅ |
 | 6 | held stock invisible to available qty ✅, disposition required to release ✅, rework loop doesn't double-count ✅, concurrent disposition `lockForUpdate` ✅, attachment MIME/size & detach audit ✅ | ✅ |
-| 7 | tokenizer/parser/AST (incl. IF/ELSE), unit-aware inputs, wastage + rounding, formula test-case runner, version approval + effective dates | ⬜ |
-| 8–10 | sales allocation sums, consumption identity (issued − returned − wastage == consumed), excess-output allocation, method restrictions per department, completion requires all stages, stage/department balances reconcile to ledger | ⬜ |
+| 7 | tokenizer/parser/AST (incl. IF/ELSE) ✅, unsafe input rejected ✅, unit-aware inputs + incompatible-unit refusal ✅, wastage + rounding ✅, formula test-case runner ✅, version approval + effective dates + immutable approved versions ✅, cyclic BOM detected ✅, substitution resolution ✅, doc §9.4 examples exact ✅ | ✅ |
+| 8 | availability = on-hand − reserved ✅, over-allocation blocked ✅, dispatch reduces FG via `StockPostingService` ✅, allocation/dispatch locked (`lockForUpdate`) ✅, dispatch/SO progress ✅, production shortfall + Phase 9 link ✅ — service level (8.1); **sales screens + `sales` authz pin still owed (8.2)** | 🔄 |
+| 9–10 | consumption identity (issued − returned − wastage == consumed), excess-output allocation, method restrictions per department, completion requires all stages, stage/department balances reconcile to ledger | ⬜ |
 | 11 | report totals reconcile to ledger, approvals enforce state machine, audit log before/after captures | ⬜ |
 
 ---

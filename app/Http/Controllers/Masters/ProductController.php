@@ -5,7 +5,12 @@ namespace App\Http\Controllers\Masters;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Masters\ProductRequest;
 use App\Http\Requests\Masters\ProductVariantRequest;
+use App\Models\BomHeader;
+use App\Models\BomItem;
+use App\Models\BomItemSubstitution;
 use App\Models\Category;
+use App\Models\DispatchItem;
+use App\Models\Formula;
 use App\Models\Godown;
 use App\Models\GoodsReceiptItem;
 use App\Models\Product;
@@ -14,6 +19,7 @@ use App\Models\ProductAttributeValue;
 use App\Models\ProductType;
 use App\Models\ProductVariant;
 use App\Models\PurchaseOrderItem;
+use App\Models\SalesOrderItem;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Support\CurrentCompany;
@@ -147,9 +153,15 @@ class ProductController extends Controller
         $usedInGoodsReceipts = GoodsReceiptItem::where('product_id', $product->id)->count();
         $usedInStockBalances = StockBalance::where('product_id', $product->id)->count();
         $usedInStockMovements = StockMovement::where('product_id', $product->id)->count();
+        $usedInFormulasAndBom = Formula::where('product_id', $product->id)->count()
+            + BomHeader::where('product_id', $product->id)->count()
+            + BomItem::where('component_product_id', $product->id)->count()
+            + BomItemSubstitution::where('substitute_product_id', $product->id)->count();
+        $usedInSales = SalesOrderItem::where('product_id', $product->id)->count()
+            + DispatchItem::where('product_id', $product->id)->count();
 
-        if ($usedInPurchaseOrders > 0 || $usedInGoodsReceipts > 0 || $usedInStockBalances > 0 || $usedInStockMovements > 0) {
-            return back()->with('error', 'This product is referenced by purchase orders, goods receipts, or stock history — deactivate it instead of deleting.');
+        if ($usedInPurchaseOrders > 0 || $usedInGoodsReceipts > 0 || $usedInStockBalances > 0 || $usedInStockMovements > 0 || $usedInFormulasAndBom > 0 || $usedInSales > 0) {
+            return back()->with('error', 'This product is referenced by purchase orders, goods receipts, stock history, formulas, BOMs, or sales records — deactivate it instead of deleting.');
         }
 
         $product->delete();

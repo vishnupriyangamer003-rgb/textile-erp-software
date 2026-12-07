@@ -2,11 +2,25 @@
 
 use App\Models\Attachment;
 use App\Models\AttributeOption;
+use App\Models\BomHeader;
+use App\Models\BomItem;
+use App\Models\BomItemFormulaMapping;
+use App\Models\BomItemSubstitution;
+use App\Models\BomVersion;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
+use App\Models\Dispatch;
+use App\Models\DispatchItem;
+use App\Models\Formula;
+use App\Models\FormulaCalculationSnapshot;
+use App\Models\FormulaCondition;
+use App\Models\FormulaTest;
+use App\Models\FormulaType;
+use App\Models\FormulaVariable;
+use App\Models\FormulaVersion;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptAllocation;
 use App\Models\GoodsReceiptItem;
@@ -26,6 +40,10 @@ use App\Models\PurchaseOrderItem;
 use App\Models\QualityCriterion;
 use App\Models\QualityDisposition;
 use App\Models\QualityStandard;
+use App\Models\SalesAllocation;
+use App\Models\SalesOrder;
+use App\Models\SalesOrderItem;
+use App\Models\SalesProductionRequirement;
 use App\Models\Section;
 use App\Models\Supplier;
 use App\Models\Unit;
@@ -80,6 +98,25 @@ return [
         InspectionResult::class,
         QualityDisposition::class,
         Attachment::class,
+        // Phase 7 — formula & BOM (FormulaCalculationSnapshot is append-only/excluded)
+        FormulaType::class,
+        Formula::class,
+        FormulaVersion::class,
+        FormulaVariable::class,
+        FormulaCondition::class,
+        FormulaTest::class,
+        BomHeader::class,
+        BomVersion::class,
+        BomItem::class,
+        BomItemFormulaMapping::class,
+        BomItemSubstitution::class,
+        // Phase 8 — sales
+        SalesOrder::class,
+        SalesOrderItem::class,
+        SalesAllocation::class,
+        SalesProductionRequirement::class,
+        Dispatch::class,
+        DispatchItem::class,
     ],
 
     /*
@@ -134,5 +171,23 @@ return [
         InspectionResult::class => 'inspection_result',
         QualityDisposition::class => 'quality_disposition',
         Attachment::class => 'attachment',
+        FormulaType::class => 'formula_type',
+        Formula::class => 'formula',
+        FormulaVersion::class => 'formula_version',
+        FormulaVariable::class => 'formula_variable',
+        FormulaCondition::class => 'formula_condition',
+        FormulaTest::class => 'formula_test',
+        FormulaCalculationSnapshot::class => 'formula_calculation_snapshot',
+        BomHeader::class => 'bom_header',
+        BomVersion::class => 'bom_version',
+        BomItem::class => 'bom_item',
+        BomItemFormulaMapping::class => 'bom_item_formula_mapping',
+        BomItemSubstitution::class => 'bom_item_substitution',
+        SalesOrder::class => 'sales_order',
+        SalesOrderItem::class => 'sales_order_item',
+        SalesAllocation::class => 'sales_allocation',
+        SalesProductionRequirement::class => 'sales_production_requirement',
+        Dispatch::class => 'dispatch',
+        DispatchItem::class => 'dispatch_item',
     ],
 ];

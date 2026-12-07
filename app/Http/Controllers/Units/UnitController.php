@@ -5,12 +5,21 @@ namespace App\Http\Controllers\Units;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Units\ConversionRequest;
 use App\Http\Requests\Units\UnitRequest;
+use App\Models\BomItem;
+use App\Models\BomItemFormulaMapping;
+use App\Models\BomItemSubstitution;
+use App\Models\BomVersion;
+use App\Models\DispatchItem;
+use App\Models\FormulaCalculationSnapshot;
+use App\Models\FormulaVariable;
+use App\Models\FormulaVersion;
 use App\Models\GoodsReceiptItem;
 use App\Models\GoodsReceiptPackage;
 use App\Models\InventoryPackage;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
 use App\Models\PurchaseOrderItem;
+use App\Models\SalesOrderItem;
 use App\Models\Unit;
 use App\Models\UnitCategory;
 use App\Models\UnitConversion;
@@ -109,6 +118,18 @@ class UnitController extends Controller
             'goods receipt line' => GoodsReceiptItem::where('unit_id', $unit->id)
                 ->orWhere('stock_unit_id', $unit->id)->count(),
             'goods receipt package' => GoodsReceiptPackage::where('package_type_id', $unit->id)->count(),
+            'formula output unit' => FormulaVersion::where('output_unit_id', $unit->id)->count(),
+            'formula variable' => FormulaVariable::where('unit_id', $unit->id)->count(),
+            'formula snapshot' => FormulaCalculationSnapshot::where('output_unit_id', $unit->id)
+                ->orWhere('source_output_unit_id', $unit->id)->count(),
+            'BOM yield unit' => BomVersion::where('yield_unit_id', $unit->id)->count(),
+            'BOM component line' => BomItem::where('unit_id', $unit->id)->count(),
+            'BOM substitution' => BomItemSubstitution::where('unit_id', $unit->id)->count(),
+            'BOM formula mapping' => BomItemFormulaMapping::where('unit_id', $unit->id)->count(),
+            'sales order line' => SalesOrderItem::where('unit_id', $unit->id)
+                ->orWhere('stock_unit_id', $unit->id)->count(),
+            'dispatch line' => DispatchItem::where('unit_id', $unit->id)
+                ->orWhere('stock_unit_id', $unit->id)->count(),
         ];
 
         $usedIn = collect($references)

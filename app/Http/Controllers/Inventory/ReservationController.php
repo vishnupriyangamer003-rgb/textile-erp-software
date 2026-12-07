@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Inventory;
 use App\Http\Controllers\Controller;
 use App\Models\Godown;
 use App\Models\Product;
+use App\Models\SalesAllocation;
 use App\Models\StockBalance;
 use App\Support\CurrentCompany;
 use App\Support\Inventory\InventoryException;
 use App\Support\Inventory\StockPostingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -149,16 +151,46 @@ class ReservationController extends Controller
         ]);
 
         try {
-            app(StockPostingService::class)->release([
-                'company_id' => $balance->company_id,
-                'product_id' => $balance->product_id,
-                'product_variant_id' => $balance->product_variant_id,
-                'godown_id' => $balance->godown_id,
-                'location_id' => $balance->location_id,
-                'quantity' => (float) $data['quantity'],
-                'note' => $data['note'] ?? null,
-                'user_id' => auth()->id(),
-            ]);
+            DB::transaction(function () use ($balance, $data): void {
+                $lockedBalance = StockBalance::query()
+                    ->whereKey($balance->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $activeSalesPromised = SalesAllocation::query()
+                    ->forCompany($lockedBalance->company_id)
+                    ->where('product_id', $lockedBalance->product_id)
+                    ->where('product_variant_id', $lockedBalance->product_variant_id)
+                    ->where('godown_id', $lockedBalance->godown_id)
+                    ->where('location_id', $lockedBalance->location_id)
+                    ->whereIn('status', [
+                        SalesAllocation::STATUS_ACTIVE,
+                        SalesAllocation::STATUS_PARTIALLY_DISPATCHED,
+                    ])
+                    ->get()
+                    ->sum(fn (SalesAllocation $allocation): float => $allocation->remainingQuantity());
+
+                $afterRelease = round((float) $lockedBalance->reserved - (float) $data['quantity'], 6);
+
+                if ($afterRelease < round($activeSalesPromised - 0.000001, 6)) {
+                    throw new InventoryException(sprintf(
+                        'Cannot release %s: %s is allocated to active Sales Orders — release the Sales Allocation on the Sales Order instead.',
+                        rtrim(rtrim(number_format((float) $data['quantity'], 6, '.', ''), '0'), '.'),
+                        rtrim(rtrim(number_format($activeSalesPromised, 6, '.', ''), '0'), '.'),
+                    ));
+                }
+
+                app(StockPostingService::class)->release([
+                    'company_id' => $lockedBalance->company_id,
+                    'product_id' => $lockedBalance->product_id,
+                    'product_variant_id' => $lockedBalance->product_variant_id,
+                    'godown_id' => $lockedBalance->godown_id,
+                    'location_id' => $lockedBalance->location_id,
+                    'quantity' => (float) $data['quantity'],
+                    'note' => $data['note'] ?? null,
+                    'user_id' => auth()->id(),
+                ]);
+            });
         } catch (InventoryException $exception) {
             return back()->withInput()->with('error', $exception->getMessage());
         }

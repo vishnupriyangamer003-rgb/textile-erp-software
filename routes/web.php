@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Bom\BomAttachmentController;
+use App\Http\Controllers\Bom\BomController;
+use App\Http\Controllers\Formula\FormulaController;
 use App\Http\Controllers\Inventory\GodownController;
 use App\Http\Controllers\Inventory\ReservationController;
 use App\Http\Controllers\Inventory\StockController;
@@ -245,6 +248,77 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('permission:quality.approve')->group(function () {
             Route::post('inspections/{inspection}/complete', [InspectionController::class, 'complete'])->name('inspections.complete');
             Route::post('holds/{goods_receipt_item}/dispose', [HoldController::class, 'store'])->name('holds.dispose');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Formula engine (PLAN Phase 7, M7)
+    |--------------------------------------------------------------------------
+    | A formula is a versioned, unit-aware calculation. `formulas.*` gates the
+    | same four seeded abilities: view / create / update / approve. Drafts are
+    | editable, an approved version is immutable, and approval refuses a version
+    | whose stored test cases fail — all enforced by FormulaService, never here.
+    */
+    Route::prefix('formulas')->name('formulas.')->group(function () {
+
+        Route::middleware('permission:formulas.create')->group(function () {
+            Route::get('create', [FormulaController::class, 'create'])->name('create');
+            Route::post('/', [FormulaController::class, 'store'])->name('store');
+        });
+
+        Route::middleware('permission:formulas.view')->group(function () {
+            Route::get('/', [FormulaController::class, 'index'])->name('index');
+            Route::get('{formula}', [FormulaController::class, 'show'])->name('show');
+            Route::post('{formula}/versions/{version}/preview', [FormulaController::class, 'preview'])->name('versions.preview');
+        });
+
+        Route::middleware('permission:formulas.update')->group(function () {
+            Route::get('{formula}/versions/{version}/edit', [FormulaController::class, 'edit'])->name('versions.edit');
+            Route::put('{formula}/versions/{version}', [FormulaController::class, 'update'])->name('versions.update');
+            Route::post('{formula}/versions', [FormulaController::class, 'storeVersion'])->name('versions.store');
+            Route::post('{formula}/versions/{version}/test', [FormulaController::class, 'runTests'])->name('versions.test');
+        });
+
+        Route::middleware('permission:formulas.approve')->group(function () {
+            Route::post('{formula}/versions/{version}/approve', [FormulaController::class, 'approve'])->name('versions.approve');
+            Route::post('{formula}/versions/{version}/retire', [FormulaController::class, 'retire'])->name('versions.retire');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Bill of materials (PLAN Phase 7, M7)
+    |--------------------------------------------------------------------------
+    | `bom.*` mirrors `formulas.*` (view / create / update / approve). Explosion
+    | runs through BomExplosionService; attachments reuse the shared
+    | AttachmentService so spec sheets follow the same MIME/size/audit rules.
+    */
+    Route::prefix('bom')->name('bom.')->group(function () {
+
+        Route::middleware('permission:bom.create')->group(function () {
+            Route::get('create', [BomController::class, 'create'])->name('create');
+            Route::post('/', [BomController::class, 'store'])->name('store');
+        });
+
+        Route::middleware('permission:bom.view')->group(function () {
+            Route::get('/', [BomController::class, 'index'])->name('index');
+            Route::get('{bom}', [BomController::class, 'show'])->name('show');
+            Route::post('{bom}/explode', [BomController::class, 'explode'])->name('explode');
+            Route::get('attachments/{attachment}/download', [BomAttachmentController::class, 'download'])->name('attachments.download');
+        });
+
+        Route::middleware('permission:bom.update')->group(function () {
+            Route::get('{bom}/versions/{version}/edit', [BomController::class, 'edit'])->name('versions.edit');
+            Route::put('{bom}/versions/{version}', [BomController::class, 'update'])->name('versions.update');
+            Route::post('{bom}/versions', [BomController::class, 'storeVersion'])->name('versions.store');
+            Route::post('attachments', [BomAttachmentController::class, 'store'])->name('attachments.store');
+            Route::delete('attachments/{attachment}', [BomAttachmentController::class, 'destroy'])->name('attachments.destroy');
+        });
+
+        Route::middleware('permission:bom.approve')->group(function () {
+            Route::post('{bom}/versions/{version}/approve', [BomController::class, 'approve'])->name('versions.approve');
+            Route::post('{bom}/versions/{version}/retire', [BomController::class, 'retire'])->name('versions.retire');
         });
     });
 });

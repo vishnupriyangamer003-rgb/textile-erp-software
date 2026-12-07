@@ -3,11 +3,16 @@
 namespace Tests\Feature\Authz;
 
 use App\Models\Attachment;
+use App\Models\BomHeader;
+use App\Models\BomVersion;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Department;
+use App\Models\Formula;
+use App\Models\FormulaType;
+use App\Models\FormulaVersion;
 use App\Models\Godown;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptAllocation;
@@ -65,6 +70,8 @@ class AuthzMatrixTest extends TestCase
         'inventory' => 17,    // godowns (9) + stock/movements enquiry (2) + adjustments create/store (2) + reservations index/create/store/release (4)
         'purchase' => 17,     // orders (11) + grns (6)
         'quality' => 17,      // standards (6) + inspections (6) + holds (2) + attachments (3)
+        'formulas' => 11,     // index/create/store/show/edit/update + new version/test/approve/retire/preview
+        'bom' => 13,          // index/create/store/show/edit/update + new version/explode/approve/retire + attachments (3)
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -82,6 +89,8 @@ class AuthzMatrixTest extends TestCase
         // No delete: quality history is append-only. `approve` is the verdict
         // sign-off AND the gate on spending a hold (a release posts stock).
         'quality' => ['quality.approve', 'quality.create', 'quality.update', 'quality.view'],
+        'formulas' => ['formulas.approve', 'formulas.create', 'formulas.update', 'formulas.view'],
+        'bom' => ['bom.approve', 'bom.create', 'bom.update', 'bom.view'],
     ];
 
     private Company $company;
@@ -129,6 +138,16 @@ class AuthzMatrixTest extends TestCase
     private Inspection $inspection;
 
     private Attachment $attachment;
+
+    private Formula $formula;
+
+    private FormulaVersion $formulaVersion;
+
+    private BomHeader $bomHeader;
+
+    private BomVersion $bomVersion;
+
+    private Attachment $bomAttachment;
 
     protected function setUp(): void
     {
@@ -329,6 +348,82 @@ class AuthzMatrixTest extends TestCase
             'size_bytes' => 128,
             'category' => Attachment::CATEGORY_TEST_CERTIFICATE,
         ]);
+
+        // Phase 7 — a formula draft (with one variable and a passing test case)
+        // and a one-component BOM draft so the formulas/bom placeholders bind.
+        $formulaType = FormulaType::create([
+            'company_id' => $this->company->id,
+            'code' => 'CONS',
+            'name' => 'Consumption',
+            'is_active' => true,
+        ]);
+
+        $this->formula = Formula::create([
+            'company_id' => $this->company->id,
+            'formula_type_id' => $formulaType->id,
+            'code' => 'FRM-MATRIX',
+            'name' => 'Matrix consumption',
+            'is_active' => true,
+        ]);
+
+        $this->formulaVersion = FormulaVersion::create([
+            'company_id' => $this->company->id,
+            'formula_id' => $this->formula->id,
+            'version_no' => 1,
+            'status' => FormulaVersion::STATUS_DRAFT,
+            'expression' => 'qty * 2',
+            'output_unit_id' => $this->unit->id,
+            'precision' => 6,
+            'rounding_mode' => FormulaVersion::ROUNDING_HALF_UP,
+        ]);
+
+        $this->formulaVersion->variables()->create([
+            'company_id' => $this->company->id,
+            'code' => 'qty',
+            'label' => 'Quantity',
+            'data_type' => 'decimal',
+            'is_required' => true,
+        ]);
+
+        $this->bomHeader = BomHeader::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'code' => 'BOM-MATRIX',
+            'name' => 'Matrix BOM',
+            'product_id' => $this->product->id,
+            'is_active' => true,
+        ]);
+
+        $this->bomVersion = BomVersion::create([
+            'company_id' => $this->company->id,
+            'bom_header_id' => $this->bomHeader->id,
+            'version_no' => 1,
+            'status' => BomVersion::STATUS_DRAFT,
+            'base_quantity' => 1,
+            'yield_unit_id' => $this->unit->id,
+        ]);
+
+        $this->bomVersion->items()->create([
+            'company_id' => $this->company->id,
+            'sort_order' => 10,
+            'component_product_id' => $this->product->id,
+            'quantity_mode' => 'fixed',
+            'fixed_quantity' => 1,
+            'unit_id' => $this->unit->id,
+            'wastage_pct' => 0,
+        ]);
+
+        $this->bomAttachment = Attachment::create([
+            'company_id' => $this->company->id,
+            'attachable_type' => 'bom_version',
+            'attachable_id' => $this->bomVersion->id,
+            'disk' => 'local',
+            'path' => 'attachments/matrix/bom-spec.pdf',
+            'original_name' => 'bom-spec.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 128,
+            'category' => Attachment::CATEGORY_SPEC_SHEET,
+        ]);
     }
 
     /** @return Collection<int, RoutingRoute> */
@@ -377,7 +472,20 @@ class AuthzMatrixTest extends TestCase
             'inspection' => $this->inspection->id,
             'attachment' => $this->attachment->id,
             'goods_receipt_item' => $this->goodsReceiptItem->id,
+            'formula' => $this->formula->id,
+            'bom' => $this->bomHeader->id,
         ];
+
+        $name = (string) $route->getName();
+
+        if (str_starts_with($name, 'formulas.')) {
+            $map['version'] = $this->formulaVersion->id;
+        }
+
+        if (str_starts_with($name, 'bom.')) {
+            $map['version'] = $this->bomVersion->id;
+            $map['attachment'] = $this->bomAttachment->id;
+        }
 
         return preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($map[$m[1]] ?? $m[1]), $route->uri());
     }

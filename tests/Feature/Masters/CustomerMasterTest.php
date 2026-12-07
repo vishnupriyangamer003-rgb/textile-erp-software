@@ -46,4 +46,38 @@ class CustomerMasterTest extends TestCase
     {
         return false;
     }
+
+    /**
+     * Override PartyMasterCases: SalesOrder now exists, so Customer::hasChildren()
+     * actively blocks deletion when orders exist while still letting an
+     * unreferenced customer soft-delete cleanly.
+     */
+    public function test_delete_guard_is_inert_until_orders_exist(): void
+    {
+        $admin = $this->adminOf($this->companyA);
+
+        $freeCustomer = $this->makeParty($this->companyA, 'CUS-FREE', 'Free Knits');
+        $this->assertTrue(class_exists($this->orderModel()));
+        $this->assertFalse($freeCustomer->hasChildren());
+
+        $this->actingAs($admin)
+            ->delete($this->url("/{$freeCustomer->id}"))
+            ->assertSessionHas('success');
+        $this->assertSoftDeleted($this->table(), ['id' => $freeCustomer->id]);
+
+        $orderCustomer = $this->makeParty($this->companyA, 'CUS-ORD', 'Ordered Knits');
+        SalesOrder::create([
+            'company_id' => $this->companyA->id,
+            'so_number' => 'SO-000001',
+            'customer_id' => $orderCustomer->id,
+            'order_date' => '2026-12-08',
+            'status' => SalesOrder::STATUS_DRAFT,
+        ]);
+
+        $this->assertTrue($orderCustomer->hasChildren());
+        $this->actingAs($admin)
+            ->delete($this->url("/{$orderCustomer->id}"))
+            ->assertSessionHas('error');
+        $this->assertNull($orderCustomer->fresh()->deleted_at);
+    }
 }

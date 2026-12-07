@@ -21,12 +21,18 @@ class Attachment extends Model
 
     public const CATEGORY_DOCUMENT = 'document';
 
+    public const CATEGORY_CUSTOMER_PO = 'customer_po';
+
+    public const CATEGORY_DISPATCH_DOC = 'dispatch_doc';
+
     /** @var array<string, string> */
     public const CATEGORIES = [
         self::CATEGORY_TEST_CERTIFICATE => 'Test certificate',
         self::CATEGORY_DEFECT_PHOTO => 'Defect photo',
         self::CATEGORY_SPEC_SHEET => 'Spec sheet',
         self::CATEGORY_DOCUMENT => 'Supporting document',
+        self::CATEGORY_CUSTOMER_PO => 'Customer PO',
+        self::CATEGORY_DISPATCH_DOC => 'Dispatch challan / note',
     ];
 
     protected $fillable = [
