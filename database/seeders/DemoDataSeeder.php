@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Models\Company;
 use App\Models\Godown;
 use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptItem;
+use App\Models\Inspection;
 use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\PackageMovement;
@@ -13,6 +15,9 @@ use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\QualityCriterion;
+use App\Models\QualityDisposition;
+use App\Models\QualityStandard;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\Supplier;
@@ -22,6 +27,7 @@ use App\Support\Inventory\PackageStockBridge;
 use App\Support\Inventory\StockPostingService;
 use App\Support\Purchase\GoodsReceiptService;
 use App\Support\Purchase\PurchaseOrderService;
+use App\Support\Quality\QualityService;
 use App\Support\Units\PackageService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
@@ -93,6 +99,7 @@ class DemoDataSeeder extends Seeder
         $this->seedStockAddresses($company);
         $this->seedStockLedger($company);
         $this->seedPurchaseAndGrn($company);
+        $this->seedQuality($company, $units);
     }
 
     /**
@@ -417,6 +424,187 @@ class DemoDataSeeder extends Seeder
         $orders = PurchaseOrder::query()->count();
         $grns = GoodsReceipt::query()->count();
         $this->command?->info("Purchase & GRN (doc §7): {$orders} PO(s) (PO-000001 partially received, PO-000002 approved) and {$grns} posted GRN (GRN-000001 with 5 kg QA hold & override audit).");
+    }
+
+    /**
+     * Phase 6 Quality story (doc §7.5): two standards (product-scoped yarn check
+     * + general incoming check), two completed inspections on GRN-000001, and
+     * a partial 3 kg release from the 5 kg COM40 hold (leaving 2 kg remaining on
+     * the Hold Workbench for live UI testing).
+     *
+     * @param  array<string, Unit>  $units
+     */
+    private function seedQuality(Company $company, array $units): void
+    {
+        if (Inspection::query()->where('company_id', $company->id)->exists()) {
+            return;
+        }
+
+        $root = User::query()->where('username', 'root')->first()
+            ?? User::query()->orderBy('id')->first();
+        $grn1 = GoodsReceipt::query()->where('company_id', $company->id)->where('grn_number', 'GRN-000001')->first();
+        $yarn = Product::query()->where('company_id', $company->id)->where('code', 'COM40')->first();
+        $poplin = Product::query()->where('company_id', $company->id)->where('code', 'POP1')->first();
+
+        if ($root === null || $grn1 === null || $yarn === null || $poplin === null) {
+            return;
+        }
+
+        $yarnLine = GoodsReceiptItem::query()
+            ->where('goods_receipt_id', $grn1->id)
+            ->where('product_id', $yarn->id)
+            ->first();
+        $poplinLine = GoodsReceiptItem::query()
+            ->where('goods_receipt_id', $grn1->id)
+            ->where('product_id', $poplin->id)
+            ->first();
+
+        if ($yarnLine === null || $poplinLine === null) {
+            return;
+        }
+
+        $main = Godown::query()->where('company_id', $company->id)->where('code', 'MAIN')->first();
+        $rackA1 = $main?->locations()->where('code', 'A-01')->first();
+        $percent = Unit::query()->where('code', 'PCT')->first();
+
+        $yarnStandard = QualityStandard::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'QS-YRN-IN'],
+            [
+                'name' => 'Incoming Yarn Moisture & Cone Check',
+                'applies_to' => QualityStandard::APPLIES_PRODUCT,
+                'product_id' => $yarn->id,
+                'inspection_stage' => QualityStandard::STAGE_RECEIPT,
+                'is_active' => true,
+            ],
+        );
+
+        $moisture = QualityCriterion::updateOrCreate(
+            ['quality_standard_id' => $yarnStandard->id, 'name' => 'Moisture %'],
+            [
+                'company_id' => $company->id,
+                'data_type' => QualityCriterion::TYPE_DECIMAL,
+                'unit_id' => $percent?->id,
+                'min_value' => 0,
+                'max_value' => 8.5,
+                'is_mandatory' => true,
+                'sort_order' => 1,
+            ],
+        );
+
+        $coneCheck = QualityCriterion::updateOrCreate(
+            ['quality_standard_id' => $yarnStandard->id, 'name' => 'Cone & Shade Integrity'],
+            [
+                'company_id' => $company->id,
+                'data_type' => QualityCriterion::TYPE_TEXT,
+                'is_mandatory' => true,
+                'sort_order' => 2,
+            ],
+        );
+
+        $fabricStandard = QualityStandard::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'QS-FAB-IN'],
+            [
+                'name' => 'Incoming Fabric Visual Check',
+                'applies_to' => QualityStandard::APPLIES_ALL,
+                'inspection_stage' => QualityStandard::STAGE_RECEIPT,
+                'is_active' => true,
+            ],
+        );
+
+        $fabricVisual = QualityCriterion::updateOrCreate(
+            ['quality_standard_id' => $fabricStandard->id, 'name' => 'Selvedge & Weave Uniform'],
+            [
+                'company_id' => $company->id,
+                'data_type' => QualityCriterion::TYPE_BOOLEAN,
+                'is_mandatory' => true,
+                'sort_order' => 1,
+            ],
+        );
+
+        $qualityService = app(QualityService::class);
+
+        $previousUser = Auth::user();
+        Auth::setUser($root);
+
+        try {
+            // INS-000001: 5 kg COM40 held on GRN-000001 -> failed moisture band -> hold
+            $ins1 = Inspection::create([
+                'company_id' => $company->id,
+                'inspection_number' => 'INS-000001',
+                'quality_standard_id' => $yarnStandard->id,
+                'inspection_stage' => QualityStandard::STAGE_RECEIPT,
+                'goods_receipt_id' => $grn1->id,
+                'goods_receipt_item_id' => $yarnLine->id,
+                'product_id' => $yarn->id,
+                'inspected_quantity' => 5,
+                'unit_id' => $units['KG']->id,
+                'status' => Inspection::STATUS_DRAFT,
+                'result' => Inspection::RESULT_PENDING,
+                'inspected_by' => $root->id,
+                'inspected_at' => now(),
+            ]);
+
+            $qualityService->saveResults($ins1, [
+                ['quality_criterion_id' => $moisture->id, 'measured_value' => 9.4, 'note' => 'Outer cones damp'],
+                ['quality_criterion_id' => $coneCheck->id, 'measured_text' => 'Cones intact, slight surface dampness'],
+            ], $root);
+
+            $ins1 = $qualityService->complete($ins1, [
+                'result' => Inspection::RESULT_HOLD,
+                'accepted_quantity' => 0,
+                'rejected_quantity' => 0,
+                'held_quantity' => 5,
+                'defect_summary' => 'Moisture 9.4% exceeds 8.5% limit on outer cones',
+            ], $root);
+
+            // Release 3 kg of the 5 kg hold into MAIN / A-01, leaving 2 kg remaining on Hold Workbench
+            if ($main !== null) {
+                $qualityService->disposition($yarnLine, [
+                    'inspection_id' => $ins1->id,
+                    'disposition' => QualityDisposition::DISPOSITION_RELEASE,
+                    'quantity' => 3,
+                    'godown_id' => $main->id,
+                    'location_id' => $rackA1?->id,
+                    'reason' => 'Inner cones passed re-check after 24h conditioning',
+                ], $root);
+            }
+
+            // INS-000002: 45 m POP1 accepted on GRN-000001 -> pass
+            $ins2 = Inspection::create([
+                'company_id' => $company->id,
+                'inspection_number' => 'INS-000002',
+                'quality_standard_id' => $fabricStandard->id,
+                'inspection_stage' => QualityStandard::STAGE_RECEIPT,
+                'goods_receipt_id' => $grn1->id,
+                'goods_receipt_item_id' => $poplinLine->id,
+                'product_id' => $poplin->id,
+                'inspected_quantity' => 45,
+                'unit_id' => $units['M']->id,
+                'status' => Inspection::STATUS_DRAFT,
+                'result' => Inspection::RESULT_PENDING,
+                'inspected_by' => $root->id,
+                'inspected_at' => now(),
+            ]);
+
+            $qualityService->saveResults($ins2, [
+                ['quality_criterion_id' => $fabricVisual->id, 'measured_text' => 'yes', 'note' => 'Clean weave'],
+            ], $root);
+
+            $qualityService->complete($ins2, [
+                'result' => Inspection::RESULT_PASS,
+                'accepted_quantity' => 45,
+                'rejected_quantity' => 0,
+                'held_quantity' => 0,
+            ], $root);
+        } finally {
+            if ($previousUser !== null) {
+                Auth::setUser($previousUser);
+            } else {
+                Auth::forgetGuards();
+            }
+        }
+
+        $this->command?->info('Quality (doc §7.5): 2 standards, 2 completed inspections (INS-000001 hold / INS-000002 pass), 3 kg released from 5 kg hold (2 kg remaining).');
     }
 
     /**

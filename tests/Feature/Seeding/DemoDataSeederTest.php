@@ -9,6 +9,7 @@ use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptAllocation;
 use App\Models\GoodsReceiptItem;
 use App\Models\GoodsReceiptPackage;
+use App\Models\Inspection;
 use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\PackageMovement;
@@ -17,11 +18,14 @@ use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\QualityDisposition;
+use App\Models\QualityStandard;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Support\Inventory\StockPostingService;
 use App\Support\Purchase\GoodsReceiptService;
+use App\Support\Quality\QualityService;
 use App\Support\Units\PackageService;
 use App\Support\Units\UnitConversionException;
 use App\Support\Units\UnitConverter;
@@ -288,13 +292,22 @@ class DemoDataSeederTest extends TestCase
 
         $stock = app(StockPostingService::class);
         $grnService = app(GoodsReceiptService::class);
+        $qualityService = app(QualityService::class);
 
-        // GRN-000001 received 65 KG COM40: 60 KG accepted (40 MAIN/A-01 + 20 DYE/B-01) and 5 KG held (excluded from ledger)
-        // Plus Phase 4 already posted bale B-0001 (20 KG) into MAIN/A-01 -> MAIN/A-01 = 60 KG, DYE/B-01 = 20 KG
-        $this->assertEqualsWithDelta(60.0, $stock->onHand($company->id, $yarn->id, null, $main->id, $rackA1->id), 0.000001);
+        // GRN-000001 received 65 KG COM40: 60 KG accepted (40 MAIN/A-01 + 20 DYE/B-01) and 5 KG held.
+        // Plus Phase 4 posted bale B-0001 (20 KG) into MAIN/A-01, and Phase 6 Quality released 3 KG
+        // from the 5 KG hold into MAIN/A-01 -> MAIN/A-01 = 63 KG, DYE/B-01 = 20 KG, total = 83 KG,
+        // and 2 KG remains undecided on the Hold Workbench.
+        $this->assertEqualsWithDelta(63.0, $stock->onHand($company->id, $yarn->id, null, $main->id, $rackA1->id), 0.000001);
         $this->assertEqualsWithDelta(20.0, $stock->onHand($company->id, $yarn->id, null, $dye->id, $binB1->id), 0.000001);
-        $this->assertEqualsWithDelta(80.0, $stock->onHand($company->id, $yarn->id), 0.000001);
+        $this->assertEqualsWithDelta(83.0, $stock->onHand($company->id, $yarn->id), 0.000001);
         $this->assertEqualsWithDelta(5.0, $grnService->heldStockTotal($company->id, $yarn->id), 0.000001);
+
+        $yarnLine = $grn1->items()->where('product_id', $yarn->id)->firstOrFail();
+        $this->assertEqualsWithDelta(2.0, $qualityService->remainingHold($yarnLine->id), 0.000001);
+        $this->assertSame(2, QualityStandard::count());
+        $this->assertSame(2, Inspection::count());
+        $this->assertSame(1, QualityDisposition::count());
 
         // Destination override audit row attributed to root
         $rootId = (int) User::query()->where('username', 'root')->value('id');
@@ -328,6 +341,9 @@ class DemoDataSeederTest extends TestCase
             'goods_receipt_items' => GoodsReceiptItem::count(),
             'goods_receipt_allocations' => GoodsReceiptAllocation::count(),
             'goods_receipt_packages' => GoodsReceiptPackage::count(),
+            'quality_standards' => QualityStandard::count(),
+            'inspections' => Inspection::count(),
+            'quality_dispositions' => QualityDisposition::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -351,6 +367,9 @@ class DemoDataSeederTest extends TestCase
             'goods_receipt_items' => GoodsReceiptItem::count(),
             'goods_receipt_allocations' => GoodsReceiptAllocation::count(),
             'goods_receipt_packages' => GoodsReceiptPackage::count(),
+            'quality_standards' => QualityStandard::count(),
+            'inspections' => Inspection::count(),
+            'quality_dispositions' => QualityDisposition::count(),
         ]);
     }
 
