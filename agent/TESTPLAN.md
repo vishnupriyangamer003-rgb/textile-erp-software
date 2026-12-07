@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-07 — Phase 6 task 6.1 (quality schema + models + audit) complete
-> (365 tests / 3,447 assertions, Pint clean, `npm run build` green)**
+> Last run: **2026-12-07 — Phase 6 task 6.2 (quality-hold disposition service) complete
+> (377 tests / 3,507 assertions, Pint clean, `npm run build` green)**
 
 ---
 
@@ -70,6 +70,7 @@
 | `tests/Feature/Purchase/GoodsReceiptUiTest` | 5 | GRN prefill from PO, draft → post with QA hold & partial receipt, destination override 403 for operator vs audit for manager, standalone split-allocation + package GRN & bridge transfer, cross-company 403s & draft delete |
 | `tests/Feature/Purchase/PurchaseEdgeCasesTest` | 9 | PO-linked classification lock, tampered override payload rejection, zero-accepted placeholder normalization, cross-unit 1-ulp rounding consistency, `PackageService::nextCode()` collision avoidance, standard/duplicate packages, multiline short-close/cancel, concurrent draft PO capacity, standalone GRN supplier delete guard |
 | `tests/Feature/Quality/QualitySchemaTest` | 8 | **Phase 6.1 schema**: 5 quality tables (zero finance columns, `decimal(20,6)` qty columns), per-company inspection number uniqueness & `forCompany` scoping, `QualityStandard::appliesToContext()` across all 4 axes (`all` / `product_type` / `product` / `receipt`, each matching only its own axis), criteria ordered by `sort_order` + duplicate-name refusal + `isNumeric()`, **result snapshot** (editing/retiring the criterion never rewrites `criterion_name` / band / `is_pass`), inspection `accepted + rejected + held == inspected` partition, FK `restrictOnDelete` (standard, criterion, receipt line, inspection-with-disposition) vs cascade of results, audit config registration & `AuditLog` emission ×5 |
+| `tests/Feature/Quality/QualityDispositionServiceTest` | 12 | **Phase 6.2 disposition core** — *held stock invisible to available qty* ✅ (40 kg accepted in stock, 10 kg hold not; release makes it available, one `inward` row, `assertInvariants()`), *disposition required to release* ✅ (release/rework/reject all refused without a completed inspection linked to THIS lot — foreign company, other line, other GRN, unlinked and draft inspections each refused), *rework loop doesn't double-count* ✅ (rework posts nothing, re-releasing the reworked qty is refused, exactly 2 `inward` rows), over-hold & fully-spent refusals, missing/foreign/mismatched godown+location refusals, `held = released + reworked + rejected + remaining` reconciliation, reason/quantity/type validation, audit row attributed to the actor, **failed disposition rolls the ledger row back out** (FK failure after the `receive()`), full-cycle `assertInvariants()` |
 
 ---
 
@@ -138,7 +139,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 3 | kg↔g / m↔cm / m²↔ft² conversions, kg↔m **rejected**, product-specific override, rounding, variable roll partial issue, package sum == aggregate balance, lineage integrity ✅ (schema/conversions ✅, converter ✅, package ops ✅, UI + matrix ✅) | ✅ |
 | 4 | atomic posting (forced exception rolls both back) ✅, negative stock blocked ✅, transfer reconciles both sides ✅, concurrent double-issue never oversells ✅, posted rows immutable ✅, balance == Σ ledger ✅ — all at service level (4.1); address CRUD ✅ (4.2); enquiry/journal/correction screens + package transfer wiring ✅ (4.3); demo ledger story reconciles + DB refresh ×2 + Apache smoke ✅ (4.4); **reservations UI ✅ (4.5 — reserve/release screens post `reserve`/`unreserve` through `StockPostingService`, on-hand untouched, over-reserve & over-release refused, cross-company 403, `inventory` matrix pin 13 → 17, 13 tests)** | ✅ |
 | 5 | allocation sum == accepted qty ✅, partial receipt math ✅, override permission + audit row ✅, quality-held qty not issuable ✅, split rounding & GRN package birth ✅ (schema 6, PO service 5, GRN service 6, PO UI 5, GRN UI 5, edge cases 9, DemoDataSeeder 1) | ✅ |
-| 6 | held stock invisible to available qty, disposition required to release, rework loop doesn't double-count | 🔄 **6.1 ✅** — schema + 5 models + audit registration + snapshot/FK/partition tests (8). Still owed: disposition service (`held = released + reworked + rejected`, `lockForUpdate`), release → `StockPostingService::receive()`, UI + routes + `AuthzMatrixTest` pin, attachments |
+| 6 | held stock invisible to available qty ✅, disposition required to release ✅, rework loop doesn't double-count ✅ | 🔄 **6.1 ✅ (schema/models/audit) + 6.2 ✅ (`QualityService` — all three must-hold rules asserted)**. Still owed: inspection + disposition UI, routes + `AuthzMatrixTest` `quality` pin, drag-and-drop attachments, `DemoDataSeeder` quality story |
 | 7 | tokenizer/parser/AST (incl. IF/ELSE), unit-aware inputs, wastage + rounding, formula test-case runner, version approval + effective dates | ⬜ |
 | 8–10 | sales allocation sums, consumption identity (issued − returned − wastage == consumed), excess-output allocation, method restrictions per department, completion requires all stages, stage/department balances reconcile to ledger | ⬜ |
 | 11 | report totals reconcile to ledger, approvals enforce state machine, audit log before/after captures | ⬜ |
