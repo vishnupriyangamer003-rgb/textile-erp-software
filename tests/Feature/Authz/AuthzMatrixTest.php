@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Authz;
 
+use App\Models\Attachment;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Company;
@@ -11,6 +12,7 @@ use App\Models\Godown;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptAllocation;
 use App\Models\GoodsReceiptItem;
+use App\Models\Inspection;
 use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\Product;
@@ -19,6 +21,7 @@ use App\Models\ProductType;
 use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\QualityStandard;
 use App\Models\Section;
 use App\Models\StockBalance;
 use App\Models\Supplier;
@@ -61,6 +64,7 @@ class AuthzMatrixTest extends TestCase
         'packages' => 11,     // index/create/store/show + issue/split/relabel/merge/close/reject/transfer
         'inventory' => 17,    // godowns (9) + stock/movements enquiry (2) + adjustments create/store (2) + reservations index/create/store/release (4)
         'purchase' => 17,     // orders (11) + grns (6)
+        'quality' => 17,      // standards (6) + inspections (6) + holds (2) + attachments (3)
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -75,6 +79,9 @@ class AuthzMatrixTest extends TestCase
         // in RolePermissionSeeder, and removing an address IS an adjustment.
         'inventory' => ['inventory.adjust', 'inventory.create', 'inventory.update', 'inventory.view'],
         'purchase' => ['purchase.approve', 'purchase.create', 'purchase.delete', 'purchase.update', 'purchase.view'],
+        // No delete: quality history is append-only. `approve` is the verdict
+        // sign-off AND the gate on spending a hold (a release posts stock).
+        'quality' => ['quality.approve', 'quality.create', 'quality.update', 'quality.view'],
     ];
 
     private Company $company;
@@ -114,6 +121,14 @@ class AuthzMatrixTest extends TestCase
     private PurchaseOrder $purchaseOrder;
 
     private GoodsReceipt $goodsReceipt;
+
+    private GoodsReceiptItem $goodsReceiptItem;
+
+    private QualityStandard $standard;
+
+    private Inspection $inspection;
+
+    private Attachment $attachment;
 
     protected function setUp(): void
     {
@@ -248,7 +263,7 @@ class AuthzMatrixTest extends TestCase
             'status' => GoodsReceipt::STATUS_DRAFT,
         ]);
 
-        $grnItem = GoodsReceiptItem::create([
+        $this->goodsReceiptItem = GoodsReceiptItem::create([
             'company_id' => $this->company->id,
             'goods_receipt_id' => $this->goodsReceipt->id,
             'line_no' => 1,
@@ -268,13 +283,51 @@ class AuthzMatrixTest extends TestCase
 
         GoodsReceiptAllocation::create([
             'company_id' => $this->company->id,
-            'goods_receipt_item_id' => $grnItem->id,
+            'goods_receipt_item_id' => $this->goodsReceiptItem->id,
             'godown_id' => $this->godown->id,
             'location_id' => $this->location->id,
             'quantity' => 10,
             'stock_quantity' => 10,
             'suggested_godown_id' => $this->godown->id,
             'is_override' => false,
+        ]);
+
+        // Phase 6 — a standard and a completed inspection so the quality route
+        // namespace resolves its {standard} / {inspection} placeholders.
+        $this->standard = QualityStandard::create([
+            'company_id' => $this->company->id,
+            'code' => 'QS-MATRIX',
+            'name' => 'Matrix incoming check',
+            'applies_to' => QualityStandard::APPLIES_ALL,
+            'inspection_stage' => QualityStandard::STAGE_RECEIPT,
+            'is_active' => true,
+        ]);
+
+        $this->inspection = Inspection::create([
+            'company_id' => $this->company->id,
+            'inspection_number' => 'INS-000001',
+            'quality_standard_id' => $this->standard->id,
+            'inspection_stage' => QualityStandard::STAGE_RECEIPT,
+            'goods_receipt_id' => $this->goodsReceipt->id,
+            'goods_receipt_item_id' => $this->goodsReceiptItem->id,
+            'product_id' => $this->product->id,
+            'lot_reference' => 'MATRIX-LOT-1',
+            'inspected_quantity' => 10,
+            'unit_id' => $this->unit->id,
+            'status' => Inspection::STATUS_DRAFT,
+            'result' => Inspection::RESULT_PENDING,
+        ]);
+
+        $this->attachment = Attachment::create([
+            'company_id' => $this->company->id,
+            'attachable_type' => 'inspection',
+            'attachable_id' => $this->inspection->id,
+            'disk' => 'local',
+            'path' => 'attachments/matrix/sample.pdf',
+            'original_name' => 'sample.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 128,
+            'category' => Attachment::CATEGORY_TEST_CERTIFICATE,
         ]);
     }
 
@@ -320,6 +373,10 @@ class AuthzMatrixTest extends TestCase
             'balance' => $this->balance->id,
             'purchase_order' => $this->purchaseOrder->id,
             'goods_receipt' => $this->goodsReceipt->id,
+            'standard' => $this->standard->id,
+            'inspection' => $this->inspection->id,
+            'attachment' => $this->attachment->id,
+            'goods_receipt_item' => $this->goodsReceiptItem->id,
         ];
 
         return preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($map[$m[1]] ?? $m[1]), $route->uri());

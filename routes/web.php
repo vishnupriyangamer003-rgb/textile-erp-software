@@ -17,6 +17,10 @@ use App\Http\Controllers\Organisation\SectionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Purchase\GoodsReceiptController;
 use App\Http\Controllers\Purchase\PurchaseOrderController;
+use App\Http\Controllers\Quality\HoldController;
+use App\Http\Controllers\Quality\InspectionController;
+use App\Http\Controllers\Quality\QualityAttachmentController;
+use App\Http\Controllers\Quality\QualityStandardController;
 use App\Http\Controllers\Units\PackageController;
 use App\Http\Controllers\Units\UnitController;
 use App\Models\StockBalance;
@@ -199,6 +203,48 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('permission:purchase.delete')->group(function () {
             Route::delete('orders/{purchase_order}', [PurchaseOrderController::class, 'destroy'])->name('orders.destroy');
             Route::delete('grns/{goods_receipt}', [GoodsReceiptController::class, 'destroy'])->name('grns.destroy');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Quality — standards, inspections & hold disposition (PLAN Phase 6, M6)
+    |--------------------------------------------------------------------------
+    | Static `/create` paths are registered before `{standard}` / `{inspection}`
+    | so they can never be swallowed by route-model binding. Four permission
+    | gates mirror the seeded `quality.*` abilities: view / create / update /
+    | approve — where `approve` is the verdict sign-off AND anything that moves
+    | held stock (a release posts through StockPostingService).
+    */
+    Route::prefix('quality')->name('quality.')->group(function () {
+
+        Route::middleware('permission:quality.create')->group(function () {
+            Route::get('standards/create', [QualityStandardController::class, 'create'])->name('standards.create');
+            Route::post('standards', [QualityStandardController::class, 'store'])->name('standards.store');
+            Route::get('inspections/create', [InspectionController::class, 'create'])->name('inspections.create');
+            Route::post('inspections', [InspectionController::class, 'store'])->name('inspections.store');
+        });
+
+        Route::middleware('permission:quality.view')->group(function () {
+            Route::get('standards', [QualityStandardController::class, 'index'])->name('standards.index');
+            Route::get('inspections', [InspectionController::class, 'index'])->name('inspections.index');
+            Route::get('holds', [HoldController::class, 'index'])->name('holds.index');
+            Route::get('standards/{standard}', [QualityStandardController::class, 'show'])->name('standards.show');
+            Route::get('inspections/{inspection}', [InspectionController::class, 'show'])->name('inspections.show');
+            Route::get('attachments/{attachment}/download', [QualityAttachmentController::class, 'download'])->name('attachments.download');
+        });
+
+        Route::middleware('permission:quality.update')->group(function () {
+            Route::get('standards/{standard}/edit', [QualityStandardController::class, 'edit'])->name('standards.edit');
+            Route::put('standards/{standard}', [QualityStandardController::class, 'update'])->name('standards.update');
+            Route::post('inspections/{inspection}/results', [InspectionController::class, 'storeResults'])->name('inspections.results.store');
+            Route::post('attachments', [QualityAttachmentController::class, 'store'])->name('attachments.store');
+            Route::delete('attachments/{attachment}', [QualityAttachmentController::class, 'destroy'])->name('attachments.destroy');
+        });
+
+        Route::middleware('permission:quality.approve')->group(function () {
+            Route::post('inspections/{inspection}/complete', [InspectionController::class, 'complete'])->name('inspections.complete');
+            Route::post('holds/{goods_receipt_item}/dispose', [HoldController::class, 'store'])->name('holds.dispose');
         });
     });
 });

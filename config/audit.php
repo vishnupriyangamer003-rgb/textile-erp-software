@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Attachment;
 use App\Models\AttributeOption;
 use App\Models\Branch;
 use App\Models\Category;
@@ -72,12 +73,13 @@ return [
         GoodsReceiptItem::class,
         GoodsReceiptAllocation::class,
         GoodsReceiptPackage::class,
-        // Phase 6 — quality
+        // Phase 6 — quality & attachments
         QualityStandard::class,
         QualityCriterion::class,
         Inspection::class,
         InspectionResult::class,
         QualityDisposition::class,
+        Attachment::class,
     ],
 
     /*
@@ -131,5 +133,6 @@ return [
         Inspection::class => 'inspection',
         InspectionResult::class => 'inspection_result',
         QualityDisposition::class => 'quality_disposition',
+        Attachment::class => 'attachment',
     ],
 ];
