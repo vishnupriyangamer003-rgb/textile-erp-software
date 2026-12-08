@@ -18,6 +18,8 @@ class Department extends Model
         'name',
         'code',
         'is_active',
+        'permitted_production_methods',
+        'default_production_method',
     ];
 
     protected function casts(): array
@@ -26,7 +28,38 @@ class Department extends Model
             'company_id' => 'integer',
             'branch_id' => 'integer',
             'is_active' => 'boolean',
+            'permitted_production_methods' => 'array',
         ];
+    }
+
+    /**
+     * Manufacturing methods this department allows (PLAN Phase 9, doc 11.1:
+     * departments may configure permitted methods; null = no restriction,
+     * both company-level methods apply).
+     *
+     * @return array<int, string>
+     */
+    public function permittedProductionMethods(): array
+    {
+        $methods = $this->permitted_production_methods;
+
+        if (! is_array($methods) || $methods === []) {
+            return ProductionOrder::METHODS;
+        }
+
+        $permitted = array_values(array_intersect($methods, ProductionOrder::METHODS));
+
+        return $permitted === [] ? ProductionOrder::METHODS : $permitted;
+    }
+
+    /** Department default method, or null when none is configured. */
+    public function defaultProductionMethod(): ?string
+    {
+        $method = $this->default_production_method;
+
+        return $method !== null && in_array($method, $this->permittedProductionMethods(), true)
+            ? $method
+            : null;
     }
 
     public function company(): BelongsTo

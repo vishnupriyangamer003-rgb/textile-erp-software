@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Godown;
 use App\Models\Location;
 use App\Models\Product;
+use App\Models\ProductionOrder;
 use App\Models\ProductType;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
@@ -155,9 +156,20 @@ class SalesEdgeCasesTest extends TestCase
         $this->assertSame(SalesProductionRequirement::STATUS_CANCELLED, $cancelled->status);
         $this->assertSame(50.0, $soItem->fresh()->pendingProductionQuantity());
 
-        // Once production_order_id is set (Phase 9 linkage), cancel is blocked (both requirement & SO)
+        // Once production_order_id is set (Phase 9 linkage), cancel is blocked (both requirement & SO).
+        // Phase 9 ships `production_orders` + the real FK, so the link points at an actual order.
+        $productionOrder = ProductionOrder::create([
+            'company_id' => $this->company->id,
+            'order_number' => 'MO-000001',
+            'method' => ProductionOrder::METHOD_ORDER_BASED,
+            'status' => ProductionOrder::STATUS_DRAFT,
+            'product_id' => $this->fabric->id,
+            'stock_unit_id' => $this->m->id,
+            'planned_quantity' => 50,
+        ]);
+
         $req1->forceFill([
-            'production_order_id' => 42,
+            'production_order_id' => $productionOrder->id,
             'status' => SalesProductionRequirement::STATUS_LINKED_TO_PRODUCTION,
         ])->save();
 

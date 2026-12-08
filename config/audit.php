@@ -31,6 +31,16 @@ use App\Models\InventoryPackage;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
+use App\Models\ProductionConsumptionRecord;
+use App\Models\ProductionMaterialIssue;
+use App\Models\ProductionMaterialRequirement;
+use App\Models\ProductionMaterialReturn;
+use App\Models\ProductionOrder;
+use App\Models\ProductionOrderSalesOrderLink;
+use App\Models\ProductionOrderStage;
+use App\Models\ProductionOutput;
+use App\Models\ProductionOutputAllocation;
+use App\Models\ProductionStage;
 use App\Models\ProductType;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
@@ -110,13 +120,24 @@ return [
         BomItem::class,
         BomItemFormulaMapping::class,
         BomItemSubstitution::class,
-        // Phase 8 — sales
+        // Phase 8 - sales
         SalesOrder::class,
         SalesOrderItem::class,
         SalesAllocation::class,
         SalesProductionRequirement::class,
         Dispatch::class,
         DispatchItem::class,
+        // Phase 9 - production
+        ProductionOrder::class,
+        ProductionOrderSalesOrderLink::class,
+        ProductionMaterialRequirement::class,
+        ProductionMaterialIssue::class,
+        ProductionMaterialReturn::class,
+        ProductionConsumptionRecord::class,
+        ProductionOutput::class,
+        ProductionOutputAllocation::class,
+        ProductionStage::class,
+        ProductionOrderStage::class,
     ],
 
     /*
@@ -189,5 +210,15 @@ return [
         SalesProductionRequirement::class => 'sales_production_requirement',
         Dispatch::class => 'dispatch',
         DispatchItem::class => 'dispatch_item',
+        ProductionOrder::class => 'production_order',
+        ProductionOrderSalesOrderLink::class => 'production_order_sales_order_link',
+        ProductionMaterialRequirement::class => 'production_material_requirement',
+        ProductionMaterialIssue::class => 'production_material_issue',
+        ProductionMaterialReturn::class => 'production_material_return',
+        ProductionConsumptionRecord::class => 'production_consumption_record',
+        ProductionOutput::class => 'production_output',
+        ProductionOutputAllocation::class => 'production_output_allocation',
+        ProductionStage::class => 'production_stage',
+        ProductionOrderStage::class => 'production_order_stage',
     ],
 ];

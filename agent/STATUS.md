@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) — ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM, M7) — ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales, M8) — ✅ COMPLETE (8.1 → 8.2)**, active goal "complete all phases"** |
-| Code written | Phase 1–8 complete (formula engine + versioned BOM, sales orders + allocations + production requirements + dispatch screens) + reusable drag-and-drop `attachments` (`AttachmentService`, `<x-attach-drop>`) |
-| Tests | **434 passed / 6,294 assertions**, Pint clean, `npm run build` green |
+| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) — ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM, M7) — ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales, M8) — ✅ COMPLETE (8.1 → 8.2) · Phase 9 (Manufacturing, M9) — 🔄 IN PROGRESS (9.1 ✅, 9.2 next)**, active goal "complete all phases"** |
+| Code written | Phase 1–8 complete (formula engine + versioned BOM, sales orders + allocations + production requirements + dispatch screens) + Phase 9.1 manufacturing backend (12 migrations, 10 models, order/material/output services) + reusable drag-and-drop `attachments` (`AttachmentService`, `<x-attach-drop>`) |
+| Tests | **459 passed / 7,844 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-08 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI + dashboard on-hand KPI) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) · UX polish ✅ · Phase 6 (Quality) ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM) ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales) ✅ COMPLETE (8.1 → 8.2) — running under the active goal "complete all phases". Suite: 433 tests / 6,207 assertions, Pint clean, build green.**
+**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI + dashboard on-hand KPI) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) · UX polish ✅ · Phase 6 (Quality) ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM) ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales) ✅ COMPLETE (8.1 → 8.2) · Phase 9 (Manufacturing) — 9.1 schema+services+tests ✅ this checkpoint — running under the active goal "complete all phases". Suite: 459 tests / 7,844 assertions, Pint clean, build green.**
 
 ### Phase 7 — Formula engine & BOM (M7) — ✅ COMPLETE (this checkpoint)
 - **7.1 schema:** 12 migrations `2026_12_08_100000…100011` — `formula_types`, `formulas`, `formula_versions`,
@@ -63,6 +63,30 @@
   `availability = on-hand − reserved` reads truthfully on a fresh install; the seeder test asserts the
   reservation, the preview arithmetic and ledger invariants.
 - Tests: 20 service/schema tests from 8.1 plus `SalesUiTest` (5) and the seeder story.
+
+### Phase 9 — Manufacturing (M9) — 🔄 9.1 ✅ schema + services + tests (this checkpoint), 9.2 next
+- **9.1 schema:** 12 migrations `2026_12_08_300000…300011` — `production_orders` (method, `MO-` number,
+  planned/received quantities), `production_order_sales_order_links` (output claims), `production_material_requirements`
+  (BOM-unit `required_quantity` **and** converted `required_stock_quantity`, no rollup columns), `production_material_issues`
+  / `production_material_returns` / `production_consumption_records`, `production_outputs` / `production_output_allocations`
+  (claims only — not stock reservations), `production_stages` config + `production_order_stages` snapshot, `departments`
+  gains `permitted_production_methods` (json) + `default_production_method`, and the Phase 8 boundary column
+  `sales_production_requirements.production_order_id` finally gets a **real FK** (SQLite `compileForeign` is a no-op,
+  MySQL-only — noted in the migration). 10 `CompanyScoped` audited models in `config/audit.php`.
+  Gotcha: SQLite index names are database-global — `po_company_status_idx` collided with `purchase_orders`, renamed to `mo_*`.
+- **9.1 services:** `App\Support\Production` — `ProductionOrderService` (create/start/complete/cancel, BOM explosion via
+  `BomExplosionService`, stage snapshot with default "Production" row, department method policy: restricted method refused,
+  omitted method → department default, no department → both methods; order-based start needs a linked sales line; cancel
+  refused once output exists and reverts bound requirements to `pending`), `ProductionMaterialService` (issue/return post
+  through `StockPostingService` with `reference = MO number`, `InventoryException` wrapped as `ProductionException`;
+  consumption posts no stock and enforces `consumed + wastage ≤ issued − returned`; completion requires
+  `issued − returned − wastage == consumed` per requirement), `ProductionOutputService` (good-only `inward` post,
+  order-based auto-allocation across links in creation order, fulfils bound `SalesProductionRequirement`
+  `linked_to_production → fulfilled`, `allocationPreview()` identity `good == allocated + balance`) + `ProductionException`.
+- **9.1 tests (25 new, suite 434 → 459 / 7,844):** `ProductionSchemaTest` (4), `ProductionOrderServiceTest` (9),
+  `ProductionMaterialServiceTest` (6), `ProductionOutputServiceTest` (6). Two Phase 8 tests updated for the real FK
+  (`SalesEdgeCasesTest`, `SalesSchemaTest` no longer fake ids `42`/`999`, and `assertFalse(Schema::hasTable('production_orders'))`
+  flipped to `assertTrue`). `agent/TESTPLAN.md` §5 row 9–10 → 🟡 (4/5; stage/department ledger reconciliation needs 9.2 screens).
 
 - **Phase 1** (`c64bc21` 1.1 → `dd74e65` 1.4): Breeze auth + Spatie RBAC, textile UI design system,
   organisation masters with company scoping, route-derived authz matrix, `agent/TESTPLAN.md`.
@@ -244,11 +268,17 @@
   assert a DB-default-backed value off a freshly created model.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Phase 9 — Manufacturing (M9) is next** (PLAN §Phase 9), under the active session goal *"complete all phases"*
-   — and Phase 8 is closed, so the sales side is a finished input to it: `SalesProductionRequirement` carries
-   `production_order_id` + `status = pending`, waiting for Phase 9 to bind a manufacturing order and fulfil it.
-   Start with the Phase 9 schema (manufacturing orders / stage progress) exactly as Phases 5–8 started, then the
-   service layer, then screens.
+1. **Task 9.2 — Phase 9 screens** (PLAN §Phase 9; 9.1 schema + services + 25 tests done, suite 459 / 7,844),
+   under the active session goal *"complete all phases"*
+   — build exactly like 8.2 did: `ProductionOrderController` (`production.orders.*` index/create/store/show +
+   start/complete/cancel + `production.stages.*` config), `ProductionMaterialController` (issue/return/consume),
+   `ProductionOutputController` (record output + allocation preview) + FormRequests, views under
+   `resources/views/production/`, live sidebar "Production" nav, **`AuthzMatrixTest` `production` NAMESPACE_PINS**
+   (abilities `production.view|create|update|delete|adjust` already seeded), `ProductionUiTest`,
+   `DemoDataSeeder::seedProduction()` (doc §11 story: order → issue → consume → stages → output with excess
+   allocation), then R5 docs (PLAN v1.28 entry, STATUS, TESTPLAN §5 row 9–10 → ✅).
+   Open follow-up from 9.1: output allocations are **claims only, not stock reservations** — decide in 9.2
+   whether a Phase 10 tie-in is needed (the doc does not require it).
 2. Phase 8 is closed: **8.1** six migrations/models + four sales services, **8.2** `SalesOrderController` /
    `SalesAllocationController` / `SalesProductionRequirementController` / `DispatchController`, 23 `sales.*` routes,
    live nav, `AuthzMatrixTest` `sales` 23, `SalesUiTest` (5), `DemoDataSeeder::seedSales()`. Sales screens were
@@ -307,7 +337,8 @@
 | 7.5 | 7 | Formula/BOM UI, routes, nav, authz pins, demo story | ✅ | `FormulaController` (11 routes) + `BomController` + `BomAttachmentController` (13 routes), FormRequests, views, live sidebar links, `AuthzMatrixTest` `formulas` 11 / `bom` 13, `DemoDataSeeder::seedFormulasAndBom()` (`FRM-POP-CUT`, `BOM-POP1`) + seeder test |
 | 8.1 | 8 | Sales schema + services + delete guards | ✅ | 6 migrations/models (`SalesOrder`, `SalesOrderItem`, `SalesAllocation`, `SalesProductionRequirement`, `Dispatch`, `DispatchItem`), `SalesOrderService`/`SalesAllocationService`/`SalesProductionRequirementService`/`DispatchService` + `SalesException`, availability preview, over-allocation & draft guards, delete guards extended; 20 tests |
 | 8.2 | 8 | Sales UI, routes, nav, authz pin, demo story, close | ✅ | *(this commit)* `SalesOrderController` (+ `sales.availability` JSON), `SalesAllocationController`, `SalesProductionRequirementController`, `DispatchController`, `SalesOrderRequest`/`DispatchRequest`, views under `resources/views/sales/`, 23 `sales.*` routes, live "Sales"/"Dispatches" nav, `AuthzMatrixTest` `sales` 23, `SalesUiTest` (5), `DemoDataSeeder::seedSales()` + seeder test, Phase 8 close |
-| 9.x | 9 | Manufacturing | ⬜ pending | |
+| 9.1 | 9 | Manufacturing schema + services + tests | ✅ | 12 migrations (`2026_12_08_300000…300011`, incl. `departments` method policy + real FK on `sales_production_requirements.production_order_id`), 10 audited models, `ProductionOrderService`/`ProductionMaterialService`/`ProductionOutputService` + `ProductionException`, BOM explosion → converted requirements, stage snapshot + all-stages completion gate, identity `issued−returned−wastage==consumed`, excess-output allocation, 25 tests (`Production{Schema,OrderService,MaterialService,OutputService}Test`); suite 434 → **459 / 7,844** |
+| 9.2 | 9 | Manufacturing UI, routes, nav, authz pin, demo story, close | ⬜ pending | controllers (`production.orders/materials/outputs/stages.*`), FormRequests, views under `resources/views/production/`, live nav, `AuthzMatrixTest` `production` pin, `ProductionUiTest`, `DemoDataSeeder::seedProduction()`, Phase 9 docs close |
 | 10.x | 10 | Routes + WIP | ⬜ pending | |
 | 11.x | 11 | Reports + approvals + notifications | ⬜ pending | |
 | 12.x | 12 | Hardening, UAT, runbook | ⬜ pending | |

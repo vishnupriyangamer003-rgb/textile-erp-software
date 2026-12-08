@@ -11,6 +11,7 @@ use App\Models\Godown;
 use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\Product;
+use App\Models\ProductionOrder;
 use App\Models\ProductType;
 use App\Models\SalesAllocation;
 use App\Models\SalesOrder;
@@ -124,7 +125,8 @@ class SalesSchemaTest extends TestCase
         }
 
         $this->assertTrue(Schema::hasColumn('sales_production_requirements', 'production_order_id'));
-        $this->assertFalse(Schema::hasTable('production_orders'));
+        // Phase 8 shipped the boundary column; Phase 9 now ships the table it points at.
+        $this->assertTrue(Schema::hasTable('production_orders'));
     }
 
     public function test_so_and_dispatch_numbers_are_unique_per_company_and_company_scoped(): void
@@ -258,6 +260,18 @@ class SalesSchemaTest extends TestCase
             'status' => SalesAllocation::STATUS_RELEASED,
         ]);
 
+        // Phase 9: the boundary column now carries a real FK, so the link
+        // points at an actual production order.
+        $productionOrder = ProductionOrder::create([
+            'company_id' => $this->companyA->id,
+            'order_number' => 'MO-000001',
+            'method' => ProductionOrder::METHOD_ORDER_BASED,
+            'status' => ProductionOrder::STATUS_DRAFT,
+            'product_id' => $this->productA->id,
+            'stock_unit_id' => $this->m->id,
+            'planned_quantity' => 30,
+        ]);
+
         $req = SalesProductionRequirement::create([
             'company_id' => $this->companyA->id,
             'sales_order_id' => $so->id,
@@ -270,7 +284,7 @@ class SalesSchemaTest extends TestCase
             'shortfall_quantity' => 30,
             'fulfilled_quantity' => 12,
             'status' => SalesProductionRequirement::STATUS_LINKED_TO_PRODUCTION,
-            'production_order_id' => 999,
+            'production_order_id' => $productionOrder->id,
         ]);
 
         $this->assertSame(25.0, $alloc1->remainingQuantity());
