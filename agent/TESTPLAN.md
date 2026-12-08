@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-07 — Phase 8 (Sales, M8) COMPLETE (8.1 → 8.2): sales order,
-> allocation, production-requirement and dispatch screens (433 tests, Pint clean, `npm run build` green)**
+> Last run: **2026-12-08 — post-pull verification at `7357fac`: 434 tests / 6,294 assertions,
+> Pint clean, `npm run build` green** (previous: 2026-12-07 Phase 8 close, 433 tests — `7357fac` added one)
 
 ---
 
@@ -158,6 +158,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 8 | availability = on-hand − reserved ✅ (service + `sales.availability` preview + order screens), over-allocation blocked ✅, dispatch reduces FG via `StockPostingService` ✅, allocation/dispatch locked (`lockForUpdate`) ✅, dispatch/SO progress ✅, production shortfall + Phase 9 link ✅, sales screens + `sales` authz pin (23 routes) ✅, demo sales story ✅ | ✅ |
 | 9–10 | consumption identity (issued − returned − wastage == consumed), excess-output allocation, method restrictions per department, completion requires all stages, stage/department balances reconcile to ledger | ⬜ |
 | 11 | report totals reconcile to ledger, approvals enforce state machine, audit log before/after captures | ⬜ |
+| 12 | security pass (authz on every endpoint, mass assignment, upload/attach-drop, CSRF, rate limits), performance (indexes + `EXPLAIN` on hot queries), backup/restore runbook, browser smoke tests, full manual UAT against `doc/*` §15 business rules + §2.1 UX clarity checks — **DoD:** 100% of this matrix green, zero open critical bugs, README + runbook updated | ⬜ |
 
 ---
 
