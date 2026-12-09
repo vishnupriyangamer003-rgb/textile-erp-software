@@ -61,6 +61,7 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 | **16** | Super-Admin Control Plane (Extra) | Customize B2B/mill modes, formal rule/formula overrides, limits & module controls (`x_*` tables in `textilerp`) | ✅ Live |
 | **17** | Super-Admin Software Studio (Extra) | E-com-style custom extra sidebar menus, company branding/colours, custom form fields & dashboard widgets (`x_*`) | ✅ Live |
 | **18** | Bills & Receipts 4-Preset Print UI (Extra) | Super-Admin printable document studio: 4 design presets, paper/QR/signature/batch toggles & live WYSIWYG preview for GRNs, dispatch bills, PO slips & job cards (`x_document_templates`) | ✅ Live |
+| **19** | Human-Scale Safety Net (Extra) | Trash & Restore (with permanent JSON backups & retention), manual per-company DB config, Super-Admin cache clear, 3-month activity log, menu search, Staff Management (salary/role/expense), Company CRUD On/Off display-only switch & human-error test hardening | ⏳ Next |
 
 ---
 
