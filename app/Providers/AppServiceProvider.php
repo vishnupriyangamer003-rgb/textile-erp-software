@@ -6,12 +6,15 @@ use App\Models\User;
 use App\Support\Audit\AuditObserver;
 use App\Support\CurrentCompany;
 use Database\Seeders\DemoDataSeeder;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -40,6 +43,18 @@ class AppServiceProvider extends ServiceProvider
 
         $this->registerAuditTrail();
         $this->registerMigrateSeeding();
+        $this->registerRateLimiters();
+    }
+
+    private function registerRateLimiters(): void
+    {
+        RateLimiter::for('uploads', static fn (Request $request) => Limit::perMinute(30)->by(
+            (string) ($request->user()?->id ?? $request->ip())
+        ));
+
+        RateLimiter::for('exports', static fn (Request $request) => Limit::perMinute(20)->by(
+            (string) ($request->user()?->id ?? $request->ip())
+        ));
     }
 
     /**

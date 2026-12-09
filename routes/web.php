@@ -281,7 +281,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('standards/{standard}/edit', [QualityStandardController::class, 'edit'])->name('standards.edit');
             Route::put('standards/{standard}', [QualityStandardController::class, 'update'])->name('standards.update');
             Route::post('inspections/{inspection}/results', [InspectionController::class, 'storeResults'])->name('inspections.results.store');
-            Route::post('attachments', [QualityAttachmentController::class, 'store'])->name('attachments.store');
+            Route::post('attachments', [QualityAttachmentController::class, 'store'])
+                ->middleware('throttle:uploads')
+                ->name('attachments.store');
             Route::delete('attachments/{attachment}', [QualityAttachmentController::class, 'destroy'])->name('attachments.destroy');
         });
 
@@ -352,7 +354,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('{bom}/versions/{version}/edit', [BomController::class, 'edit'])->name('versions.edit');
             Route::put('{bom}/versions/{version}', [BomController::class, 'update'])->name('versions.update');
             Route::post('{bom}/versions', [BomController::class, 'storeVersion'])->name('versions.store');
-            Route::post('attachments', [BomAttachmentController::class, 'store'])->name('attachments.store');
+            Route::post('attachments', [BomAttachmentController::class, 'store'])
+                ->middleware('throttle:uploads')
+                ->name('attachments.store');
             Route::delete('attachments/{attachment}', [BomAttachmentController::class, 'destroy'])->name('attachments.destroy');
         });
 
@@ -464,7 +468,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('orders/{production_order}/cancel', [ProductionOrderController::class, 'cancel'])->name('orders.cancel');
             Route::post('orders/{production_order}/stages/{production_order_stage}/complete', [ProductionOrderController::class, 'completeStage'])->name('orders.stages.complete');
             Route::put('stages/{production_stage}', [ProductionStageController::class, 'update'])->name('stages.update');
-            Route::post('attachments', [ProductionAttachmentController::class, 'store'])->name('attachments.store');
+            Route::post('attachments', [ProductionAttachmentController::class, 'store'])
+                ->middleware('throttle:uploads')
+                ->name('attachments.store');
             Route::delete('attachments/{attachment}', [ProductionAttachmentController::class, 'destroy'])->name('attachments.destroy');
         });
 
@@ -567,7 +573,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
 
         Route::middleware('permission:reports.export')->group(function () {
-            Route::post('{reportKey}/export', [ReportController::class, 'export'])->name('export');
+            Route::post('{reportKey}/export', [ReportController::class, 'export'])
+                ->middleware('throttle:exports')
+                ->name('export');
             Route::get('exports/{export_job}/download', [ReportController::class, 'download'])->name('exports.download');
         });
     });
