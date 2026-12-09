@@ -108,12 +108,11 @@
 
     @if (app()->isLocal())
         @php
-            $rootPass = filled(env('ROOT_PASSWORD')) ? (string) env('ROOT_PASSWORD') : 'password';
             $demoAccounts = [
-                ['label' => 'Super-Admin (Root)', 'badge' => 'super-admin', 'user' => 'root', 'pass' => $rootPass, 'tone' => 'bg-brand-600/10 text-brand-700 dark:text-brand-300'],
-                ['label' => 'Mill Manager', 'badge' => 'manager', 'user' => 'manager@textileerp.test', 'pass' => 'password', 'tone' => 'bg-teal-500/10 text-teal-700 dark:text-teal-300'],
-                ['label' => 'Line Operator', 'badge' => 'operator', 'user' => 'operator@textileerp.test', 'pass' => 'password', 'tone' => 'bg-amber-500/10 text-amber-700 dark:text-amber-300'],
-                ['label' => 'Viewer (Read-Only)', 'badge' => 'viewer', 'user' => 'viewer@textileerp.test', 'pass' => 'password', 'tone' => 'bg-surface-muted text-surface-soft'],
+                ['label' => 'Developer Super-Admin', 'badge' => 'super-admin', 'user' => 'superadmin', 'pass' => 'password', 'tone' => 'bg-brand-600/10 text-brand-700 dark:text-brand-300'],
+                ['label' => 'Company Admin', 'badge' => 'admin', 'user' => 'admin', 'pass' => 'password', 'tone' => 'bg-violet-500/10 text-violet-700 dark:text-violet-300'],
+                ['label' => 'Mill Manager', 'badge' => 'manager', 'user' => 'manager', 'pass' => 'password', 'tone' => 'bg-teal-500/10 text-teal-700 dark:text-teal-300'],
+                ['label' => 'Line Operator', 'badge' => 'operator', 'user' => 'operator', 'pass' => 'password', 'tone' => 'bg-amber-500/10 text-amber-700 dark:text-amber-300'],
             ];
         @endphp
 

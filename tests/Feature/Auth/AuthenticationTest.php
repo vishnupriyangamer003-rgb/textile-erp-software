@@ -63,7 +63,9 @@ class AuthenticationTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertSee('Quick Access Logins (Local Dev)')
-            ->assertSee('Super-Admin (Root)')
-            ->assertSee('manager@textileerp.test');
+            ->assertSee('Developer Super-Admin')
+            ->assertSee('Company Admin')
+            ->assertSee('superadmin')
+            ->assertSee('admin');
     }
 }

@@ -31,10 +31,11 @@ class DatabaseSeeder extends Seeder
 
         // Local demo logins — development only, never assume these exist in production.
         $demoUsers = [
-            ['email' => 'admin@textileerp.test', 'name' => 'Super Admin', 'role' => 'super-admin'],
-            ['email' => 'manager@textileerp.test', 'name' => 'Store Manager', 'role' => 'manager'],
-            ['email' => 'operator@textileerp.test', 'name' => 'Line Operator', 'role' => 'operator'],
-            ['email' => 'viewer@textileerp.test', 'name' => 'Read Only', 'role' => 'viewer'],
+            ['email' => 'superadmin@textileerp.test', 'username' => 'superadmin', 'name' => 'Developer Super-Admin', 'role' => 'super-admin'],
+            ['email' => 'admin@textileerp.test', 'username' => 'admin', 'name' => 'Company Admin', 'role' => 'admin'],
+            ['email' => 'manager@textileerp.test', 'username' => 'manager', 'name' => 'Store Manager', 'role' => 'manager'],
+            ['email' => 'operator@textileerp.test', 'username' => 'operator', 'name' => 'Line Operator', 'role' => 'operator'],
+            ['email' => 'viewer@textileerp.test', 'username' => 'viewer', 'name' => 'Read Only', 'role' => 'viewer'],
         ];
 
         foreach ($demoUsers as $demo) {
@@ -42,11 +43,17 @@ class DatabaseSeeder extends Seeder
                 ['email' => $demo['email']],
                 [
                     'name' => $demo['name'],
+                    'username' => $demo['username'],
                     'password' => 'password', // hashed by the 'hashed' cast
                     'email_verified_at' => now(),
                     'company_id' => $company->id,
                 ],
             );
+
+            $user->forceFill([
+                'name' => $demo['name'],
+                'username' => $demo['username'],
+            ])->save();
 
             $user->syncRoles([$demo['role']]);
 
