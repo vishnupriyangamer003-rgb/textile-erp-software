@@ -102,7 +102,7 @@ class ShellTest extends TestCase
         $response->assertOk();
         $response->assertSee('Coming soon');
         $response->assertSee('nav-item is-disabled');
-        $response->assertSee('Phase 4');            // roadmap badge
+        $response->assertSee('Phase 10');           // unbuilt WIP & routes roadmap badge
         // Unbuilt modules are rendered as a disabled <span title="Planned for …">, never an <a>.
         $this->assertMatchesRegularExpression(
             '/<span class="nav-item is-disabled" title="Planned for/',
@@ -216,5 +216,35 @@ class ShellTest extends TestCase
         // dialog now, so the question lives in an attribute JS reads safely.
         $response->assertDontSee('onsubmit="return confirm(', false);
         $response->assertDontSee('onclick="return confirm(', false);
+    }
+
+    public function test_dashboard_renders_plain_english_mill_workflow_and_company_kpis(): void
+    {
+        $guestRoleUser = User::factory()->create();
+        $emptyResponse = $this->actingAs($guestRoleUser)->get('/dashboard');
+
+        $emptyResponse->assertOk();
+        $emptyResponse->assertSee('How Your Mill Runs — Step by Step');
+        $emptyResponse->assertSee('Buy Raw Material');
+        $emptyResponse->assertSee('Check Quality First');
+        $emptyResponse->assertSee('Store &amp; Track Rolls', false);
+        $emptyResponse->assertSee('Set Recipes &amp; BOM', false);
+        $emptyResponse->assertSee('Run Production');
+        $emptyResponse->assertSee('Reserve &amp; Dispatch', false);
+        $emptyResponse->assertSee('View restricted');
+
+        Company::create(['name' => 'Clarity Mills', 'code' => 'CLM']);
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $adminResponse = $this->actingAs($admin)->get('/dashboard');
+
+        $adminResponse->assertOk();
+        $adminResponse->assertSee('Approved POs awaiting delivery');
+        $adminResponse->assertSee('Draft &amp; active factory job cards', false);
+        $adminResponse->assertSee('Confirmed buyer orders to ship');
+        $adminResponse->assertSee(route('purchase.orders.index'), false);
+        $adminResponse->assertSee(route('production.orders.index'), false);
+        $adminResponse->assertSee(route('sales.orders.index'), false);
     }
 }

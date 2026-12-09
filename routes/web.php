@@ -35,6 +35,9 @@ use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
 use App\Http\Controllers\Units\PackageController;
 use App\Http\Controllers\Units\UnitController;
+use App\Models\ProductionOrder;
+use App\Models\PurchaseOrder;
+use App\Models\SalesOrder;
 use App\Models\StockBalance;
 use App\Support\CurrentCompany;
 use Illuminate\Support\Facades\Route;
@@ -46,17 +49,35 @@ Route::get('/', [AuthenticatedSessionController::class, 'create'])
 Route::get('/dashboard', function () {
     $companyId = app(CurrentCompany::class)->id();
 
-    // Phase 4 KPI: derived balances only — this reads stock_balances, it never
-    // writes. A null company (first-run install) simply shows no number yet.
+    // Derived read-only KPIs — never mutate ledger or order tables from the dashboard.
+    // A null company (first-run install) displays placeholders until setup begins.
     $stock = $companyId === null ? null : StockBalance::query()
         ->forCompany($companyId)
         ->selectRaw('COALESCE(SUM(quantity), 0) AS on_hand, COALESCE(SUM(reserved), 0) AS promised, COUNT(*) AS addresses')
         ->first();
 
+    $pendingReceipts = $companyId === null ? null : PurchaseOrder::query()
+        ->forCompany($companyId)
+        ->whereIn('status', [PurchaseOrder::STATUS_APPROVED, PurchaseOrder::STATUS_PARTIALLY_RECEIVED])
+        ->count();
+
+    $workInProgress = $companyId === null ? null : ProductionOrder::query()
+        ->forCompany($companyId)
+        ->whereIn('status', [ProductionOrder::STATUS_DRAFT, ProductionOrder::STATUS_IN_PROGRESS])
+        ->count();
+
+    $openSalesOrders = $companyId === null ? null : SalesOrder::query()
+        ->forCompany($companyId)
+        ->whereIn('status', [SalesOrder::STATUS_CONFIRMED, SalesOrder::STATUS_PARTIALLY_DISPATCHED])
+        ->count();
+
     return view('dashboard', [
         'onHand' => $stock === null ? null : round((float) $stock->on_hand, 6),
         'promised' => $stock === null ? null : round((float) $stock->promised, 6),
         'stockAddresses' => $stock === null ? 0 : (int) $stock->addresses,
+        'pendingReceipts' => $pendingReceipts,
+        'workInProgress' => $workInProgress,
+        'openSalesOrders' => $openSalesOrders,
     ]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 

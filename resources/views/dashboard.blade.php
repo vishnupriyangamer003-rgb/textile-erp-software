@@ -1,14 +1,14 @@
 <x-app-layout title="Dashboard">
     <x-page-header
         title="Dashboard"
-        subtitle="Operational overview across purchase, inventory, sales and production. Tiles turn live as each module ships."
+        subtitle="See your entire textile mill in plain words — stock on hand, open deliveries, factory job cards, and buyer orders at a glance."
     >
         <x-slot name="actions">
             <a href="{{ route('profile.edit') }}" class="btn-secondary">Account settings</a>
         </x-slot>
     </x-page-header>
 
-    {{-- KPI row — tiles turn live as each phase ships (PLAN.md §4) --}}
+    {{-- Live KPI row — strictly read-only operational counts for the active company --}}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @if ($onHand === null)
             <x-kpi label="On-hand stock" value="—" hint="Create a company to start the ledger" icon="box" accent="inventory" />
@@ -18,32 +18,133 @@
                    hint="{{ $stockAddresses }} address(es) · {{ rtrim(rtrim(number_format($promised, 6, '.', ''), '0'), '.') }} reserved"
                    icon="box" accent="inventory" />
         @endif
-        <x-kpi label="Pending receipts" value="—" hint="Purchase orders & receipts · Phase 5" icon="cart" accent="purchase" />
-        <x-kpi label="Work in progress" value="—" hint="WIP & routes · Phase 10" icon="route" accent="production" />
-        <x-kpi label="Open sales orders" value="—" hint="Sales · Phase 8" icon="receipt" accent="sales" />
+
+        @if ($pendingReceipts === null)
+            <x-kpi label="Pending receipts" value="—" hint="Approved POs awaiting delivery" icon="cart" accent="brand" />
+        @else
+            <x-kpi label="Pending receipts" :value="(string) $pendingReceipts" hint="Approved POs awaiting delivery" icon="cart" accent="brand" />
+        @endif
+
+        @if ($workInProgress === null)
+            <x-kpi label="Work in progress" value="—" hint="Draft & active factory job cards" icon="route" accent="production" />
+        @else
+            <x-kpi label="Work in progress" :value="(string) $workInProgress" hint="Draft & active factory job cards" icon="route" accent="production" />
+        @endif
+
+        @if ($openSalesOrders === null)
+            <x-kpi label="Open sales orders" value="—" hint="Confirmed buyer orders to ship" icon="receipt" accent="sales" />
+        @else
+            <x-kpi label="Open sales orders" :value="(string) $openSalesOrders" hint="Confirmed buyer orders to ship" icon="receipt" accent="sales" />
+        @endif
     </div>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
-        <x-card title="Module delivery plan" class="lg:col-span-2">
-            <ul class="divide-y divide-surface-line/70">
-                @foreach ([
-                    ['Phase 1', 'Shell, auth, RBAC, design system', 'success'],
-                    ['Phase 2', 'Dynamic masters: products, attributes, variants', 'success'],
-                    ['Phase 3', 'Units, conversions, packages & rolls', 'success'],
-                    ['Phase 4', 'Inventory ledger, balances, transfers', 'success'],
-                    ['Phase 5', 'Purchase orders & goods receipt', 'success'],
-                    ['Phase 7', 'Consumption formula engine & BOM', 'neutral'],
-                    ['Phase 9', 'Manufacturing with excess-output allocation', 'neutral'],
-                    ['Phase 10', 'Production routes, department & stage WIP', 'neutral'],
-                ] as [$phase, $label, $tone])
-                    <li class="flex items-center gap-3 py-3">
-                        <span @class(['pill w-24 shrink-0 justify-center', 'pill-success' => $tone === 'success', 'pill-neutral' => $tone === 'neutral'])">
-                            {{ $phase }}
-                        </span>
-                        <span class="text-sm text-surface-ink">{{ $label }}</span>
-                    </li>
+        <x-card title="How Your Mill Runs — Step by Step" class="lg:col-span-2">
+            <p class="mb-4 text-xs text-surface-soft">
+                Follow material from the supplier gate all the way to the buyer's truck. Click any step your role can access to open it directly.
+            </p>
+
+            @php
+                $millSteps = [
+                    [
+                        'step' => 'Step 1',
+                        'title' => 'Buy Raw Material',
+                        'summary' => 'Raise a Purchase Order and receive yarn or grey fabric into racks (GRN).',
+                        'route' => 'purchase.orders.index',
+                        'permission' => 'purchase.view',
+                        'icon' => 'cart',
+                        'tone' => 'bg-sky-500/10 text-sky-600 dark:text-sky-300',
+                    ],
+                    [
+                        'step' => 'Step 2',
+                        'title' => 'Check Quality First',
+                        'summary' => 'Keep suspect deliveries in QA Hold until Quality releases, reworks, or rejects them.',
+                        'route' => 'quality.inspections.index',
+                        'permission' => 'quality.view',
+                        'icon' => 'shield',
+                        'tone' => 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-300',
+                    ],
+                    [
+                        'step' => 'Step 3',
+                        'title' => 'Store & Track Rolls',
+                        'summary' => 'See exact on-hand, promised, and free quantities across every godown, rack, and roll.',
+                        'route' => 'inventory.stock.index',
+                        'permission' => 'inventory.view',
+                        'icon' => 'box',
+                        'tone' => 'bg-teal-500/10 text-teal-600 dark:text-teal-300',
+                    ],
+                    [
+                        'step' => 'Step 4',
+                        'title' => 'Set Recipes & BOM',
+                        'summary' => 'Calculate exact yarn, dye, and wastage needed before cutting or starting a machine.',
+                        'route' => 'bom.index',
+                        'permission' => 'bom.view',
+                        'icon' => 'function',
+                        'tone' => 'bg-violet-500/10 text-violet-600 dark:text-violet-300',
+                    ],
+                    [
+                        'step' => 'Step 5',
+                        'title' => 'Run Production',
+                        'summary' => 'Issue yarn to job cards, track returns & wastage, and receive finished fabric into store.',
+                        'route' => 'production.orders.index',
+                        'permission' => 'production.view',
+                        'icon' => 'cog',
+                        'tone' => 'bg-amber-500/10 text-amber-600 dark:text-amber-300',
+                    ],
+                    [
+                        'step' => 'Step 6',
+                        'title' => 'Reserve & Dispatch',
+                        'summary' => 'Check free stock for buyer orders, lock rolls for them, and dispatch trucks cleanly.',
+                        'route' => 'sales.orders.index',
+                        'permission' => 'sales.view',
+                        'icon' => 'receipt',
+                        'tone' => 'bg-rose-500/10 text-rose-600 dark:text-rose-300',
+                    ],
+                ];
+            @endphp
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                @foreach ($millSteps as $item)
+                    @php($canOpen = auth()->user()->can($item['permission']))
+                    @if ($canOpen)
+                        <a href="{{ route($item['route']) }}"
+                           class="group flex items-start gap-3 rounded-xl border border-surface-line bg-surface-base/60 p-3.5 transition hover:border-brand-400/70 hover:bg-surface-muted">
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg {{ $item['tone'] }}">
+                                <x-icon :name="$item['icon']" :size="19" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-surface-soft">{{ $item['step'] }}</span>
+                                    <span class="pill pill-success">Live</span>
+                                </span>
+                                <span class="mt-0.5 block text-sm font-bold text-surface-ink group-hover:text-brand-600 dark:group-hover:text-brand-400">
+                                    {{ $item['title'] }}
+                                </span>
+                                <span class="mt-1 block text-xs leading-relaxed text-surface-soft">{{ $item['summary'] }}</span>
+                            </span>
+                        </a>
+                    @else
+                        <div class="flex items-start gap-3 rounded-xl border border-surface-line/70 bg-surface-base/40 p-3.5 opacity-80">
+                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg {{ $item['tone'] }}">
+                                <x-icon :name="$item['icon']" :size="19" />
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-surface-soft">{{ $item['step'] }}</span>
+                                    <span class="pill pill-neutral">View restricted</span>
+                                </span>
+                                <span class="mt-0.5 block text-sm font-bold text-surface-ink">{{ $item['title'] }}</span>
+                                <span class="mt-1 block text-xs leading-relaxed text-surface-soft">{{ $item['summary'] }}</span>
+                            </span>
+                        </div>
+                    @endif
                 @endforeach
-            </ul>
+            </div>
+
+            <div class="mt-4 rounded-xl border border-dashed border-surface-line bg-surface-muted/40 px-4 py-3 text-xs text-surface-soft">
+                <strong class="text-surface-ink">Coming next on the roadmap:</strong>
+                Phase 10 (Department &amp; Stage WIP Routes) · Phase 11 (Reports &amp; Approvals) · Phase 12 (Security &amp; Team UAT) · Phases 13–15 (Zero-Jargon UI Hints, `Ctrl+K` Global Search / QR Slips &amp; Guided Yarn-to-Buyer Traceability).
+            </div>
         </x-card>
 
         <x-card title="Quick start">
@@ -129,10 +230,54 @@
                             @endcan
                         </div>
                     @endcan
+
+                    @can('production.view')
+                        <div class="flex items-center gap-2 rounded-xl border border-surface-line bg-surface-base/60 p-2 transition hover:border-brand-400/60 hover:bg-surface-muted">
+                            <a href="{{ route('production.orders.index') }}" class="flex min-w-0 flex-1 items-center gap-3 p-1">
+                                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-300">
+                                    <x-icon name="cog" :size="18" />
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block font-semibold text-surface-ink">Factory job cards</span>
+                                    <span class="block truncate text-xs text-surface-soft">Start manufacturing &amp; record output</span>
+                                </span>
+                            </a>
+                            @can('production.create')
+                                <a href="{{ route('production.orders.create') }}"
+                                   title="New production order"
+                                   aria-label="New production order"
+                                   class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-surface-line bg-surface-card text-surface-soft transition hover:border-brand-500/50 hover:text-brand-600 dark:hover:text-brand-400">
+                                    <x-icon name="plus" :size="15" />
+                                </a>
+                            @endcan
+                        </div>
+                    @endcan
+
+                    @can('sales.view')
+                        <div class="flex items-center gap-2 rounded-xl border border-surface-line bg-surface-base/60 p-2 transition hover:border-brand-400/60 hover:bg-surface-muted">
+                            <a href="{{ route('sales.orders.index') }}" class="flex min-w-0 flex-1 items-center gap-3 p-1">
+                                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-300">
+                                    <x-icon name="receipt" :size="18" />
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block font-semibold text-surface-ink">Buyer orders &amp; dispatch</span>
+                                    <span class="block truncate text-xs text-surface-soft">Promise free stock &amp; ship goods</span>
+                                </span>
+                            </a>
+                            @can('sales.create')
+                                <a href="{{ route('sales.orders.create') }}"
+                                   title="New sales order"
+                                   aria-label="New sales order"
+                                   class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-surface-line bg-surface-card text-surface-soft transition hover:border-brand-500/50 hover:text-brand-600 dark:hover:text-brand-400">
+                                    <x-icon name="plus" :size="15" />
+                                </a>
+                            @endcan
+                        </div>
+                    @endcan
                 </div>
 
                 <div class="rounded-xl border border-dashed border-surface-line bg-surface-muted/40 px-3.5 py-2.5 text-xs text-surface-soft">
-                    <strong class="text-surface-ink">Next up:</strong> Quality (Phase 6) — inspection criteria, measured results and hold disposition.
+                    <strong class="text-surface-ink">Live status:</strong> Phases 0–9 are active end-to-end. <strong class="text-surface-ink">Next up:</strong> Phase 10 (Department &amp; Stage WIP Routes).
                 </div>
             </div>
         </x-card>
