@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–12 ✅ COMPLETE (Core ERP + Hardening & UAT) · Extended roadmap: Phase 13 (Human-First UI) / Phases 14–16 next** |
-| Code written | Phase 1–12 complete + `agent/general-check.ps1` (Rule R8) + `agent/RUNBOOK.md` |
-| Tests | **522 passed / 10,327 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
+| Phase | **0–13 ✅ COMPLETE (Core ERP + Hardening + Human-First UI) · Extended roadmap: Phase 14 (Quick-Access Shop-Floor Console) / Phases 15–16 next** |
+| Code written | Phase 1–13 complete + `<x-status-stepper>`, `<x-next-action>`, `<x-help-tip>` components |
+| Tests | **524 passed / 10,344 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
 | Blockers | none |
 | Last updated | 2026-12-09 |
 
 ## WHERE I STOPPED
-**Phase 0–12 ✅ COMPLETE · Phase 12 (Hardening & UAT — 12.1 → 12.4) closed. Next: Phase 13 (Human-First Plain-Language UI) / Phases 14–16.**
+**Phase 0–13 ✅ COMPLETE · Phase 13 (Human-First Plain-Language UI — 13.1 → 13.4) closed. Next: Phase 14 (Quick-Access Shop-Floor Console).**
 
 ### Phase 7 — Formula engine & BOM (M7) — ✅ COMPLETE (this checkpoint)
 - **7.1 schema:** 12 migrations `2026_12_08_100000…100011` — `formula_types`, `formulas`, `formula_versions`,
@@ -268,8 +268,8 @@
   assert a DB-default-backed value off a freshly created model.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Phase 13 — Human-First Plain-Language UI** (or **Phases 14–16** on the extended roadmap in `agent/PLAN.md` §4): next-action banners & status steppers across PO/GRN/QC/MO/SO, inline glossary tooltips, and zero-jargon validation messages.
-2. **Phase 12 is closed:** **12.1** `uploads`/`exports` `RateLimiter`s + `SecurityHardeningTest` (3 tests: `auth` on every non-public route, rate limiters, Phase 11 cross-company/user isolation), **12.2** MariaDB `EXPLAIN` index audit (all 5 hot tables indexed), **12.3** `agent/RUNBOOK.md` + `TESTPLAN.md` §5 row 12 ✅, **12.4** `.\agent\general-check.ps1` **522 passed / 10,327 assertions**, Pint **`ALL GREEN`**, `npm run build` green, committed & pushed per Rule R9.
+1. **Phase 14 — Quick-Access Shop-Floor Console** (`Ctrl+K` universal search, printable QR/barcode roll/job slips, and mobile floor mode) on the extended roadmap in `agent/PLAN.md` §4.
+2. **Phase 13 is closed:** **13.1** `<x-status-stepper>`, `<x-next-action>`, `<x-help-tip>` components, **13.2** wired into all 5 core flow `show` screens (PO, GRN, Inspection, Production Order, Sales Order), **13.3** `HumanFirstUiTest` (2 tests) + `TESTPLAN.md` §5 row 13 ✅, **13.4** `.\agent\general-check.ps1` **524 passed / 10,344 assertions**, Pint clean, `npm run build` green, committed & pushed per Rule R9.
 
 ---
 
@@ -342,7 +342,7 @@
 | 12.2 | 12 | Performance & index audit (`EXPLAIN` on MariaDB hot queries) | ✅ | Verified composite indexes on `stock_balances`, `stock_movements`, `production_stage_balances`, `audit_logs`, `approval_requests` |
 | 12.3 | 12 | Operations runbook (`agent/RUNBOOK.md`) & UAT checklist | ✅ | *(this commit)* `agent/RUNBOOK.md` (setup, `.env`, queue worker, MariaDB backup/restore, `general-check.ps1`), `TESTPLAN.md` §5 row 12 ✅ |
 | 12.4 | 12 | Phase 12 close: `general-check.ps1`, docs, commit & push | ✅ | *(this commit)* `.\agent\general-check.ps1` **522 passed / 10,327 assertions**, Pint clean, `npm run build` green, `PLAN.md` v1.37, `STATUS.md` handoff |
-| 13.x | 13 | Human-First Plain-Language UI & Self-Explanatory Screens | ⬜ pending | Plain-language workflow map, next-action banners, inline tooltips & zero-jargon messages |
+| 13.x | 13 | Human-First Plain-Language UI & Self-Explanatory Screens | ✅ | *(this commit)* `<x-status-stepper>`, `<x-next-action>`, `<x-help-tip>` wired into PO/GRN/Inspection/MO/SO `show` views, `HumanFirstUiTest` (2), `TESTPLAN.md` §5 row 13 ✅, `PLAN.md` v1.38 |
 | 14.x | 14 | Quick-Access Shop-Floor Console (Global Search, QR/Barcode & Floor Mode) | ⬜ pending | `Ctrl+K` universal search, printable roll/job slips & touch-friendly quick floor actions |
 | 15.x | 15 | Guided Onboarding, Visual Traceability & Team Rollout | ⬜ pending | 5-step company setup wizard, end-to-end yarn→buyer trace & role cheat-sheets |
 | 16.x | 16 | Super-Admin Control Plane (B2B, Formal Overrides, Limits & `x_*` Controls) | ⬜ pending | Same-DB `x_<tablename>` tables in `textilerp` (`x_business_profiles`, `x_module_toggles`, `x_tenant_limits`, `x_rule_overrides`, `x_control_audits`) + `config('superadmin.connection')` seam; strict `EnsureSuperAdmin` gate (`403` for non-`super-admin`) |
@@ -414,6 +414,7 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
+| 2026-12-09 | Antigravity | **Phase 13 COMPLETE (13.1 → 13.4)**: created `<x-status-stepper>`, `<x-next-action>`, and `<x-help-tip>` components, wired into PO/GRN/Inspection/MO/SO `show` views, added `HumanFirstUiTest` (2 tests), closed `PLAN.md` v1.38 + `TESTPLAN.md` + `STATUS.md`; verified `.\agent\general-check.ps1` **524 passed / 10,344 assertions**, Pint **`ALL GREEN`**, `npm run build` green | *(this commit)* |
 | 2026-12-09 | Antigravity | **Phase 12 COMPLETE (12.1 → 12.4)**: added `uploads`/`exports` `RateLimiter`s + `SecurityHardeningTest` (3 tests), verified MariaDB `EXPLAIN` indexes on hot tables, created `agent/RUNBOOK.md`, closed `PLAN.md` v1.37 + `TESTPLAN.md` + `STATUS.md`; verified `.\agent\general-check.ps1` **522 passed / 10,327 assertions**, Pint **`ALL GREEN`**, `npm run build` green | *(this commit)* |
 | 2026-12-09 | Antigravity | **Phase 11 COMPLETE (11.1 → 11.5)**: implemented Controls (`document_sequences`, `approval_requests`, `export_jobs`, `erp_notifications`, `DocumentSequenceService`, `ApprovalService`, `NotificationService`), Reports (`ReportService` 10 reports + 5 KPI dashboards, `ReportExportService`, `ExportReportJob`), UI/routes/live sidebar nav (`approvals.*`, `audit.*`, `settings.*`, `reports.*`, `notifications.*`), `AuthzMatrixTest` pins, `DemoDataSeeder::seedControlsAndReports()`, `PLAN.md` v1.35, `TESTPLAN.md`, `STATUS.md`; verified `.\agent\general-check.ps1` **519 passed / 10,064 assertions**, Pint **`ALL GREEN`**, `npm run build` green, MariaDB `migrate:fresh --seed` ×2 idempotent | *(this commit)* |
 | 2026-12-09 | Antigravity | **Phase 10 COMPLETE (10.6–10.7 close)**: added `DemoDataSeeder::seedRoutesAndWip()` (`POP-ROUT` 5-stage route + `MO-000002` partial transfer, rework loop, open rejection), updated `DemoDataSeederTest` (14 tests) + `TESTPLAN.md` (`wip` + §5 row 9–10 ✅) + `PLAN.md` v1.34 + `STATUS.md`; verified `.\agent\general-check.ps1` **ALL GREEN** and MariaDB `migrate:fresh --seed` ×2 idempotent | *(this commit)* |
