@@ -39,6 +39,7 @@ use App\Http\Controllers\Sales\SalesAllocationController;
 use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
+use App\Http\Controllers\SuperAdmin\StudioController;
 use App\Http\Controllers\Ui\FloorConsoleController;
 use App\Http\Controllers\Ui\GlobalSearchController;
 use App\Http\Controllers\Ui\HandbookController;
@@ -753,4 +754,13 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
         Route::put('companies/{company}/modules', [ControlPlaneController::class, 'updateModules'])->name('modules.update');
         Route::put('companies/{company}/limits', [ControlPlaneController::class, 'updateLimits'])->name('limits.update');
         Route::put('companies/{company}/rules', [ControlPlaneController::class, 'updateRules'])->name('rules.update');
+
+        Route::get('companies/{company}/studio', [StudioController::class, 'show'])->name('studio.show');
+        Route::put('companies/{company}/studio/branding', [StudioController::class, 'updateBranding'])->name('studio.branding.update');
+        Route::post('companies/{company}/studio/menus', [StudioController::class, 'storeMenu'])->name('studio.menus.store');
+        Route::delete('companies/{company}/studio/menus/{menu}', [StudioController::class, 'destroyMenu'])->name('studio.menus.destroy');
+        Route::post('companies/{company}/studio/fields', [StudioController::class, 'storeField'])->name('studio.fields.store');
+        Route::delete('companies/{company}/studio/fields/{field}', [StudioController::class, 'destroyField'])->name('studio.fields.destroy');
+        Route::post('companies/{company}/studio/widgets', [StudioController::class, 'storeWidget'])->name('studio.widgets.store');
+        Route::delete('companies/{company}/studio/widgets/{widget}', [StudioController::class, 'destroyWidget'])->name('studio.widgets.destroy');
     });

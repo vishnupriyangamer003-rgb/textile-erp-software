@@ -118,10 +118,15 @@
                                     Godowns: {{ $controls['limits']['max_godowns'] ?? '∞' }} ·
                                     Products: {{ $controls['limits']['max_products'] ?? '∞' }}
                                 </td>
-                                <td class="text-right">
-                                    <a href="{{ route('superadmin.show', $company) }}" class="btn-secondary">
-                                        Configure
-                                    </a>
+                                <td class="text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-2">
+                                        <a href="{{ route('superadmin.studio.show', $company) }}" class="btn-secondary">
+                                            Software Studio
+                                        </a>
+                                        <a href="{{ route('superadmin.show', $company) }}" class="btn-secondary">
+                                            Configure
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

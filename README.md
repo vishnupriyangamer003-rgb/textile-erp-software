@@ -39,7 +39,7 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 
 ---
 
-## Current Module Status (Phases 0–16 Live · Phases 17–18 Planned)
+## Current Module Status (Phases 0–17 Live · Phase 18 Planned)
 
 | Phase | Module | Plain-English Meaning | Status |
 |---|---|---|---|
@@ -52,14 +52,14 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 | **7** | Formula Engine & BOM | Safe unit-aware recipes, versioning/approvals, and multi-level Bill of Materials | ✅ Live |
 | **8** | Sales & Dispatches | Sales orders, real-time availability check, stock reservations, and dispatch posting | ✅ Live |
 | **9** | Manufacturing | Production orders (`MO-`), yarn/fabric issue, return/wastage tracking, good & excess output | ✅ Live |
-| **10** | Routes & WIP | Department-by-department stage moves (Knitting → Dyeing → Finishing) and WIP balances | ⏳ Next |
-| **11** | Reports & Approvals | Management KPI reports, Excel/PDF exports, approval queues, notifications & attachments | ⏳ Planned |
-| **12** | Hardening & UAT | Security audit, query tuning, backup runbook, and full mill-team rehearsal | ⏳ Planned |
-| **13** | Human-First UI (Extra) | Plain-English next-action banners, status steppers & zero-jargon inline help on every screen | ⏳ Planned |
-| **14** | Quick Floor Console (Extra) | `Ctrl+K` universal search, printable QR/barcode roll slips & tablet big-button floor mode | ⏳ Planned |
-| **15** | Onboarding & Traceability (Extra) | 5-step first-mill wizard & visual "Yarn Supplier → Buyer Dispatch" lot traceability tree | ⏳ Planned |
+| **10** | Routes & WIP | Department-by-department stage moves (Knitting → Dyeing → Finishing) and WIP balances | ✅ Live |
+| **11** | Reports & Approvals | Management KPI reports, Excel/PDF exports, approval queues, notifications & attachments | ✅ Live |
+| **12** | Hardening & UAT | Security audit, query tuning, backup runbook, and full mill-team rehearsal | ✅ Live |
+| **13** | Human-First UI (Extra) | Plain-English next-action banners, status steppers & zero-jargon inline help on every screen | ✅ Live |
+| **14** | Quick Floor Console (Extra) | `Ctrl+K` universal search, printable QR/barcode roll slips & tablet big-button floor mode | ✅ Live |
+| **15** | Onboarding & Traceability (Extra) | 5-step first-mill wizard & visual "Yarn Supplier → Buyer Dispatch" lot traceability tree | ✅ Live |
 | **16** | Super-Admin Control Plane (Extra) | Customize B2B/mill modes, formal rule/formula overrides, limits & module controls (`x_*` tables in `textilerp`) | ✅ Live |
-| **17** | Super-Admin Software Studio (Extra) | E-com-style custom extra sidebar menus, company branding/colours, custom form fields & dashboard widgets (`x_*`) | ⏳ Next |
+| **17** | Super-Admin Software Studio (Extra) | E-com-style custom extra sidebar menus, company branding/colours, custom form fields & dashboard widgets (`x_*`) | ✅ Live |
 | **18** | Bills, Receipts & 4-Preset UI (Extra) | 4 Super-Admin-selectable printable Bill/Challan/Receipt layouts (Classic A4, Modern SaaS, 80mm Thermal, Audit Sheet) (`x_document_templates`) | ⏳ Planned |
 
 ---

@@ -28,6 +28,7 @@ use App\Support\Masters\VariantEngine;
 use App\Support\Masters\VariantException;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
 use App\Support\SuperAdmin\SuperAdminException;
+use App\Support\SuperAdmin\SuperAdminStudioService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
@@ -117,6 +118,13 @@ class ProductController extends Controller
 
             $this->saveAttributeValues($product, $request);
 
+            app(SuperAdminStudioService::class)->saveEntityFieldValues(
+                $companyId,
+                'products',
+                $product->id,
+                $request->input('custom_fields', []),
+            );
+
             return $product;
         });
 
@@ -150,6 +158,13 @@ class ProductController extends Controller
             ]);
 
             $this->saveAttributeValues($product, $request);
+
+            app(SuperAdminStudioService::class)->saveEntityFieldValues(
+                $product->company_id,
+                'products',
+                $product->id,
+                $request->input('custom_fields', []),
+            );
         });
 
         return redirect()->route('masters.products.index')

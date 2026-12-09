@@ -4,7 +4,10 @@
         :subtitle="'Company code: ' . $company->code . ' — Changes apply immediately and write an immutable row to x_control_audits.'"
     >
         <x-slot name="actions">
-            <a href="{{ route('superadmin.index') }}" class="btn-secondary">All companies</a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('superadmin.studio.show', $company) }}" class="btn-primary">Software Studio</a>
+                <a href="{{ route('superadmin.index') }}" class="btn-secondary">All companies</a>
+            </div>
         </x-slot>
     </x-page-header>
 

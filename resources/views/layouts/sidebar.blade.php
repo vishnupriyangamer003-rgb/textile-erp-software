@@ -54,13 +54,30 @@
        class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-surface-line bg-surface-card transition-[transform,width] duration-200 ease-out lg:w-64 lg:translate-x-0"
        :class="$store.sidebar.mobileOpen ? 'translate-x-0' : '-translate-x-full'">
 
+    @php
+        $studioSidebar = app(\App\Support\SuperAdmin\SuperAdminStudioResolver::class)->forCompany(
+            app(\App\Support\CurrentCompany::class)->id()
+        );
+        $brandName = $studioSidebar['branding']['display_name'] ?? config('app.name');
+        $brandTagline = $studioSidebar['branding']['tagline'] ?? 'Textile ERP';
+        $customMenuGroups = collect($studioSidebar['menus'] ?? [])
+            ->filter(function (array $item): bool {
+                if (empty($item['required_permission'])) {
+                    return true;
+                }
+
+                return (bool) auth()->user()?->can($item['required_permission']);
+            })
+            ->groupBy('group_label');
+    @endphp
+
     {{-- Brand --}}
     <div class="sidebar-brand flex h-16 shrink-0 items-center gap-3 border-b border-surface-line px-5">
         <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3">
-            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-black text-white shadow-md shadow-brand-500/30">T</span>
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-black text-white shadow-md shadow-brand-500/30">{{ mb_substr($brandName, 0, 1) }}</span>
             <div class="sidebar-label min-w-0 leading-tight">
-                <div class="truncate text-sm font-bold text-surface-ink">{{ config('app.name') }}</div>
-                <div class="text-[11px] font-medium uppercase tracking-widest text-surface-soft">Textile ERP</div>
+                <div class="truncate text-sm font-bold text-surface-ink">{{ $brandName }}</div>
+                <div class="text-[11px] font-medium uppercase tracking-widest text-surface-soft">{{ $brandTagline }}</div>
             </div>
         </a>
         <button type="button"
@@ -85,6 +102,20 @@
                        @if ($isActive) aria-current="page" @endif>
                         <x-icon :name="$item['icon'] ?? 'grid'" :size="18" />
                         <span class="sidebar-label truncate">{{ $item['label'] }}</span>
+                    </a>
+                @endforeach
+            </div>
+        @endforeach
+
+        @foreach ($customMenuGroups as $customGroupLabel => $customItems)
+            <div class="nav-group-label sidebar-label">{{ $customGroupLabel }}</div>
+            <div class="space-y-0.5">
+                @foreach ($customItems as $customItem)
+                    <a href="{{ $customItem['target_url'] }}"
+                       title="{{ $customItem['label'] }}"
+                       class="nav-item">
+                        <x-icon :name="$customItem['icon'] ?? 'grid'" :size="18" />
+                        <span class="sidebar-label truncate">{{ $customItem['label'] }}</span>
                     </a>
                 @endforeach
             </div>

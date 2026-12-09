@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-09 — Phase 16 COMPLETE (Super-Admin Control Plane `x_*`): 538 tests / 10,573 assertions,
-> Pint clean, `npm run build` green** (previous: Phase 15, 532 tests)
+> Last run: **2026-12-09 — Phase 17 COMPLETE (Super-Admin Software Studio): 547 tests / 10,740 assertions,
+> Pint clean, `npm run build` green** (previous: Phase 16, 538 tests)
 
 ---
 
@@ -168,7 +168,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 14 | quick-access floor console: `Ctrl+K` global search scoped by company & permission, printable QR/barcode roll & job-card slips, mobile viewport touch console & saved filter presets | ✅ |
 | 15 | guided onboarding & traceability: 5-step company setup checklist reflects live DB completion state, end-to-end yarn→buyer trace tree scoped & bounded, role cheat-sheets | ✅ |
 | 16 | super-admin control plane (`x_*` tables in `textilerp`): non-`super-admin` (incl. `admin`) receives `403` on `/superadmin/*`, tenant quotas block `(limit + 1)`-th record cleanly, disabled module hidden & blocked, read-only freeze stops writes, B2B/formal overrides stay tenant-isolated & write immutable `x_control_audits` | ✅ |
-| 17 | super-admin software studio (`x_custom_menus`, `x_tenant_branding`, `x_custom_fields`, `x_dashboard_widgets`): non-`super-admin` receives `403` on studio routes, custom menus render per company & block `javascript:` URLs, branding & custom fields validate and isolate per company, zero Super-Admin builder leaks | ⬜ |
+| 17 | super-admin software studio (`x_custom_menus`, `x_tenant_branding`, `x_custom_fields`, `x_dashboard_widgets`): non-`super-admin` receives `403` on studio routes, custom menus render per company & block `javascript:` URLs, branding & custom fields validate and isolate per company, zero Super-Admin builder leaks ✅ (`SuperAdminStudioTest` 4: 403 gates incl. `admin`, `javascript:`/`data:` URL refusal with nothing written, per-company branding/menu/widget isolation + permission-gated menu + zero `/superadmin` leaks + `x_control_audits` rows, custom-field render/required/typed validation & persistence on products) | ✅ |
 | 18 | operational bills & receipts UI (`x_document_templates`): non-`super-admin` receives `403` on `/superadmin/.../templates`, 4 presets (`classic_a4`, `modern_minimal_saas`, `thermal_80mm`, `detailed_traceability`) switch cleanly per company without cross-tenant leakage, quantity-only invariant preserved | ⬜ |
 
 ---

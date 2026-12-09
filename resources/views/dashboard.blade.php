@@ -9,6 +9,40 @@
         </x-slot>
     </x-page-header>
 
+    @php
+        $studioWidgets = app(\App\Support\SuperAdmin\SuperAdminStudioResolver::class)->forCompany(
+            app(\App\Support\CurrentCompany::class)->id()
+        )['widgets'] ?? [];
+    @endphp
+
+    @if (! empty($studioWidgets))
+        <div class="mb-6 grid gap-4 md:grid-cols-2">
+            @foreach ($studioWidgets as $widget)
+                @php
+                    $borderTone = match ($widget['tone'] ?? 'info') {
+                        'success' => 'border-s-emerald-500',
+                        'warning' => 'border-s-amber-500',
+                        'brand' => 'border-s-brand-500',
+                        default => 'border-s-sky-500',
+                    };
+                @endphp
+                <div class="erp-card border-s-4 {{ $borderTone }} p-4 flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-bold text-surface-ink">{{ $widget['title'] }}</div>
+                        <p class="mt-1 text-xs text-surface-soft">{{ $widget['body'] }}</p>
+                    </div>
+                    @if (! empty($widget['link_url']))
+                        <div>
+                            <a href="{{ $widget['link_url'] }}" class="btn-secondary !py-1 !px-3 !text-xs">
+                                {{ $widget['link_label'] ?: 'Open' }}
+                            </a>
+                        </div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     {{-- Live KPI row — strictly read-only operational counts for the active company --}}
     <div class="erp-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @if ($onHand === null)

@@ -218,6 +218,8 @@
             </div>
         @endif
 
+        <x-custom-fields entity-type="products" :entity-id="$product?->id" />
+
         @if ($inactiveValues->isNotEmpty())
             <div class="mt-6 rounded-lg border border-surface-line bg-surface-muted/50 p-4">
                 <p class="text-xs font-bold uppercase tracking-wider text-surface-soft">Historical inactive attribute values (preserved)</p>

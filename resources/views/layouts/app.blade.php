@@ -54,6 +54,24 @@
     </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    @php
+        $studioBranding = app(\App\Support\SuperAdmin\SuperAdminStudioResolver::class)->forCompany(
+            app(\App\Support\CurrentCompany::class)->id()
+        )['branding'] ?? [];
+    @endphp
+    @if (! empty($studioBranding['primary_color']) || ! empty($studioBranding['accent_color']))
+        <style>
+            :root {
+                @if (! empty($studioBranding['primary_color']))
+                --studio-primary: {{ $studioBranding['primary_color'] }};
+                @endif
+                @if (! empty($studioBranding['accent_color']))
+                --studio-accent: {{ $studioBranding['accent_color'] }};
+                @endif
+            }
+        </style>
+    @endif
 </head>
 <body class="font-sans">
 <div x-data class="min-h-screen">
@@ -247,7 +265,16 @@
         </main>
 
         <footer class="mt-auto border-t border-surface-line px-5 py-4 text-xs text-surface-soft">
-            © {{ date('Y') }} {{ config('app.name') }} — operational textile ERP (Accounts & Finance out of scope)
+            @php
+                $studioFooter = app(\App\Support\SuperAdmin\SuperAdminStudioResolver::class)->forCompany(
+                    app(\App\Support\CurrentCompany::class)->id()
+                )['branding']['footer_text'] ?? null;
+            @endphp
+            @if (! empty($studioFooter))
+                {{ $studioFooter }}
+            @else
+                © {{ date('Y') }} {{ config('app.name') }} — operational textile ERP (Accounts & Finance out of scope)
+            @endif
         </footer>
     </div>
 </div>
