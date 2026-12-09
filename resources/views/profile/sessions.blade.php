@@ -12,7 +12,7 @@
         {{-- Multi-Tab Browser Vault --}}
         <x-card title="Multi-Tab Account Vault" class="lg:col-span-2">
             <p class="mb-4 text-xs text-surface-soft">
-                Each browser tab keeps its own active login via <code class="font-mono">sessionStorage</code> so you can use Super-Admin and Mill accounts side-by-side without overwriting each other.
+                Each browser tab keeps its own active login via <code class="font-mono">sessionStorage</code> so you can use multiple accounts side-by-side without overwriting each other.
             </p>
 
             @if (count($vaultAccounts) === 0)
@@ -58,9 +58,11 @@
                 <a href="{{ route('login') }}" target="_blank" class="btn-secondary">
                     <x-icon name="plus" :size="15" /> Open Mill Login in New Tab
                 </a>
-                <a href="{{ route('superadmin.login') }}" target="_blank" class="btn-secondary">
-                    <x-icon name="shield" :size="15" /> Open /super-admin in New Tab
-                </a>
+                @if (auth()->user()?->hasRole('super-admin'))
+                    <a href="{{ route('superadmin.login') }}" target="_blank" class="btn-secondary">
+                        <x-icon name="shield" :size="15" /> Open /super-admin in New Tab
+                    </a>
+                @endif
             </div>
         </x-card>
 

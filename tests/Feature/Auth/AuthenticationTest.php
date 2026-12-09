@@ -64,6 +64,14 @@ class AuthenticationTest extends TestCase
             ->assertOk()
             ->assertSee('Mill Logins (Local Dev)')
             ->assertSee('Company Admin')
-            ->assertSee('Developer? /super-admin');
+            ->assertDontSee('/super-admin')
+            ->assertDontSee('superadmin')
+            ->assertDontSee('Developer?');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('/super-admin')
+            ->assertDontSee('superadmin')
+            ->assertDontSee('Developer?');
     }
 }

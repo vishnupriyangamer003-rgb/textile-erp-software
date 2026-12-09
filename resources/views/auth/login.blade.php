@@ -127,9 +127,7 @@
              }">
             <div class="mb-2 flex items-center justify-between">
                 <span class="font-bold uppercase tracking-wider text-surface-soft">Mill Logins (Local Dev)</span>
-                <a href="{{ route('superadmin.login') }}" class="text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">
-                    Developer? /super-admin →
-                </a>
+                <span class="text-[10px] text-surface-soft">1-click fill</span>
             </div>
 
             <div class="space-y-1.5">

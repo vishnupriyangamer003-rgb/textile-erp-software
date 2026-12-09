@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -13,15 +14,29 @@ class SessionSettingsTest extends TestCase
 
     public function test_authenticated_user_can_view_advanced_session_and_login_settings(): void
     {
-        $user = User::factory()->create();
+        $this->seed(RolePermissionSeeder::class);
 
-        $this->actingAs($user)
+        $companyAdmin = User::factory()->create();
+        $companyAdmin->assignRole('admin');
+
+        $this->actingAs($companyAdmin)
             ->get('/profile/sessions')
             ->assertOk()
             ->assertSee('Advanced Session &amp; Login Settings', false)
             ->assertSee('Multi-Tab Account Vault')
             ->assertSee('Browser Tab &amp; Sync Controls', false)
-            ->assertSee('Active Browser &amp; Device Sessions', false);
+            ->assertSee('Active Browser &amp; Device Sessions', false)
+            ->assertDontSee('/super-admin')
+            ->assertDontSee('Super-Admin');
+
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole('super-admin');
+
+        $this->actingAs($superAdmin)
+            ->get('/profile/sessions')
+            ->assertOk()
+            ->assertSee('/super-admin')
+            ->assertSee('Open /super-admin in New Tab');
     }
 
     public function test_user_can_revoke_other_sessions_and_vault_accounts_safely(): void

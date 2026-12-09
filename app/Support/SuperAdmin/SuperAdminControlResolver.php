@@ -132,7 +132,7 @@ class SuperAdminControlResolver
 
         if ($limit !== null && $currentCount >= $limit) {
             throw new SuperAdminException(
-                "Plan limit reached: this company is limited to {$limit} {$resourceLabel}(s). Ask Super-Admin to increase the quota."
+                "Plan limit reached: this company is limited to {$limit} {$resourceLabel}(s). Ask your platform administrator to increase the quota."
             );
         }
     }

@@ -89,10 +89,15 @@ class SuperAdminControlPlaneTest extends TestCase
             ])->assertForbidden();
         }
 
-        $this->actingAs($this->companyAdmin)
-            ->get('/dashboard')
-            ->assertOk()
-            ->assertDontSee('Super-Admin Control');
+        foreach (['/dashboard', '/profile', '/profile/sessions', '/organisation/companies'] as $millPage) {
+            $this->actingAs($this->companyAdmin)
+                ->get($millPage)
+                ->assertOk()
+                ->assertDontSee('Super-Admin Control')
+                ->assertDontSee('Platform Control')
+                ->assertDontSee('/super-admin')
+                ->assertDontSee('/superadmin');
+        }
 
         $superDashboard = $this->actingAs($this->superAdmin)
             ->get('/dashboard')
