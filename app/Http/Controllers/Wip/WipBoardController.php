@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Wip;
 
 use App\Http\Controllers\Controller;
 use App\Models\Department;
+use App\Models\Godown;
 use App\Models\ProductionOrder;
 use App\Models\ProductionStage;
 use App\Models\ProductionStageBalance;
@@ -123,14 +124,16 @@ class WipBoardController extends Controller
             ->where('company_id', $productionOrder->company_id)
             ->pluck('name', 'id');
 
-        return view('wip.orders.show', [
-            'order' => $productionOrder,
-            'summary' => $wip->stageSummary($productionOrder),
-            'balances' => $wip->stageBalances($productionOrder)->map(function (ProductionStageBalance $balance) use ($stageNames, $departmentNames, $ageingDays): array {
+        $balances = $wip->stageBalances($productionOrder);
+
+        $positions = $balances
+            ->map(function (ProductionStageBalance $balance) use ($stageNames, $departmentNames, $ageingDays): array {
                 $stageId = $balance->production_stage_id !== null ? (int) $balance->production_stage_id : null;
                 $departmentId = $balance->department_id !== null ? (int) $balance->department_id : null;
 
                 return [
+                    'stage_id' => $stageId,
+                    'department_id' => $departmentId,
                     'stage' => $stageId === null
                         ? 'Production (default stage)'
                         : (string) ($stageNames[$stageId] ?? "Stage #{$stageId}"),
@@ -143,9 +146,53 @@ class WipBoardController extends Controller
                     'scrap' => round((float) $balance->scrap_quantity, WipPostingService::PRECISION),
                     'ageing_days' => $ageingDays,
                 ];
-            }),
+            })
+            ->values();
+
+        // "before → change → after" preview: balances keyed exactly the way
+        // WipPostingService resolves a position (stage|department, NULL-safe).
+        $positionsJson = [];
+        foreach ($positions as $position) {
+            $positionsJson[$this->positionKey($position['stage_id'], $position['department_id'])] = [
+                'good' => $position['good'],
+                'rework' => $position['rework'],
+                'rejected' => $position['rejected'],
+                'scrap' => $position['scrap'],
+            ];
+        }
+
+        $stageOptions = $productionOrder->stages()
+            ->with(['stage', 'department'])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        return view('wip.orders.show', [
+            'order' => $productionOrder,
+            'summary' => $wip->stageSummary($productionOrder),
+            'balances' => $positions,
             'ageingDays' => $ageingDays,
             'hasWip' => $productionOrder->hasWip(),
+            // Floor actions disappear once the order is closed: the ledger
+            // is history at that point, never reopened by a screen.
+            'isOpen' => ! in_array($productionOrder->status, [
+                ProductionOrder::STATUS_COMPLETED,
+                ProductionOrder::STATUS_CANCELLED,
+            ], true),
+            'stageOptions' => $stageOptions,
+            'departments' => Department::query()
+                ->where('company_id', $productionOrder->company_id)
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'code', 'name']),
+            'godowns' => Godown::query()
+                ->where('company_id', $productionOrder->company_id)
+                ->where('is_active', true)
+                ->with(['locations' => fn ($query) => $query->where('is_active', true)->orderBy('code')])
+                ->orderBy('name')
+                ->get(),
+            'attachments' => $productionOrder->attachments()->latest()->get(),
+            'positionsJson' => $positionsJson,
         ]);
     }
 
