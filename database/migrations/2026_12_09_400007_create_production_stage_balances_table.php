@@ -34,7 +34,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('company_id')->constrained('companies')->restrictOnDelete();
             $table->foreignId('production_order_id')->constrained('production_orders')->restrictOnDelete();
-            $table->foreignId('production_stage_id')->constrained('production_stages')->restrictOnDelete();
+            $table->foreignId('production_stage_id')->nullable()->constrained('production_stages')->restrictOnDelete();
             $table->foreignId('department_id')->nullable()->constrained('departments')->restrictOnDelete();
 
             $table->decimal('good_quantity', 20, 6)->default(0);

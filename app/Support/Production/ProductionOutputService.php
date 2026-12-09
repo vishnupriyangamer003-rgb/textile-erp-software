@@ -7,10 +7,12 @@ use App\Models\ProductionOrder;
 use App\Models\ProductionOrderSalesOrderLink;
 use App\Models\ProductionOutput;
 use App\Models\ProductionOutputAllocation;
+use App\Models\ProductionStageEntry;
 use App\Models\SalesProductionRequirement;
 use App\Models\User;
 use App\Support\Inventory\InventoryException;
 use App\Support\Inventory\StockPostingService;
+use App\Support\Wip\WipPostingService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,6 +37,7 @@ class ProductionOutputService
 
     public function __construct(
         private readonly StockPostingService $stockPosting,
+        private readonly WipPostingService $wip,
     ) {}
 
     /**
@@ -134,6 +137,21 @@ class ProductionOutputService
                 'received_rework_quantity' => round((float) $locked->received_rework_quantity + $rework, self::PRECISION),
                 'received_scrap_quantity' => round((float) $locked->received_scrap_quantity + $scrap, self::PRECISION),
             ])->save();
+
+            // PLAN Phase 10, decision D5: the output draws the batch down
+            // off the floor; authorised excess (doc 11.3) is topped up with
+            // a visible "Excess production above plan" entry first, so WIP
+            // can never go negative. No-op when the order has no WIP rows.
+            $this->wip->consumeForOutput($locked, [
+                ProductionStageEntry::BUCKET_GOOD => $good,
+                ProductionStageEntry::BUCKET_REJECTED => $rejected,
+                ProductionStageEntry::BUCKET_REWORK => $rework,
+                ProductionStageEntry::BUCKET_SCRAP => $scrap,
+            ], [
+                'production_order_stage_id' => $data['production_order_stage_id'] ?? null,
+                'user_id' => $actor->id,
+                'reference' => $locked->order_number,
+            ]);
 
             if ($locked->method === ProductionOrder::METHOD_ORDER_BASED && $good > 0) {
                 $this->allocateGoodOutput($locked, $output, $actor);

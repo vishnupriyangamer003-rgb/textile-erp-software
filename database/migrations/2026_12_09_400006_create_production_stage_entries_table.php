@@ -44,7 +44,11 @@ return new class extends Migration
 
             $table->foreignId('production_order_stage_id')->nullable()
                 ->constrained('production_order_stages')->restrictOnDelete();
-            $table->foreignId('production_stage_id')->constrained('production_stages')->restrictOnDelete();
+            // Nullable on purpose (PLAN decision D3): an order created before
+            // any stage was configured carries the single default "Production"
+            // snapshot row with `production_stage_id = NULL`, and it must still
+            // be visible on the WIP board ("no order is ever invisible").
+            $table->foreignId('production_stage_id')->nullable()->constrained('production_stages')->restrictOnDelete();
             $table->foreignId('department_id')->nullable()->constrained('departments')->restrictOnDelete();
 
             $table->string('type', 16);              // inward | outward | transfer | return | reject | rework | scrap | adjust

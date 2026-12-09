@@ -10,6 +10,7 @@ use App\Models\ProductionMaterialRequirement;
 use App\Models\ProductionOrder;
 use App\Models\ProductionOrderSalesOrderLink;
 use App\Models\ProductionOrderStage;
+use App\Models\ProductionRoute;
 use App\Models\ProductionStage;
 use App\Models\ProductUnitSetting;
 use App\Models\ProductVariant;
@@ -24,6 +25,8 @@ use App\Support\Bom\BomService;
 use App\Support\Controls\AttachmentService;
 use App\Support\Units\UnitConversionException;
 use App\Support\Units\UnitConverter;
+use App\Support\Wip\RouteResolver;
+use App\Support\Wip\WipPostingService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -46,6 +49,8 @@ class ProductionOrderService
         private readonly BomService $bomService,
         private readonly BomExplosionService $bomExplosion,
         private readonly UnitConverter $converter,
+        private readonly RouteResolver $routeResolver,
+        private readonly WipPostingService $wip,
     ) {}
 
     /**
@@ -111,7 +116,25 @@ class ProductionOrderService
                 'created_by' => $actor->id,
             ]);
 
-            $this->snapshotStages($order, $companyId);
+            // PLAN Phase 10, decision D6: bind the route that applies to this
+            // product/variant/process AT CREATION and copy its stage sequence
+            // onto the order, so every later route edit affects FUTURE orders
+            // only. No matching route (or a route without stages) keeps the
+            // plain Phase 9 snapshot — behaviour is unchanged for companies
+            // that have not configured routes yet.
+            $route = $this->routeResolver->matchRoute($order);
+
+            if ($route !== null && $route->routeStages()->where('is_active', true)->exists()) {
+                $order->forceFill([
+                    'production_route_id' => $route->id,
+                    'production_route_code' => $route->code,
+                    'production_route_name' => $route->name,
+                ])->save();
+            } else {
+                $route = null;
+            }
+
+            $this->snapshotStages($order, $companyId, $route);
 
             $links = (array) ($data['links'] ?? []);
 
@@ -149,7 +172,7 @@ class ProductionOrderService
      */
     public function start(ProductionOrder $order, User $actor): ProductionOrder
     {
-        return DB::transaction(function () use ($order): ProductionOrder {
+        return DB::transaction(function () use ($order, $actor): ProductionOrder {
             $locked = $this->lockOrder($order, [ProductionOrder::STATUS_DRAFT], 'start');
 
             if ($locked->method === ProductionOrder::METHOD_ORDER_BASED && ! $locked->links()->exists()) {
@@ -162,6 +185,11 @@ class ProductionOrderService
                 'status' => ProductionOrder::STATUS_IN_PROGRESS,
                 'started_at' => now(),
             ])->save();
+
+            // PLAN Phase 10, decision D3: the planned batch stands on the
+            // floor from stage one the moment the order starts, so the WIP
+            // board never shows an in-progress order as invisible.
+            $this->putBatchOnTheFloor($locked, $actor);
 
             return $locked;
         });
@@ -329,6 +357,19 @@ class ProductionOrderService
                 'completed_by' => $actor->id,
             ])->save();
 
+            // PLAN Phase 10, decision D4: everything still good at this
+            // stage moves to the next one in the same transaction (a
+            // no-op at the last stage, and a no-op when the order never
+            // put a batch on the floor).
+            $nextStage = $this->stageAfter($locked, $lockedStage);
+
+            if ($nextStage !== null) {
+                $this->wip->advance($locked, $lockedStage, $nextStage, [
+                    'user_id' => $actor->id,
+                    'reason' => 'Stage completed',
+                ]);
+            }
+
             return $lockedStage;
         });
     }
@@ -378,6 +419,10 @@ class ProductionOrderService
                 'completed_by' => $actor->id,
             ])->save();
 
+            // PLAN Phase 10: anything still on the floor leaves it now
+            // (no-op when the order never put a batch on the floor).
+            $this->wip->closeOnCompletion($locked, 'Order completed', ['user_id' => $actor->id]);
+
             return $locked;
         });
     }
@@ -414,6 +459,10 @@ class ProductionOrderService
                 'cancelled_at' => now(),
                 'cancelled_by' => $actor->id,
             ])->save();
+
+            // PLAN Phase 10: the batch leaves the floor with the cancelled
+            // order, stamped with the reason (no-op without WIP rows).
+            $this->wip->closeOnCompletion($locked, 'Order cancelled', ['user_id' => $actor->id]);
 
             SalesProductionRequirement::query()
                 ->where('production_order_id', $locked->id)
@@ -474,6 +523,48 @@ class ProductionOrderService
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /**
+     * PLAN Phase 10, D3: post the planned quantity as good WIP at the
+     * order's first stage. Skipped when the order already carries WIP rows
+     * (idempotence) or has no stage row at all.
+     */
+    private function putBatchOnTheFloor(ProductionOrder $order, User $actor): void
+    {
+        if ($order->hasWip()) {
+            return;
+        }
+
+        $first = $order->stages()->orderBy('sort_order')->orderBy('id')->first();
+
+        if ($first === null) {
+            return;
+        }
+
+        $this->wip->enter($order, $first, round((float) $order->planned_quantity, WipPostingService::PRECISION), [
+            'user_id' => $actor->id,
+            'reference' => $order->order_number,
+            'notes' => 'Batch put on the floor at start',
+        ]);
+    }
+
+    /**
+     * The order stage that follows the given one in the resolved route
+     * sequence (PLAN Phase 10, D4), or null at the last stage.
+     */
+    private function stageAfter(ProductionOrder $order, ProductionOrderStage $stage): ?ProductionOrderStage
+    {
+        $next = $this->routeResolver->resolveFor($order)->stageAfter((int) $stage->id);
+
+        if ($next === null) {
+            return null;
+        }
+
+        return ProductionOrderStage::query()
+            ->whereKey($next->orderStageId)
+            ->where('production_order_id', $order->id)
+            ->first();
+    }
 
     private function lockOrder(ProductionOrder $order, array $allowedStatuses, string $action): ProductionOrder
     {
@@ -686,9 +777,23 @@ class ProductionOrderService
     /**
      * Snapshot the company's active stages (or one default row so the
      * "completion requires all stages" rule always has something to check).
+     *
+     * When the order is bound to a route (PLAN Phase 10, D6), the ROUTE's
+     * active stage sequence is copied instead — including the route's
+     * department, work instructions, quality checkpoint, dependency,
+     * partial/rework permissions and unit labels — so the order carries the
+     * instructions it was built with even after the route is edited.
      */
-    private function snapshotStages(ProductionOrder $order, int $companyId): void
+    private function snapshotStages(ProductionOrder $order, int $companyId, ?ProductionRoute $route = null): void
     {
+        if ($route !== null) {
+            $copied = $this->snapshotRouteStages($order, $companyId, $route);
+
+            if ($copied) {
+                return;
+            }
+        }
+
         $stages = ProductionStage::query()
             ->where('company_id', $companyId)
             ->where('is_active', true)
@@ -719,6 +824,62 @@ class ProductionOrderService
                 'status' => ProductionOrderStage::STATUS_PENDING,
             ]);
         }
+    }
+
+    /**
+     * Copy a route's active stage rows onto the order (PLAN Phase 10, D6),
+     * remapping the route's dependency links to the freshly created order
+     * rows. Returns false when the route has no active stages, so the
+     * caller can fall back to the company-wide snapshot.
+     */
+    private function snapshotRouteStages(ProductionOrder $order, int $companyId, ProductionRoute $route): bool
+    {
+        $routeStages = $route->routeStages()
+            ->where('is_active', true)
+            ->with('stage')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($routeStages->isEmpty()) {
+            return false;
+        }
+
+        $created = [];
+
+        foreach ($routeStages as $routeStage) {
+            $created[$routeStage->id] = ProductionOrderStage::create([
+                'company_id' => $companyId,
+                'production_order_id' => $order->id,
+                'production_stage_id' => $routeStage->production_stage_id,
+                'production_route_stage_id' => $routeStage->id,
+                'department_id' => $routeStage->department_id,
+                'depends_on_production_order_stage_id' => null,
+                'name' => $routeStage->stage->name ?? 'Stage',
+                'sort_order' => $routeStage->sort_order,
+                'status' => ProductionOrderStage::STATUS_PENDING,
+                'work_instructions' => $routeStage->work_instructions,
+                'quality_checkpoint' => $routeStage->quality_checkpoint,
+                'allows_partial' => $routeStage->allows_partial,
+                'allows_rework' => $routeStage->allows_rework,
+                'source_unit_label' => $routeStage->inputUnit?->code,
+                'target_unit_label' => $routeStage->outputUnit?->code,
+            ]);
+        }
+
+        foreach ($routeStages as $routeStage) {
+            $dependsOn = $routeStage->depends_on_route_stage_id;
+
+            if ($dependsOn === null || ! isset($created[$dependsOn])) {
+                continue;
+            }
+
+            $created[$routeStage->id]->forceFill([
+                'depends_on_production_order_stage_id' => $created[$dependsOn]->id,
+            ])->save();
+        }
+
+        return true;
     }
 
     /**
