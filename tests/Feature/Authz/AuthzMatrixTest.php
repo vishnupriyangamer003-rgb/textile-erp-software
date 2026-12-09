@@ -24,6 +24,9 @@ use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductAttribute;
+use App\Models\ProductionOrder;
+use App\Models\ProductionOrderStage;
+use App\Models\ProductionStage;
 use App\Models\ProductType;
 use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
@@ -79,6 +82,7 @@ class AuthzMatrixTest extends TestCase
         'formulas' => 11,     // index/create/store/show/edit/update + new version/test/approve/retire/preview
         'bom' => 13,          // index/create/store/show/edit/update + new version/explode/approve/retire + attachments (3)
         'sales' => 23,        // orders (11) + allocations (3) + requirements (3) + dispatches (6)
+        'production' => 21,   // orders (8) + materials (4) + outputs (1) + stages (4) + attachments (3) + stages.complete (1)
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -102,6 +106,7 @@ class AuthzMatrixTest extends TestCase
         // allocatable); `update` covers edits, allocation, release, production
         // requests and posting a dispatch; `delete` is drafts only.
         'sales' => ['sales.approve', 'sales.create', 'sales.delete', 'sales.update', 'sales.view'],
+        'production' => ['production.create', 'production.delete', 'production.update', 'production.view'],
     ];
 
     private Company $company;
@@ -171,6 +176,14 @@ class AuthzMatrixTest extends TestCase
     private Dispatch $dispatch;
 
     private DispatchItem $dispatchItem;
+
+    private ProductionStage $productionStage;
+
+    private ProductionOrder $productionOrder;
+
+    private ProductionOrderStage $productionOrderStage;
+
+    private Attachment $productionAttachment;
 
     protected function setUp(): void
     {
@@ -523,6 +536,49 @@ class AuthzMatrixTest extends TestCase
             'godown_id' => $this->godown->id,
             'location_id' => $this->location->id,
         ]);
+
+        // Phase 9 — production stage, draft order, snapshotted order stage,
+        // and job-card attachment so the production.* routes bind real models.
+        $this->productionStage = ProductionStage::create([
+            'company_id' => $this->company->id,
+            'code' => 'WEAV',
+            'name' => 'Weaving',
+            'sort_order' => 10,
+            'department_id' => $this->department->id,
+            'is_active' => true,
+        ]);
+
+        $this->productionOrder = ProductionOrder::create([
+            'company_id' => $this->company->id,
+            'order_number' => 'MO-MATRIX',
+            'method' => ProductionOrder::METHOD_STOCK_BASED,
+            'status' => ProductionOrder::STATUS_DRAFT,
+            'product_id' => $this->product->id,
+            'stock_unit_id' => Unit::where('code', 'M')->firstOrFail()->id,
+            'planned_quantity' => 50,
+            'department_id' => $this->department->id,
+        ]);
+
+        $this->productionOrderStage = ProductionOrderStage::create([
+            'company_id' => $this->company->id,
+            'production_order_id' => $this->productionOrder->id,
+            'production_stage_id' => $this->productionStage->id,
+            'name' => 'Weaving',
+            'sort_order' => 10,
+            'status' => ProductionOrderStage::STATUS_PENDING,
+        ]);
+
+        $this->productionAttachment = Attachment::create([
+            'company_id' => $this->company->id,
+            'attachable_type' => 'production_order',
+            'attachable_id' => $this->productionOrder->id,
+            'disk' => 'local',
+            'path' => 'attachments/matrix/job-card.pdf',
+            'original_name' => 'job-card.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 128,
+            'category' => Attachment::CATEGORY_SPEC_SHEET,
+        ]);
     }
 
     /** @return Collection<int, RoutingRoute> */
@@ -578,6 +634,9 @@ class AuthzMatrixTest extends TestCase
             'allocation' => $this->salesAllocation->id,
             'requirement' => $this->salesRequirement->id,
             'dispatch' => $this->dispatch->id,
+            'production_order' => $this->productionOrder->id,
+            'production_order_stage' => $this->productionOrderStage->id,
+            'production_stage' => $this->productionStage->id,
         ];
 
         $name = (string) $route->getName();
@@ -589,6 +648,10 @@ class AuthzMatrixTest extends TestCase
         if (str_starts_with($name, 'bom.')) {
             $map['version'] = $this->bomVersion->id;
             $map['attachment'] = $this->bomAttachment->id;
+        }
+
+        if (str_starts_with($name, 'production.')) {
+            $map['attachment'] = $this->productionAttachment->id;
         }
 
         return preg_replace_callback('/\{(\w+)\}/', fn ($m) => (string) ($map[$m[1]] ?? $m[1]), $route->uri());

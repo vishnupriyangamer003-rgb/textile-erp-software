@@ -18,6 +18,8 @@ use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\PackageMovement;
 use App\Models\Product;
+use App\Models\ProductionOrder;
+use App\Models\ProductionStage;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
 use App\Models\PurchaseOrder;
@@ -403,6 +405,27 @@ class DemoDataSeederTest extends TestCase
         app(StockPostingService::class)->assertInvariants();
     }
 
+    // ------------------------------------------------ Phase 9 production story
+
+    public function test_production_demo_order_seeds_stages_and_explodes_bom(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $company = Company::query()->firstOrFail();
+
+        $this->assertSame(2, ProductionStage::query()->where('company_id', $company->id)->count());
+
+        $order = ProductionOrder::query()->where('company_id', $company->id)->sole();
+        $this->assertSame('MO-000001', $order->order_number);
+        $this->assertSame(ProductionOrder::STATUS_IN_PROGRESS, $order->status);
+        $this->assertEqualsWithDelta(50.0, (float) $order->planned_quantity, 0.000001);
+        $this->assertSame(2, $order->stages()->count());
+        $this->assertSame(1, $order->stages()->where('status', 'completed')->count());
+
+        $requirement = $order->materialRequirements()->sole();
+        $this->assertEqualsWithDelta(6.12, (float) $requirement->required_stock_quantity, 0.000001);
+    }
+
     // ------------------------------------------------------ idempotency
 
     public function test_seeding_twice_changes_nothing(): void
@@ -434,6 +457,8 @@ class DemoDataSeederTest extends TestCase
             'sales_orders' => SalesOrder::count(),
             'sales_order_items' => SalesOrderItem::count(),
             'sales_allocations' => SalesAllocation::count(),
+            'production_stages' => ProductionStage::count(),
+            'production_orders' => ProductionOrder::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -467,6 +492,8 @@ class DemoDataSeederTest extends TestCase
             'sales_orders' => SalesOrder::count(),
             'sales_order_items' => SalesOrderItem::count(),
             'sales_allocations' => SalesAllocation::count(),
+            'production_stages' => ProductionStage::count(),
+            'production_orders' => ProductionOrder::count(),
         ]);
     }
 

@@ -14,6 +14,8 @@ use App\Models\InventoryPackage;
 use App\Models\Location;
 use App\Models\PackageMovement;
 use App\Models\Product;
+use App\Models\ProductionOrder;
+use App\Models\ProductionStage;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
 use App\Models\PurchaseOrder;
@@ -31,6 +33,7 @@ use App\Support\Bom\BomService;
 use App\Support\Formula\FormulaService;
 use App\Support\Inventory\PackageStockBridge;
 use App\Support\Inventory\StockPostingService;
+use App\Support\Production\ProductionOrderService;
 use App\Support\Purchase\GoodsReceiptService;
 use App\Support\Purchase\PurchaseOrderService;
 use App\Support\Quality\QualityService;
@@ -110,6 +113,7 @@ class DemoDataSeeder extends Seeder
         $this->seedQuality($company, $units);
         $this->seedFormulasAndBom($company, $units);
         $this->seedSales($company);
+        $this->seedProduction($company);
     }
 
     /**
@@ -791,6 +795,70 @@ class DemoDataSeeder extends Seeder
         }
 
         $this->command?->info('Sales (doc §10.1): SO-000001 confirmed for '.$customer->name.' — 10 m POP1 with the reservable part allocated, so availability reads on-hand − reserved.');
+    }
+
+    /**
+     * Phase 9 manufacturing story (doc §11): configure WEAV / FIN stages and
+     * start MO-000001 (50 m greige poplin from BOM-POP1 -> 6.12 kg COM40
+     * requirement, Weaving stage completed, Finishing pending) so the floor
+     * screens open with live data without disturbing earlier stock balances.
+     */
+    private function seedProduction(Company $company): void
+    {
+        if (ProductionOrder::query()->where('company_id', $company->id)->exists()) {
+            return;
+        }
+
+        $root = User::query()->where('username', RootUserSeeder::USERNAME)->first()
+            ?? User::query()->orderBy('id')->first();
+        $poplin = Product::query()->where('company_id', $company->id)->where('code', 'POP1')->first();
+        $unit = Unit::query()->where('code', 'M')->first();
+
+        if ($root === null || $poplin === null || $unit === null) {
+            return;
+        }
+
+        ProductionStage::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'WEAV'],
+            ['name' => 'Weaving', 'sort_order' => 10, 'is_active' => true],
+        );
+
+        ProductionStage::updateOrCreate(
+            ['company_id' => $company->id, 'code' => 'FIN'],
+            ['name' => 'Finishing', 'sort_order' => 20, 'is_active' => true],
+        );
+
+        $previousUser = Auth::user();
+        Auth::setUser($root);
+
+        try {
+            $service = app(ProductionOrderService::class);
+
+            $order = $service->create([
+                'company_id' => $company->id,
+                'order_number' => 'MO-000001',
+                'product_id' => $poplin->id,
+                'method' => ProductionOrder::METHOD_STOCK_BASED,
+                'planned_quantity' => 50,
+                'stock_unit_id' => $unit->id,
+                'notes' => 'Demo weaving batch from BOM-POP1 (50 m greige poplin).',
+            ], $root);
+
+            $order = $service->start($order, $root);
+            $weavingStage = $order->stages()->orderBy('sort_order')->first();
+
+            if ($weavingStage !== null) {
+                $service->completeStage($order, $weavingStage, $root);
+            }
+        } finally {
+            if ($previousUser !== null) {
+                Auth::setUser($previousUser);
+            } else {
+                Auth::forgetGuards();
+            }
+        }
+
+        $this->command?->info('Production (doc §11): 2 stages (WEAV/FIN) and MO-000001 in progress (50 m POP1, BOM-POP1 exploded to 6.12 kg COM40).');
     }
 
     /**
