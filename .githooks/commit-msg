@@ -1,0 +1,38 @@
+#!/usr/bin/env sh
+# Enforce phase-wise dotted commit subjects:
+#   <type>(phase-<N>.<point>): <summary>
+# Allowed types: feat, fix, docs, test, refactor, chore, style, perf, build, ci
+
+MSG_FILE="$1"
+if [ -z "$MSG_FILE" ] || [ ! -f "$MSG_FILE" ]; then
+    exit 0
+fi
+
+SUBJECT=$(grep -v '^[[:space:]]*#' "$MSG_FILE" | sed '/^[[:space:]]*$/d' | head -n 1)
+
+# Allow automated merge/revert commits
+case "$SUBJECT" in
+    Merge\ *|Revert\ *)
+        exit 0
+        ;;
+esac
+
+PATTERN='^(feat|fix|docs|test|refactor|chore|style|perf|build|ci)\(phase-[0-9]+\.[0-9]+(\.[0-9]+)?\): .+'
+
+if ! printf '%s\n' "$SUBJECT" | grep -Eq "$PATTERN"; then
+    echo ""
+    echo "ERROR: Commit message rejected by .githooks/commit-msg (PLAN rule R7)."
+    echo "Commit subject MUST include a dotted phase scope: <type>(phase-<N>.<point>): <summary>"
+    echo ""
+    echo "Examples:"
+    echo "  feat(phase-9.2): add manufacturing order UI, authz pin, and tests"
+    echo "  fix(phase-9.2): handle empty variant selection on order form"
+    echo "  docs(phase-9.2): update PLAN, STATUS, and TESTPLAN"
+    echo ""
+    echo "Received:"
+    echo "  $SUBJECT"
+    echo ""
+    exit 1
+fi
+
+exit 0
