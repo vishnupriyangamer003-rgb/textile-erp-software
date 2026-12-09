@@ -35,6 +35,11 @@ use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
 use App\Http\Controllers\Units\PackageController;
 use App\Http\Controllers\Units\UnitController;
+use App\Http\Controllers\Wip\WipAssignmentController;
+use App\Http\Controllers\Wip\WipBoardController;
+use App\Http\Controllers\Wip\WipMovementController;
+use App\Http\Controllers\Wip\WipRejectionController;
+use App\Http\Controllers\Wip\WipRouteController;
 use App\Models\ProductionOrder;
 use App\Models\PurchaseOrder;
 use App\Models\SalesOrder;
@@ -461,6 +466,59 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('permission:production.delete')->group(function () {
             Route::delete('orders/{production_order}', [ProductionOrderController::class, 'destroy'])->name('orders.destroy');
             Route::delete('stages/{production_stage}', [ProductionStageController::class, 'destroy'])->name('stages.destroy');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Routes & WIP (PLAN Phase 10, doc 12)
+    |--------------------------------------------------------------------------
+    | Configurable production routes — the stage sequence an order snapshots
+    | at creation (decision D6) — plus the WIP board: where the unfinished
+    | cloth sits right now, one row per stage × department.
+    |
+    | Static `routes/create` registers BEFORE `routes/{production_route}` so
+    | route model binding never swallows it. All 18 routes live in one
+    | `wip.*` namespace over the already-seeded `wip.view/create/update`
+    | abilities (decision D7 — no new permission, no seeder edit).
+    |
+    | Gate map (seeded `wip.*` abilities):
+    |   view    - WIP board, one order stage by stage, route list/detail
+    |   create  - new route, add a stage row, move WIP, put a batch on the
+    |             floor, record a rejected/reworked/scrapped lot
+    |   update  - edit/delete a route, edit/remove a stage row, adjust a
+    |             balance with a reason, assign a stage, dispose a rejection
+    */
+    Route::prefix('wip')->name('wip.')->group(function () {
+
+        // ---- create -------------------------------------------------------
+        Route::middleware('permission:wip.create')->group(function () {
+            Route::get('routes/create', [WipRouteController::class, 'create'])->name('routes.create');
+            Route::post('routes', [WipRouteController::class, 'store'])->name('routes.store');
+            Route::post('routes/{production_route}/stages', [WipRouteController::class, 'stagesStore'])->name('routes.stages.store');
+            Route::post('orders/{production_order}/transfers', [WipMovementController::class, 'transfers'])->name('transfers.store');
+            Route::post('orders/{production_order}/entries', [WipMovementController::class, 'entries'])->name('entries.store');
+            Route::post('orders/{production_order}/rejections', [WipRejectionController::class, 'store'])->name('rejections.store');
+        });
+
+        // ---- read ---------------------------------------------------------
+        Route::middleware('permission:wip.view')->group(function () {
+            Route::get('/', [WipBoardController::class, 'index'])->name('board.index');
+            Route::get('orders/{production_order}', [WipBoardController::class, 'show'])->name('orders.show');
+            Route::get('routes', [WipRouteController::class, 'index'])->name('routes.index');
+            Route::get('routes/{production_route}', [WipRouteController::class, 'show'])->name('routes.show');
+        });
+
+        // ---- update -------------------------------------------------------
+        Route::middleware('permission:wip.update')->group(function () {
+            Route::get('routes/{production_route}/edit', [WipRouteController::class, 'edit'])->name('routes.edit');
+            Route::put('routes/{production_route}', [WipRouteController::class, 'update'])->name('routes.update');
+            Route::delete('routes/{production_route}', [WipRouteController::class, 'destroy'])->name('routes.destroy');
+            Route::put('routes/{production_route}/stages/{production_route_stage}', [WipRouteController::class, 'stagesUpdate'])->name('routes.stages.update');
+            Route::delete('routes/{production_route}/stages/{production_route_stage}', [WipRouteController::class, 'stagesDestroy'])->name('routes.stages.destroy');
+            Route::post('orders/{production_order}/adjustments', [WipMovementController::class, 'adjustments'])->name('adjustments.store');
+            Route::post('orders/{production_order}/assignments', [WipAssignmentController::class, 'store'])->name('assignments.store');
+            Route::post('rejections/{production_stage_rejection}/dispose', [WipRejectionController::class, 'dispose'])->name('rejections.dispose');
         });
     });
 });

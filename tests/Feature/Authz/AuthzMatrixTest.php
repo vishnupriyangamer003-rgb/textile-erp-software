@@ -26,7 +26,11 @@ use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductionOrder;
 use App\Models\ProductionOrderStage;
+use App\Models\ProductionRoute;
+use App\Models\ProductionRouteStage;
 use App\Models\ProductionStage;
+use App\Models\ProductionStageEntry;
+use App\Models\ProductionStageRejection;
 use App\Models\ProductType;
 use App\Models\ProductVariant;
 use App\Models\PurchaseOrder;
@@ -83,6 +87,7 @@ class AuthzMatrixTest extends TestCase
         'bom' => 13,          // index/create/store/show/edit/update + new version/explode/approve/retire + attachments (3)
         'sales' => 23,        // orders (11) + allocations (3) + requirements (3) + dispatches (6)
         'production' => 21,   // orders (8) + materials (4) + outputs (1) + stages (4) + attachments (3) + stages.complete (1)
+        'wip' => 18,         // board (2) + routes (10) + movements (3) + rejections (2) + assignment (1)
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -107,6 +112,7 @@ class AuthzMatrixTest extends TestCase
         // requests and posting a dispatch; `delete` is drafts only.
         'sales' => ['sales.approve', 'sales.create', 'sales.delete', 'sales.update', 'sales.view'],
         'production' => ['production.create', 'production.delete', 'production.update', 'production.view'],
+        'wip' => ['wip.create', 'wip.update', 'wip.view'],
     ];
 
     private Company $company;
@@ -184,6 +190,14 @@ class AuthzMatrixTest extends TestCase
     private ProductionOrderStage $productionOrderStage;
 
     private Attachment $productionAttachment;
+
+    private ProductionRoute $productionRoute;
+
+    private ProductionRouteStage $productionRouteStage;
+
+    private ProductionStageEntry $productionEntry;
+
+    private ProductionStageRejection $productionRejection;
 
     protected function setUp(): void
     {
@@ -579,6 +593,49 @@ class AuthzMatrixTest extends TestCase
             'size_bytes' => 128,
             'category' => Attachment::CATEGORY_SPEC_SHEET,
         ]);
+
+        // Phase 10 — a configured route with one stage row, a ledger entry
+        // and a recorded rejection so the wip.* placeholders bind real models.
+        $this->productionRoute = ProductionRoute::create([
+            'company_id' => $this->company->id,
+            'code' => 'R-MATRIX',
+            'name' => 'Matrix route',
+            'applies_to' => ProductionRoute::APPLIES_ALL,
+            'is_default' => false,
+            'is_active' => true,
+        ]);
+
+        $this->productionRouteStage = ProductionRouteStage::create([
+            'company_id' => $this->company->id,
+            'production_route_id' => $this->productionRoute->id,
+            'production_stage_id' => $this->productionStage->id,
+            'sort_order' => 10,
+        ]);
+
+        $this->productionEntry = ProductionStageEntry::create([
+            'company_id' => $this->company->id,
+            'production_order_id' => $this->productionOrder->id,
+            'production_order_stage_id' => $this->productionOrderStage->id,
+            'production_stage_id' => $this->productionStage->id,
+            'type' => 'reject',
+            'bucket' => 'rejected',
+            'quantity' => 10,
+            'unit_id' => Unit::where('code', 'M')->firstOrFail()->id,
+            'reason' => 'Holes in the cloth',
+            'recorded_at' => now(),
+        ]);
+
+        $this->productionRejection = ProductionStageRejection::create([
+            'company_id' => $this->company->id,
+            'production_order_id' => $this->productionOrder->id,
+            'production_stage_id' => $this->productionStage->id,
+            'entry_id' => $this->productionEntry->id,
+            'disposition' => ProductionStageRejection::DISPOSITION_REJECT,
+            'quantity' => 10,
+            'unit_id' => Unit::where('code', 'M')->firstOrFail()->id,
+            'reason' => 'Holes in the cloth',
+            'decided_at' => now(),
+        ]);
     }
 
     /** @return Collection<int, RoutingRoute> */
@@ -637,6 +694,9 @@ class AuthzMatrixTest extends TestCase
             'production_order' => $this->productionOrder->id,
             'production_order_stage' => $this->productionOrderStage->id,
             'production_stage' => $this->productionStage->id,
+            'production_route' => $this->productionRoute->id,
+            'production_route_stage' => $this->productionRouteStage->id,
+            'production_stage_rejection' => $this->productionRejection->id,
         ];
 
         $name = (string) $route->getName();

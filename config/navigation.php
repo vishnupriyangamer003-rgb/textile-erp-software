@@ -43,7 +43,8 @@ return [
             ['label' => 'Sales', 'route' => 'sales.orders.index', 'active' => 'sales.orders.*', 'icon' => 'receipt', 'permission' => 'sales.view', 'accent' => 'sales'],
             ['label' => 'Dispatches', 'route' => 'sales.dispatches.index', 'active' => 'sales.dispatches.*', 'icon' => 'box', 'permission' => 'sales.view', 'accent' => 'sales'],
             ['label' => 'Production', 'route' => 'production.orders.index', 'active' => 'production.*', 'icon' => 'cog', 'permission' => 'production.view', 'accent' => 'production'],
-            ['label' => 'WIP & routes', 'route' => null, 'icon' => 'route', 'permission' => 'wip.view', 'accent' => 'wip', 'phase' => 'Phase 10'],
+            ['label' => 'WIP & routes', 'route' => 'wip.board.index', 'active' => 'wip.board.*|wip.orders.*', 'icon' => 'route', 'permission' => 'wip.view', 'accent' => 'wip'],
+            ['label' => 'Routes', 'route' => 'wip.routes.index', 'active' => 'wip.routes.*', 'icon' => 'route', 'permission' => 'wip.view', 'accent' => 'wip'],
         ],
     ],
     [

@@ -1,0 +1,18 @@
+<x-app-layout title="Edit route {{ $productionRoute->code }}">
+    <x-page-header
+        title="Edit {{ $productionRoute->code }} — {{ $productionRoute->name }}"
+        subtitle="Changes apply to orders created from now on. Orders that already copied this route keep their snapshot."
+    >
+        <x-slot name="actions">
+            <a href="{{ route('wip.routes.show', $productionRoute) }}" class="btn-secondary">Back to route</a>
+        </x-slot>
+    </x-page-header>
+
+    @include('wip._tabs')
+
+    <div class="max-w-3xl">
+        <x-card title="Route details">
+            @include('wip.routes._form')
+        </x-card>
+    </div>
+</x-app-layout>
