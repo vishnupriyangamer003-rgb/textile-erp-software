@@ -6,6 +6,7 @@ use App\Models\Concerns\CompanyScoped;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * Production order (PLAN Phase 9, doc 11.1/11.2).
@@ -173,6 +174,12 @@ class ProductionOrder extends Model
     public function stages(): HasMany
     {
         return $this->hasMany(ProductionOrderStage::class, 'production_order_id');
+    }
+
+    /** Job cards / spec sheets dragged onto the order (PLAN 2.1 attach & drop). */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable')->latest();
     }
 
     public function isDraft(): bool

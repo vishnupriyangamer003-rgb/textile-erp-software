@@ -2,6 +2,7 @@
 
 namespace App\Support\Production;
 
+use App\Models\Attachment;
 use App\Models\BomVersion;
 use App\Models\Department;
 use App\Models\Product;
@@ -20,6 +21,7 @@ use App\Models\User;
 use App\Support\Bom\BomException;
 use App\Support\Bom\BomExplosionService;
 use App\Support\Bom\BomService;
+use App\Support\Controls\AttachmentService;
 use App\Support\Units\UnitConversionException;
 use App\Support\Units\UnitConverter;
 use Illuminate\Support\Facades\DB;
@@ -426,6 +428,48 @@ class ProductionOrderService
                 });
 
             return $locked;
+        });
+    }
+
+    /**
+     * Delete a draft order. A draft can never hold stock history (issue,
+     * return, consume and output all require in_progress), so every child
+     * row is pure scaffolding and goes in FK dependency order; a bound
+     * requirement reverts to pending exactly like cancel() does.
+     *
+     * @throws ProductionException
+     */
+    public function destroy(ProductionOrder $order): void
+    {
+        DB::transaction(function () use ($order): void {
+            $locked = $this->lockOrder($order, [ProductionOrder::STATUS_DRAFT], 'delete');
+
+            SalesProductionRequirement::query()
+                ->where('production_order_id', $locked->id)
+                ->where('status', SalesProductionRequirement::STATUS_LINKED_TO_PRODUCTION)
+                ->orderBy('id')
+                ->get()
+                ->each(function (SalesProductionRequirement $requirement): void {
+                    $requirement->forceFill([
+                        'status' => SalesProductionRequirement::STATUS_PENDING,
+                        'production_order_id' => null,
+                    ])->save();
+                });
+
+            $locked->issues()->delete();
+            $locked->materialReturns()->delete();
+            $locked->consumptionRecords()->delete();
+            $locked->allocations()->delete();
+            $locked->outputs()->delete();
+            $locked->links()->delete();
+            $locked->materialRequirements()->delete();
+            $locked->stages()->delete();
+
+            $locked->attachments()->get()->each(
+                fn (Attachment $attachment) => app(AttachmentService::class)->detach($attachment),
+            );
+
+            $locked->delete();
         });
     }
 

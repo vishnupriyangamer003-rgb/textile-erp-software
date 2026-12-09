@@ -17,6 +17,11 @@ use App\Http\Controllers\Organisation\BranchController;
 use App\Http\Controllers\Organisation\CompanyController;
 use App\Http\Controllers\Organisation\DepartmentController;
 use App\Http\Controllers\Organisation\SectionController;
+use App\Http\Controllers\Production\ProductionAttachmentController;
+use App\Http\Controllers\Production\ProductionMaterialController;
+use App\Http\Controllers\Production\ProductionOrderController;
+use App\Http\Controllers\Production\ProductionOutputController;
+use App\Http\Controllers\Production\ProductionStageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Purchase\GoodsReceiptController;
 use App\Http\Controllers\Purchase\PurchaseOrderController;
@@ -382,6 +387,59 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('permission:sales.delete')->group(function () {
             Route::delete('orders/{sales_order}', [SalesOrderController::class, 'destroy'])->name('orders.destroy');
             Route::delete('dispatches/{dispatch}', [DispatchController::class, 'destroy'])->name('dispatches.destroy');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Manufacturing (PLAN Phase 9, doc 11)
+    |--------------------------------------------------------------------------
+    | Quantity-only production orders: method policy, stage snapshots,
+    | material issue/return/consumption and output with excess allocation.
+    | Static `/create` routes register before `{production_order}` so route
+    | model binding never swallows them.
+    |
+    | Gate map (seeded `production.*` abilities):
+    |   view    - order list/detail, stage config, download a job card,
+    |   create  - new order, issue/return/consume material, add a manual
+    |             requirement, record output, add a stage,
+    |   update  - start/complete/cancel an order, mark a stage done, edit or
+    |             upload/attach a job card,
+    |   delete  - remove a draft order or a stage row.
+    */
+    Route::prefix('production')->name('production.')->group(function () {
+
+        Route::middleware('permission:production.create')->group(function () {
+            Route::get('orders/create', [ProductionOrderController::class, 'create'])->name('orders.create');
+            Route::post('orders', [ProductionOrderController::class, 'store'])->name('orders.store');
+            Route::post('orders/{production_order}/issues', [ProductionMaterialController::class, 'store'])->name('materials.store');
+            Route::post('orders/{production_order}/returns', [ProductionMaterialController::class, 'returns'])->name('materials.returns');
+            Route::post('orders/{production_order}/consumptions', [ProductionMaterialController::class, 'consume'])->name('materials.consume');
+            Route::post('orders/{production_order}/requirements', [ProductionMaterialController::class, 'requirement'])->name('materials.requirement');
+            Route::post('orders/{production_order}/outputs', [ProductionOutputController::class, 'store'])->name('outputs.store');
+            Route::post('stages', [ProductionStageController::class, 'store'])->name('stages.store');
+        });
+
+        Route::middleware('permission:production.view')->group(function () {
+            Route::get('orders', [ProductionOrderController::class, 'index'])->name('orders.index');
+            Route::get('orders/{production_order}', [ProductionOrderController::class, 'show'])->name('orders.show');
+            Route::get('stages', [ProductionStageController::class, 'index'])->name('stages.index');
+            Route::get('attachments/{attachment}/download', [ProductionAttachmentController::class, 'download'])->name('attachments.download');
+        });
+
+        Route::middleware('permission:production.update')->group(function () {
+            Route::post('orders/{production_order}/start', [ProductionOrderController::class, 'start'])->name('orders.start');
+            Route::post('orders/{production_order}/complete', [ProductionOrderController::class, 'complete'])->name('orders.complete');
+            Route::post('orders/{production_order}/cancel', [ProductionOrderController::class, 'cancel'])->name('orders.cancel');
+            Route::post('orders/{production_order}/stages/{production_order_stage}/complete', [ProductionOrderController::class, 'completeStage'])->name('orders.stages.complete');
+            Route::put('stages/{production_stage}', [ProductionStageController::class, 'update'])->name('stages.update');
+            Route::post('attachments', [ProductionAttachmentController::class, 'store'])->name('attachments.store');
+            Route::delete('attachments/{attachment}', [ProductionAttachmentController::class, 'destroy'])->name('attachments.destroy');
+        });
+
+        Route::middleware('permission:production.delete')->group(function () {
+            Route::delete('orders/{production_order}', [ProductionOrderController::class, 'destroy'])->name('orders.destroy');
+            Route::delete('stages/{production_stage}', [ProductionStageController::class, 'destroy'])->name('stages.destroy');
         });
     });
 });

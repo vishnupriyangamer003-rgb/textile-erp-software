@@ -42,7 +42,7 @@ return [
             ['label' => 'Bill of materials', 'route' => 'bom.index', 'active' => 'bom.*', 'icon' => 'box', 'permission' => 'bom.view', 'accent' => 'formula'],
             ['label' => 'Sales', 'route' => 'sales.orders.index', 'active' => 'sales.orders.*', 'icon' => 'receipt', 'permission' => 'sales.view', 'accent' => 'sales'],
             ['label' => 'Dispatches', 'route' => 'sales.dispatches.index', 'active' => 'sales.dispatches.*', 'icon' => 'box', 'permission' => 'sales.view', 'accent' => 'sales'],
-            ['label' => 'Production', 'route' => null, 'icon' => 'cog', 'permission' => 'production.view', 'accent' => 'production', 'phase' => 'Phase 9'],
+            ['label' => 'Production', 'route' => 'production.orders.index', 'active' => 'production.*', 'icon' => 'cog', 'permission' => 'production.view', 'accent' => 'production'],
             ['label' => 'WIP & routes', 'route' => null, 'icon' => 'route', 'permission' => 'wip.view', 'accent' => 'wip', 'phase' => 'Phase 10'],
         ],
     ],
