@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-09 — Phase 15 COMPLETE (15.1 → 15.4): 532 tests / 10,495 assertions,
-> Pint clean, `npm run build` green** (previous: Phase 14, 529 tests)
+> Last run: **2026-12-09 — Phase 16 COMPLETE (Super-Admin Control Plane `x_*`): 538 tests / 10,573 assertions,
+> Pint clean, `npm run build` green** (previous: Phase 15, 532 tests)
 
 ---
 
@@ -167,7 +167,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 13 | human-first plain-language UI: live mill workflow map ✅, next-action banners & status steppers on PO/GRN/QC/MO/SO ✅, inline glossary `<x-help-tip>` ✅ (`HumanFirstUiTest`) | ✅ |
 | 14 | quick-access floor console: `Ctrl+K` global search scoped by company & permission, printable QR/barcode roll & job-card slips, mobile viewport touch console & saved filter presets | ✅ |
 | 15 | guided onboarding & traceability: 5-step company setup checklist reflects live DB completion state, end-to-end yarn→buyer trace tree scoped & bounded, role cheat-sheets | ✅ |
-| 16 | super-admin control plane (`x_*` tables in `textilerp`): non-`super-admin` (incl. `admin`) receives `403` on `/superadmin/*`, tenant quotas block `(limit + 1)`-th record cleanly, disabled module hidden & blocked, read-only freeze stops writes, B2B/formal overrides stay tenant-isolated & write immutable `x_control_audits` | ⬜ |
+| 16 | super-admin control plane (`x_*` tables in `textilerp`): non-`super-admin` (incl. `admin`) receives `403` on `/superadmin/*`, tenant quotas block `(limit + 1)`-th record cleanly, disabled module hidden & blocked, read-only freeze stops writes, B2B/formal overrides stay tenant-isolated & write immutable `x_control_audits` | ✅ |
 
 ---
 

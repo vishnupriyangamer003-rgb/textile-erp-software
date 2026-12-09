@@ -372,7 +372,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - **Safe Training Sandbox Mode & Role Handbooks:** One-click sample mill walkthrough banner + printable 1-page visual cheat-sheets per role (*Storekeeper*, *QA Checker*, *Floor Supervisor*, *Sales Desk*, *Mill Owner*).
 - **Tests:** onboarding checklist accurately detects company completion state; traceability tree reconciles lot links without N+1 queries or cross-company leakage.
 
-### PHASE 16 — Super-Admin Control Plane: B2B Customization, Formal Overrides, Limits & Business Controls (Extra)
+### PHASE 16 — Super-Admin Control Plane: B2B Customization, Formal Overrides, Limits & Business Controls (Extra) ✅ DONE
 - **In simple words:** Gives the platform **Super-Admin** a dedicated control room to customize how TextileERP behaves for each company — switching business modes (such as **B2B wholesale** vs **standard mill** or **job-work**), changing formal calculation/workflow rules, setting hard size/usage limits, and turning modules or freeze locks on/off without writing new code.
 - **Database Architecture Decision (`x_<tablename>` in `textilerp` — Recommended Better Option vs separate `superadmintextileerp` DB):**
   - **Chosen option:** Store Super-Admin control-plane tables inside the existing shared database (`textilerp`) using a dedicated **`x_` prefix** (`x_business_profiles`, `x_module_toggles`, `x_tenant_limits`, `x_rule_overrides`, `x_control_audits`) rather than creating a separate `superadmintextileerp` database.
