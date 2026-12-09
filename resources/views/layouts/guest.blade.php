@@ -26,19 +26,19 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans">
-        <div class="relative min-h-screen overflow-hidden bg-surface-base text-surface-ink">
+        <div class="relative min-h-dvh lg:h-dvh overflow-x-hidden lg:overflow-hidden bg-surface-base text-surface-ink">
             {{-- Subtle atmospheric backdrop across the viewport --}}
             <div class="mesh-bg pointer-events-none absolute inset-0 opacity-75 dark:opacity-90" aria-hidden="true"></div>
             <div class="pointer-events-none absolute inset-0 bg-surface-base/55 dark:bg-surface-base/70" aria-hidden="true"></div>
 
-            <div class="relative grid min-h-screen lg:grid-cols-[1.12fr_1fr]">
+            <div class="relative grid min-h-dvh lg:h-dvh lg:grid-cols-[1.12fr_1fr]">
 
                 {{-- ----------------------------------------------------
                      Left visual showcase — clean brand monogram, woven
                      warp-and-weft lattice, Lottie running stitch, and
                      a single operational headline.
                 ------------------------------------------------------- --}}
-                <aside class="relative hidden flex-col justify-between overflow-hidden border-r border-surface-line/70 bg-surface-card/45 p-12 backdrop-blur-xl dark:bg-surface-base/55 lg:flex xl:p-14">
+                <aside class="relative hidden h-full flex-col justify-between overflow-hidden border-r border-surface-line/70 bg-surface-card/45 p-8 backdrop-blur-xl dark:bg-surface-base/55 lg:flex xl:p-10">
                     <div class="weave-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
 
                     {{-- Top brand mark --}}
@@ -53,8 +53,8 @@
                     </a>
 
                     {{-- Centerpiece: Bespoke textile weave artwork + headline --}}
-                    <div class="relative z-10 my-auto max-w-lg py-10">
-                        <div class="relative overflow-hidden rounded-2xl border border-surface-line/80 bg-surface-card/70 p-7 shadow-card backdrop-blur-xl dark:border-white/10 dark:bg-surface-card/45">
+                    <div class="relative z-10 my-auto max-w-lg py-4">
+                        <div class="relative overflow-hidden rounded-2xl border border-surface-line/80 bg-surface-card/70 p-5 shadow-card backdrop-blur-xl dark:border-white/10 dark:bg-surface-card/45">
                             <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/60 to-transparent" aria-hidden="true"></div>
 
                             {{-- Bespoke warp-and-weft geometric SVG lattice --}}
@@ -117,7 +117,7 @@
                             </lottie-player>
                         </div>
 
-                        <h2 class="mt-8 text-balance text-3xl font-extrabold leading-[1.15] tracking-tight text-surface-ink xl:text-[2.15rem]">
+                        <h2 class="mt-5 text-balance text-2xl font-extrabold leading-[1.15] tracking-tight text-surface-ink xl:text-[2rem]">
                             Precision control
                             <span class="gradient-text">from fibre to dispatch.</span>
                         </h2>
@@ -133,8 +133,8 @@
                 {{-- ----------------------------------------------------
                      Right authentication panel
                 ------------------------------------------------------- --}}
-                <div class="relative flex flex-col justify-between px-6 py-8 sm:px-10 lg:px-14">
-                    {{-- Compact mobile brand + theme switcher --}}
+                <div class="relative flex h-full flex-col justify-between px-6 py-4 sm:px-10 lg:px-12">
+                    {{-- Compact mobile brand + fixed/pinned theme switcher --}}
                     <div class="flex items-center justify-between">
                         <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 lg:hidden">
                             <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-black text-white shadow-md shadow-brand-500/30">T</span>
@@ -154,8 +154,8 @@
                     </div>
 
                     {{-- Elevated auth card --}}
-                    <main class="mx-auto my-auto w-full max-w-[420px] py-8">
-                        <div class="auth-card relative overflow-hidden p-7 sm:p-9">
+                    <main class="mx-auto my-auto w-full max-w-[420px] py-2">
+                        <div class="auth-card relative overflow-hidden p-6 sm:p-7">
                             {{ $slot }}
                         </div>
                     </main>

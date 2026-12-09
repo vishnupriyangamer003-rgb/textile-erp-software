@@ -1,22 +1,22 @@
 <x-guest-layout>
     {{-- Page heading --}}
-    <div class="mb-7">
+    <div class="mb-5">
         <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">
             Sign in
         </p>
-        <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-surface-ink">
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-surface-ink">
             Welcome back
         </h1>
-        <p class="mt-1.5 text-sm text-surface-soft">
+        <p class="mt-1 text-sm text-surface-soft">
             Enter your username or email to access your workspace.
         </p>
     </div>
 
     <!-- Session Status -->
-    <x-auth-session-status class="mb-5" :status="session('status')" />
+    <x-auth-session-status class="mb-4" :status="session('status')" />
 
     <form method="POST" action="{{ route('login') }}"
-          class="space-y-5"
+          class="space-y-4"
           x-data="{ signingIn: false, showPassword: false }"
           @submit="signingIn = true">
         @csrf
