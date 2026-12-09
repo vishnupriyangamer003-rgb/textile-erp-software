@@ -39,7 +39,7 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 
 ---
 
-## Current Module Status (Phases 0–16 Live)
+## Current Module Status (Phases 0–16 Live · Phase 17 Planned)
 
 | Phase | Module | Plain-English Meaning | Status |
 |---|---|---|---|
@@ -59,6 +59,7 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 | **14** | Quick Floor Console (Extra) | `Ctrl+K` universal search, printable QR/barcode roll slips & tablet big-button floor mode | ⏳ Planned |
 | **15** | Onboarding & Traceability (Extra) | 5-step first-mill wizard & visual "Yarn Supplier → Buyer Dispatch" lot traceability tree | ⏳ Planned |
 | **16** | Super-Admin Control Plane (Extra) | Customize B2B/mill modes, formal rule/formula overrides, limits & module controls (`x_*` tables in `textilerp`) | ✅ Live |
+| **17** | Super-Admin Software Studio (Extra) | E-com-style custom extra sidebar menus, company branding/colours, custom form fields & dashboard widgets (`x_*`) | ⏳ Next |
 
 ---
 

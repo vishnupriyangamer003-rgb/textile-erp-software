@@ -168,6 +168,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 14 | quick-access floor console: `Ctrl+K` global search scoped by company & permission, printable QR/barcode roll & job-card slips, mobile viewport touch console & saved filter presets | ✅ |
 | 15 | guided onboarding & traceability: 5-step company setup checklist reflects live DB completion state, end-to-end yarn→buyer trace tree scoped & bounded, role cheat-sheets | ✅ |
 | 16 | super-admin control plane (`x_*` tables in `textilerp`): non-`super-admin` (incl. `admin`) receives `403` on `/superadmin/*`, tenant quotas block `(limit + 1)`-th record cleanly, disabled module hidden & blocked, read-only freeze stops writes, B2B/formal overrides stay tenant-isolated & write immutable `x_control_audits` | ✅ |
+| 17 | super-admin software studio (`x_custom_menus`, `x_tenant_branding`, `x_custom_fields`, `x_dashboard_widgets`): non-`super-admin` receives `403` on studio routes, custom menus render per company & block `javascript:` URLs, branding & custom fields validate and isolate per company, zero Super-Admin builder leaks | ⬜ |
 
 ---
 

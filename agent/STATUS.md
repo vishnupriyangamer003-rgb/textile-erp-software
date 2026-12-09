@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–16 ✅ COMPLETE (Core ERP + Hardening + Human-First UI + Shop-Floor Console + Onboarding & Traceability + Super-Admin `x_*` Control Plane)** |
+| Phase | **0–16 ✅ COMPLETE · Phase 17 (Super-Admin Software Studio: Extra Menus, Branding, Custom Fields & Widgets) queued next (`PLAN.md` v1.42)** |
 | Code written | Phase 1–16 complete (`config/superadmin.php`, 5 `x_*` migrations & `App\Models\SuperAdmin\*`, `SuperAdminControlResolver`, `SuperAdminControlService`, `EnsureSuperAdmin`, `EnforceTenantControls`, quota hooks, `/superadmin/*` console) |
 | Tests | **538 passed / 10,573 assertions**, Pint clean, `npm run build` green, all 94 migrations `Ran` (`textilerp`) |
 | Blockers | none |
 | Last updated | 2026-12-09 |
 
 ## WHERE I STOPPED
-**Phases 0–16 ✅ COMPLETE · Phase 16 (Super-Admin Control Plane `x_*`) ✅ DONE · Suite: 538 tests / 10,573 assertions, Pint clean, `npm run build` green, all 94 migrations `Ran`.**
+**Phases 0–16 ✅ COMPLETE · `PLAN.md` v1.42 updated with Phase 17 (Super-Admin Software Studio: Extra Menus, Branding, Custom Fields & Widgets). Next: Phase 17 implementation.**
 
 ### Phase 7 — Formula engine & BOM (M7) — ✅ COMPLETE (this checkpoint)
 - **7.1 schema:** 12 migrations `2026_12_08_100000…100011` — `formula_types`, `formulas`, `formula_versions`,
@@ -268,7 +268,7 @@
   assert a DB-default-backed value off a freshly created model.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Phase 14 — Quick-Access Shop-Floor Console** (`Ctrl+K` universal search, printable QR/barcode roll/job slips, and mobile floor mode) on the extended roadmap in `agent/PLAN.md` §4.
+1. **Phase 17 — Super-Admin Software Studio (`PLAN.md` v1.42):** build `x_custom_menus`, `x_tenant_branding`, `x_custom_fields`, `x_custom_field_values`, `x_dashboard_widgets` and `/superadmin/companies/{company}/studio/*` builder UI behind `EnsureSuperAdmin` (`403` for non-`super-admin`).
 2. **Phase 13 is closed:** **13.1** `<x-status-stepper>`, `<x-next-action>`, `<x-help-tip>` components, **13.2** wired into all 5 core flow `show` screens (PO, GRN, Inspection, Production Order, Sales Order), **13.3** `HumanFirstUiTest` (2 tests) + `TESTPLAN.md` §5 row 13 ✅, **13.4** `.\agent\general-check.ps1` **524 passed / 10,344 assertions**, Pint clean, `npm run build` green, committed & pushed per Rule R9.
 
 ---
@@ -352,6 +352,7 @@
 | 15.3 | 15 | Safe Training Sandbox Banner & Role Handbooks (`/handbooks`) | ✅ | *(this commit)* `HandbookController`, `resources/views/handbooks/index.blade.php` (5 printable role cheat-sheets), sidebar link |
 | 15.4 | 15 | `OnboardingAndTraceabilityTest`, `AuthzMatrixTest` pins & Phase 15 close | ✅ | *(this commit)* `OnboardingAndTraceabilityTest` (3 tests), `AuthzMatrixTest` pins (`packages` 13, `sales` 24, `production` 23), `.\agent\general-check.ps1` **532 passed / 10,495 assertions**, Pint clean, `npm run build` green, `PLAN.md` v1.40, `TESTPLAN.md` |
 | 16.x | 16 | Super-Admin Control Plane (B2B, Formal Overrides, Limits & `x_*` Controls) | ✅ | `config/superadmin.php`, 5 `x_*` migrations (`2026_12_09_600000…600004`), 5 models (`App\Models\SuperAdmin\*`), `SuperAdminControlResolver`, `SuperAdminControlService`, `EnsureSuperAdmin` + `EnforceTenantControls`, quota hooks (`BranchController`/`GodownController`/`ProductController`), sidebar filtering, `/superadmin/*` console UI, `SuperAdminControlPlaneTest` (6 tests / 68 assertions; **538 passed / 10,573 assertions**, Pint clean) |
+| 17.x | 17 | Super-Admin Software Studio (Dynamic Extra Menus, Branding, Custom Fields & Widgets) | ⬜ pending | E-com-style custom builder (`x_custom_menus`, `x_tenant_branding`, `x_custom_fields`, `x_custom_field_values`, `x_dashboard_widgets`) managed strictly via `/superadmin/.../studio/*` (`EnsureSuperAdmin`) |
 
 Legend: ⬜ pending · 🔄 in progress · ✅ done · ⛔ blocked
 
@@ -420,7 +421,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-09 | Antigravity | **Pre-Paint Tab Lock, Hide Vault Dropdown & Super-Admin-Only Session Settings**: replaced `document.referrer` detection with one-shot `erp_bind_tab_user` flash (`AuthenticatedSessionController`, `SuperAdminSessionController`) + synchronous `<head>` pre-paint `_eu` lock in `layouts/app.blade.php` so Tab 1 reloads stay locked to Company login instead of converting to Super-Admin on F5; removed visible `Switch Tab Account` / `Open New Account Tab` items from dropdown; gated `/profile/sessions` (`profile.sessions.*`) and its UI links strictly behind `EnsureSuperAdmin` (`403` for non-`super-admin`); verified **30 passed / 341 assertions**, Pint clean, `npm run build` green | *(this commit)* |
+| 2026-12-09 | Antigravity | **Phase 17 Roadmap (`PLAN.md` v1.42) — Super-Admin Software Studio**: added e-commerce-style software & extra-menu customization phase (`x_custom_menus`, `x_tenant_branding`, `x_custom_fields`, `x_custom_field_values`, `x_dashboard_widgets`) managed strictly under `/superadmin/.../studio/*` (`EnsureSuperAdmin`) across `PLAN.md`, `README.md`, `STATUS.md`, and `TESTPLAN.md` (`git diff --check` clean, Pint clean) | *(this commit)* |
+| 2026-12-09 | Antigravity | **Pre-Paint Tab Lock, Hide Vault Dropdown & Super-Admin-Only Session Settings**: replaced `document.referrer` detection with one-shot `erp_bind_tab_user` flash (`AuthenticatedSessionController`, `SuperAdminSessionController`) + synchronous `<head>` pre-paint `_eu` lock in `layouts/app.blade.php` so Tab 1 reloads stay locked to Company login instead of converting to Super-Admin on F5; removed visible `Switch Tab Account` / `Open New Account Tab` items from dropdown; gated `/profile/sessions` (`profile.sessions.*`) and its UI links strictly behind `EnsureSuperAdmin` (`403` for non-`super-admin`); verified **30 passed / 341 assertions**, Pint clean, `npm run build` green | `7275eff` |
 | 2026-12-09 | Antigravity | **Anti-Leak Isolation (`/` / `/login` / Company UI)**: removed `Developer? /super-admin` link from `login.blade.php`, gated `Open /super-admin` & Super-Admin text out of `sessions.blade.php` for non-`super-admin` roles, removed leftover duplicate sidebar block (`sidebar.blade.php`), and neutralized quota error wording in `SuperAdminControlResolver`; added anti-leak assertions across `AuthenticationTest`, `SessionSettingsTest`, and `SuperAdminControlPlaneTest` (**30 passed / 345 assertions**, Pint clean, live `/` `leak_found=False`) | `be6cc37` |
 | 2026-12-09 | Antigravity | **Advanced Session & Login Settings (`/profile/sessions`)**: created `SessionSettingsController` & `resources/views/profile/sessions.blade.php` (active DB sessions by device/IP with password-confirmed "Sign Out Other Browser Sessions" & single-device revoke, multi-tab `erp_auth_vault` management, cross-tab `erp-sync-prefs` toggle, theme/motion quick switches), linked from topbar dropdown & `profile/edit.blade.php`, added `SessionSettingsTest`; verified **30 passed / 316 assertions** (`SessionSettingsTest|MultiTabSessionVaultTest|AuthenticationTest|SuperAdminControlPlaneTest|ShellTest`), Pint clean | `1abbd4f` |
 | 2026-12-09 | Antigravity | **Chrome-Profile Per-Tab Multi-Account Session Vault (`erp_auth_vault` + `sessionStorage`)**: added `ResolveTabAccount` middleware, per-user `SetCurrentCompany` scoping (`erp_company_by_user.{id}`), concurrent multi-login preservation in `AuthenticatedSessionController` & `SuperAdminSessionController`, topbar **Switch Tab Account** & **Open New Account Tab** menu (`layouts/app.blade.php`), automatic `_eu` / `X-Erp-User` per-tab binding & `storage` preference sync in `resources/js/app.js`, and `MultiTabSessionVaultTest`; verified **28 passed / 299 assertions** (`MultiTabSessionVaultTest|AuthenticationTest|SuperAdminControlPlaneTest|ShellTest`), Pint clean, `npm run build` green | `7cb3e8e` |
