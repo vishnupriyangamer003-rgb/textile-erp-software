@@ -1,6 +1,6 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.38 — Phases 0–13 DONE; **Phase 14 (Quick-Access Shop-Floor Console)** / **Phases 15–16** remain on the extended roadmap.
+> **Status:** PLAN v1.39 — Phases 0–14 DONE; **Phase 15 (Guided Onboarding, Visual Traceability & Team Rollout)** / **Phase 16** remain on the extended roadmap.
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
 
@@ -358,7 +358,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - **Plain-English Tooltips, Inline Help & Number Breakdowns:** Hover/click (`?`) explanations for textile terms (reserved vs available stock, QA hold, wastage vs returned, offcut roll), friendly validation errors ("Only 12 kg available in Rack A-01" instead of cryptic codes), and visible formula math ("100 m × 1.5 + 2% waste = 153 m").
 - **Tests:** every core flow screen renders plain-language next-step hint + readable status badge; zero raw exception messages or technical jargon exposed to UI users.
 
-### PHASE 14 — Quick-Access Shop-Floor Console: Global Search, Barcode/QR & Mobile Floor Mode (Extra)
+### PHASE 14 — Quick-Access Shop-Floor Console: Global Search, Barcode/QR & Mobile Floor Mode (Extra) ✅ DONE
 - **In simple words:** Gives busy storekeepers and floor supervisors 2-click shortcuts, a universal search box (`Ctrl+K`) to find any roll/order/item immediately, and a tablet-friendly screen with big tap buttons for scanning roll labels on the factory floor.
 - **Universal Command Search (`Ctrl+K`):** Topbar search box that actually searches products, SKUs, packages/rolls, POs, GRNs, Production Orders (`MO-`), and Sales Orders (`SO-`) in one drop-down with direct jumps.
 - **Printable Barcode / QR Roll & Job-Card Slips:** One-click clean print view for roll/bale/cone stickers and manufacturing job cards so floor staff can scan or look up a roll number instantly.

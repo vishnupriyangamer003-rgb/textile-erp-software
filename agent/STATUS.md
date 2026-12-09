@@ -9,9 +9,9 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–13 ✅ COMPLETE (Core ERP + Hardening + Human-First UI) · Extended roadmap: Phase 14 (Quick-Access Shop-Floor Console) / Phases 15–16 next** |
-| Code written | Phase 1–13 complete + `<x-status-stepper>`, `<x-next-action>`, `<x-help-tip>` components |
-| Tests | **524 passed / 10,344 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
+| Phase | **0–14 ✅ COMPLETE (Core ERP + Hardening + Human-First UI + Shop-Floor Console) · Extended roadmap: Phase 15 (Guided Onboarding, Visual Traceability & Team Rollout) / Phase 16 next** |
+| Code written | Phase 1–14 complete (`GlobalSearchService`, `GlobalSearchController`, `FloorConsoleController`, `Ctrl+K` search palette, printable package/job-card slips, `/floor` console) |
+| Tests | **529 passed / 10,414 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
 | Blockers | none |
 | Last updated | 2026-12-09 |
 
@@ -343,7 +343,10 @@
 | 12.3 | 12 | Operations runbook (`agent/RUNBOOK.md`) & UAT checklist | ✅ | *(this commit)* `agent/RUNBOOK.md` (setup, `.env`, queue worker, MariaDB backup/restore, `general-check.ps1`), `TESTPLAN.md` §5 row 12 ✅ |
 | 12.4 | 12 | Phase 12 close: `general-check.ps1`, docs, commit & push | ✅ | *(this commit)* `.\agent\general-check.ps1` **522 passed / 10,327 assertions**, Pint clean, `npm run build` green, `PLAN.md` v1.37, `STATUS.md` handoff |
 | 13.x | 13 | Human-First Plain-Language UI & Self-Explanatory Screens | ✅ | *(this commit)* `<x-status-stepper>`, `<x-next-action>`, `<x-help-tip>` wired into PO/GRN/Inspection/MO/SO `show` views, `HumanFirstUiTest` (2), `TESTPLAN.md` §5 row 13 ✅, `PLAN.md` v1.38 |
-| 14.x | 14 | Quick-Access Shop-Floor Console (Global Search, QR/Barcode & Floor Mode) | ⬜ pending | `Ctrl+K` universal search, printable roll/job slips & touch-friendly quick floor actions |
+| 14.1 | 14 | Universal Command Search (`Ctrl+K` / `Cmd+K` + `GET /search`) | ✅ | *(this commit)* `GlobalSearchService`, `GlobalSearchController`, Alpine `Ctrl+K` topbar palette + `/search` HTML/JSON view, notifications bell wired |
+| 14.2 | 14 | Printable Barcode/QR Roll & Job-Card Slips + Barcode Lookup | ✅ | *(this commit)* `packages.slip` (`/packages/{package}/slip`), `production.orders.slip` (`/production/orders/{production_order}/slip`), `floor.lookup`, print links on package & MO show views |
+| 14.3 | 14 | Quick Floor Action Console (`/floor`) & Saved Filter Tabs | ✅ | *(this commit)* `FloorConsoleController`, `resources/views/floor/index.blade.php` (`open_orders`, `low_stock`, `qa_hold`), live sidebar `Shop floor` link |
+| 14.4 | 14 | `FloorConsoleAndSearchTest`, `AuthzMatrixTest` pins & Phase 14 close | ✅ | *(this commit)* `FloorConsoleAndSearchTest` (5 tests), `AuthzMatrixTest` pins (`packages` 12, `production` 22), `.\agent\general-check.ps1` **529 passed / 10,414 assertions**, Pint clean, `npm run build` green, `PLAN.md` v1.39, `TESTPLAN.md` |
 | 15.x | 15 | Guided Onboarding, Visual Traceability & Team Rollout | ⬜ pending | 5-step company setup wizard, end-to-end yarn→buyer trace & role cheat-sheets |
 | 16.x | 16 | Super-Admin Control Plane (B2B, Formal Overrides, Limits & `x_*` Controls) | ⬜ pending | Same-DB `x_<tablename>` tables in `textilerp` (`x_business_profiles`, `x_module_toggles`, `x_tenant_limits`, `x_rule_overrides`, `x_control_audits`) + `config('superadmin.connection')` seam; strict `EnsureSuperAdmin` gate (`403` for non-`super-admin`) |
 
