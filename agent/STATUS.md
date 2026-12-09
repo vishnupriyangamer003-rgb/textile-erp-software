@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–8 ✅ COMPLETE · Phase 9 (Manufacturing, M9) ✅ COMPLETE (9.1 ✅, 9.2 ✅) · Phase 10 (Routes & WIP, M10) next — now written up as a detailed work plan (PLAN §4 10.0–10.6, tasks 10.1 → 10.7)**, active goal "phase-wise commit rule + Phase 9.2 completion" |
-| Code written | Phase 1–9 complete + Plain-English `PLAN.md` v1.32 (**detailed Phase 10 work plan**: 7 decisions D1–D7, 9 migrations, `app/Support/Wip/` services, 18 `wip.*` routes, 6 invariants, 7 tasks), `README.md` handbook, and upgraded Dashboard (`routes/web.php` read-only KPIs + 6-step Mill Workflow visual) |
-| Tests | **510 passed / 9,807 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
+| Phase | **0–9 ✅ COMPLETE · Phase 10 (Routes & WIP, M10) ✅ COMPLETE (10.1 → 10.7) · Phase 11 (Reports, dashboards, approvals, notifications, M11/M12) next** |
+| Code written | Phase 1–10 complete + `agent/general-check.ps1` (Rule R8) |
+| Tests | **511 passed / 9,816 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
 | Blockers | none |
 | Last updated | 2026-12-09 |
 
 ## WHERE I STOPPED
-**Phases 0–9 ✅ COMPLETE · Plain-English Plan v1.32 — Phase 10 (Routes & WIP) now has a DETAILED work plan in `PLAN.md` §4 (10.0 what already exists → 10.6 task breakdown 10.1–10.7 + DoD) ✅ · Live Dashboard Mill Workflow ✅. Suite: 465 tests / 8,176 assertions, Pint clean, build green.**
+**Phase 0–10 ✅ COMPLETE · Phase 10 (Routes & WIP, M10 — 10.1 → 10.7) closed. Next: Phase 11 (Reports, dashboards, approvals, notifications).**
 
 ### Phase 7 — Formula engine & BOM (M7) — ✅ COMPLETE (this checkpoint)
 - **7.1 schema:** 12 migrations `2026_12_08_100000…100011` — `formula_types`, `formulas`, `formula_versions`,
@@ -268,11 +268,8 @@
   assert a DB-default-backed value off a freshly created model.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Read `PLAN.md` §4 → "PHASE 10 — Routes & WIP (M10) … DETAILED WORK PLAN"** end to end before writing code. It contains §10.0 (what already exists — do not rebuild), §10.1 decisions **D1–D7**, §10.2 the 9 migrations, §10.3 services + invariants I1–I6, §10.4 the 18 `wip.*` routes and screens, §10.5 the test files, and §10.6 the task breakdown.
-2. **Get owner `approved` (R1), then start task 10.1** — "Schema + models + audit": 9 migrations `2026_12_09_400000…400008`, 7 `CompanyScoped` models, `config/audit.php` +6 (ledger + balance **excluded**, same as `stock_movements`/`stock_balances`), delete guards, `tests/Feature/Wip/WipSchemaTest.php`. Commit: `feat(phase-10.1): …`.
-3. Then **10.2 → 10.7 in order**; each task is one commit and ends by updating `STATUS.md` (R5). Task **10.2** edits `ProductionOrderService`/`ProductionOutputService` — those are *existing* files, so name them explicitly in the approval request (R1). Their hooks must stay **no-ops when an order has no WIP rows** so the current 465 tests stay green.
-4. Follow **Rule R7**: every git commit subject MUST use `<type>(phase-<N>.<point>): <summary>` (enforced by `.githooks/commit-msg`).
-5. Phase 9 is closed: **9.1** schema/services/25 tests (`8a71533`), **9.2** 5 controllers + 2 FormRequests + 21 `production.*` routes + views (`resources/views/production/`) + `AuthzMatrixTest` `production` pin (21) + `ProductionUiTest` (4) + `DemoDataSeeder::seedProduction()`. Suite: **464 passed / 8,160 assertions, Pint clean, `npm run build` green**.
+1. **Phase 11 — Reports, dashboards, approvals, notifications (M11/M12)** (PLAN §Phase 11): 10 report groups + 5 KPI dashboards, server-side `.erp-table` grids, queued PDF/Excel exports, approval workflows, notifications, document sequences, and centralized `attachments` management.
+2. **Phase 10 is closed:** `10.1` (`ce09c4a`), `10.2` (`d035f48`), `10.3` (`ec0d637`), `10.4` (`a7c9e02`), `10.5` (`803697b`), `10.6` (`DemoDataSeeder::seedRoutesAndWip()` + `DemoDataSeederTest` + `TESTPLAN.md`), `10.7` (`.\agent\general-check.ps1` + MariaDB `migrate:fresh --seed` ×2 + `PLAN.md` v1.34 + `STATUS.md` close).
 
 ---
 
@@ -410,6 +407,7 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
+| 2026-12-09 | Antigravity | **Phase 10 COMPLETE (10.6–10.7 close)**: added `DemoDataSeeder::seedRoutesAndWip()` (`POP-ROUT` 5-stage route + `MO-000002` partial transfer, rework loop, open rejection), updated `DemoDataSeederTest` (14 tests) + `TESTPLAN.md` (`wip` + §5 row 9–10 ✅) + `PLAN.md` v1.34 + `STATUS.md`; verified `.\agent\general-check.ps1` **ALL GREEN** and MariaDB `migrate:fresh --seed` ×2 idempotent | *(this commit)* |
 | 2026-12-09 | Antigravity | **Rule R8 + `agent/general-check.ps1` + Phase 10 DB migration fix**: added binding pre-handoff/pre-close health check rule (**R8**) in `agent/PLAN.md` v1.33 and `.agents/rules/general-check-rule.md`; created `agent/general-check.ps1` (checking git status, `node_modules` / `npm ls` / `npm run build`, MariaDB reachability + `migrate:status`, `route:list`, Pint, and PHPUnit); fixed >64-char MariaDB FK identifier (`pos_depends_on_stage_fk`) in `2026_12_09_400003_add_route_snapshot_to_production_order_stages_table.php` and ran all 9 pending Phase 10 migrations (`DONE`); verified `.\agent\general-check.ps1` **ALL GREEN (510 passed / 9,807 assertions, Pint clean, Vite build 66 modules)** | *(uncommitted)* |
 | 2026-12-09 | MiMo | **Phase 10 work plan written up in detail (`PLAN.md` v1.32, docs only — no code):** expanded the 4-line "PHASE 10 — Routes & WIP" outline into an executable plan — §10.0 what already exists (`production_stages`, `production_order_stages`, `ProductionOrderService` hooks, `StockPostingService` pattern, seeded `wip.view/create/update`, nav placeholder + `wip` accent), 7 locked decisions **D1–D7** (own WIP ledger vs the address-keyed `stock_balances`; one unit per order; `start()` posts `planned_quantity` at stage 1; stage completion moves the remainder; output consumes WIP with a reason-stamped excess top-up so doc §11.3 1000→1200 is not broken; route edits never rewrite an in-flight order; single `wip.*` namespace with no new permissions), 9 migrations `2026_12_09_400000…400008` column-by-column, invariants **I1–I6** + the MySQL NULL-in-unique-index gotcha, `app/Support/Wip/{RouteResolver,WipPostingService,WipException}` + the 4 Phase 9 hooks (flagged R1, no-op when an order has no WIP rows), **18 `wip.*` routes** with an ability map, screen/selector rules, 6 test files, task breakdown **10.1 → 10.7** with commit subjects and a DoD; `STATUS.md` CURRENT STATE / WHERE I STOPPED / NEXT ACTION / TASK BOARD (10.1–10.7 rows) / SESSION LOG synced (**465 tests / 8,176 assertions untouched, Pint clean, build green**) | *(this commit)* |
 | 2026-12-09 | Antigravity | **Phase 16 Super-Admin Control Plane (`PLAN.md` v1.31)**: evaluated `x_<tablename>` in shared `textilerp` DB vs separate `superadmintextileerp` DB and standardized same-DB `x_*` tables (`x_business_profiles`, `x_module_toggles`, `x_tenant_limits`, `x_rule_overrides`, `x_control_audits`) with an optional `config('superadmin.connection')` seam; added Phase 16 specification (B2B/mill modes, formal calculation & workflow overrides, tenant quotas/limits, module kill-switches + read-only freeze, `EnsureSuperAdmin` gate) across `PLAN.md`, `README.md`, `STATUS.md`, and `TESTPLAN.md` (**465 passed / 8,176 assertions, Pint clean**) | *(this commit)* |
