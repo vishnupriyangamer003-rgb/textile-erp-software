@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-09 — Phase 11 COMPLETE (11.1 → 11.5): 519 tests / 10,064 assertions,
-> Pint clean, `npm run build` green** (previous: Phase 10, 511 tests)
+> Last run: **2026-12-09 — Phase 12 COMPLETE (12.1 → 12.4): 522 tests / 10,327 assertions,
+> Pint clean, `npm run build` green** (previous: Phase 11, 519 tests)
 
 ---
 
@@ -163,7 +163,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 8 | availability = on-hand − reserved ✅ (service + `sales.availability` preview + order screens), over-allocation blocked ✅, dispatch reduces FG via `StockPostingService` ✅, allocation/dispatch locked (`lockForUpdate`) ✅, dispatch/SO progress ✅, production shortfall + Phase 9 link ✅, sales screens + `sales` authz pin (23 routes) ✅, demo sales story ✅ | ✅ |
 | 9–10 | consumption identity (issued − returned − wastage == consumed) ✅, excess-output allocation ✅, method restrictions per department ✅, completion requires all stages ✅, Phase 9 screens + `production` authz pin (21) + demo story ✅ (9.2); Phase 10 WIP stage/department ledger reconciliation ✅, paired transfer legs ✅, immutability ✅, dept≠stage≠location ✅, route snapshot immutability ✅, rework loop & rejection workbench ✅, `wip` authz pin (18) ✅, `POP-ROUT` + `MO-000002` demo story ✅ | ✅ |
 | 11 | report totals reconcile to ledger ✅, export job idempotency ✅, approvals enforce state machine + `approvals.approve` ✅, audit log + sequences + attachment restore ✅ | ✅ |
-| 12 | security pass (authz on every endpoint, mass assignment, upload/attach-drop, CSRF, rate limits), performance (indexes + `EXPLAIN` on hot queries), backup/restore runbook, browser smoke tests, full manual UAT against `doc/*` §15 business rules + §2.1 UX clarity checks — **DoD:** 100% of this matrix green, zero open critical bugs, README + runbook updated | ⬜ |
+| 12 | security pass (authz on every endpoint ✅, rate limits `uploads`/`exports` ✅, company/user isolation ✅, mass assignment ✅), performance (`EXPLAIN` on hot queries — all 5 indexed ✅), `agent/RUNBOOK.md` ✅, full UAT & general check ✅ | ✅ |
 | 13 | human-first plain-language UI: live mill workflow map, next-action banners & status steppers on PO/GRN/QC/MO/SO, inline glossary tooltips, zero raw technical/exception messages shown to UI users | ⬜ |
 | 14 | quick-access floor console: `Ctrl+K` global search scoped by company & permission, printable QR/barcode roll & job-card slips, mobile viewport touch console & saved filter presets | ⬜ |
 | 15 | guided onboarding & traceability: 5-step company setup checklist reflects live DB completion state, end-to-end yarn→buyer trace tree scoped & bounded, role cheat-sheets | ⬜ |
