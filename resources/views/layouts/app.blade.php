@@ -45,14 +45,70 @@
                 <x-icon name="menu" :size="19" />
             </button>
 
-            {{-- Global search (module-aware search lands with Phase 2) --}}
-            <label class="relative hidden max-w-md flex-1 sm:block">
-                <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-surface-soft">
-                    <x-icon name="search" :size="16" />
-                </span>
-                <input type="search" placeholder="Search products, orders, documents…"
-                       class="field ps-9 pe-3 py-2" aria-label="Global search">
-            </label>
+            {{-- Global search (Ctrl+K / Cmd+K command palette + full search) --}}
+            <div class="relative hidden max-w-md flex-1 sm:block"
+                 x-data="{
+                     q: '',
+                     open: false,
+                     loading: false,
+                     results: [],
+                     timer: null,
+                     fetchResults() {
+                         clearTimeout(this.timer);
+                         const term = this.q.trim();
+                         if (term.length < 2) { this.results = []; this.open = false; return; }
+                         this.timer = setTimeout(async () => {
+                             this.loading = true;
+                             try {
+                                 const res = await fetch(`{{ route('search') }}?json=1&q=${encodeURIComponent(term)}`, {
+                                     headers: { 'Accept': 'application/json' }
+                                 });
+                                 const data = await res.json();
+                                 this.results = data.results || [];
+                                 this.open = true;
+                             } catch (e) { this.results = []; }
+                             this.loading = false;
+                         }, 180);
+                     }
+                 }"
+                 @keydown.window.prevent.ctrl.k="$refs.globalSearch.focus(); $refs.globalSearch.select()"
+                 @keydown.window.prevent.meta.k="$refs.globalSearch.focus(); $refs.globalSearch.select()"
+                 @click.outside="open = false"
+                 @keydown.escape.window="open = false">
+                <form action="{{ route('search') }}" method="GET" class="relative">
+                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-surface-soft">
+                        <x-icon name="search" :size="16" />
+                    </span>
+                    <input x-ref="globalSearch" x-model="q" @input="fetchResults()" @focus="if (results.length) open = true"
+                           type="search" name="q" placeholder="Search products, orders, documents… (Ctrl+K)"
+                           class="field ps-9 pe-14 py-2" aria-label="Global search" autocomplete="off">
+                    <kbd class="pointer-events-none absolute inset-y-0 right-2.5 my-auto hidden h-5 items-center rounded border border-surface-line bg-surface-muted px-1.5 text-[10px] font-medium text-surface-soft lg:inline-flex">Ctrl+K</kbd>
+                </form>
+
+                <div x-show="open" x-cloak
+                     class="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-xl border border-surface-line bg-surface-card p-1.5 shadow-lg">
+                    <template x-if="loading">
+                        <div class="px-3 py-2 text-xs text-surface-soft">Searching…</div>
+                    </template>
+                    <template x-if="!loading && results.length === 0">
+                        <div class="px-3 py-2 text-xs text-surface-soft">No matching records.</div>
+                    </template>
+                    <template x-for="item in results" :key="item.url + item.title">
+                        <a :href="item.url"
+                           class="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition hover:bg-surface-muted">
+                            <div class="min-w-0">
+                                <div class="truncate font-medium text-surface-ink" x-text="item.title"></div>
+                                <div class="truncate text-xs text-surface-soft" x-text="item.subtitle"></div>
+                            </div>
+                            <span class="shrink-0 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-surface-soft" x-text="item.type"></span>
+                        </a>
+                    </template>
+                    <a :href="`{{ route('search') }}?q=${encodeURIComponent(q)}`"
+                       class="mt-1 block border-t border-surface-line px-3 py-1.5 text-center text-xs font-medium text-brand-600 hover:underline">
+                        View all results
+                    </a>
+                </div>
+            </div>
 
             <div class="ms-auto flex items-center gap-1.5">
                 {{-- Theme toggle --}}
@@ -65,7 +121,7 @@
                 </button>
 
                 {{-- Notifications --}}
-                <a href="#" class="relative rounded-lg p-2 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
+                <a href="{{ route('notifications.index') }}" class="relative rounded-lg p-2 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
                    aria-label="Notifications">
                     <x-icon name="bell" :size="18" />
                     <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-surface-card"></span>
