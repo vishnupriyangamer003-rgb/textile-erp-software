@@ -105,4 +105,53 @@
             </button>
         </div>
     </form>
+
+    @if (app()->isLocal())
+        @php
+            $rootPass = filled(env('ROOT_PASSWORD')) ? (string) env('ROOT_PASSWORD') : 'password';
+            $demoAccounts = [
+                ['label' => 'Super-Admin (Root)', 'badge' => 'super-admin', 'user' => 'root', 'pass' => $rootPass, 'tone' => 'bg-brand-600/10 text-brand-700 dark:text-brand-300'],
+                ['label' => 'Mill Manager', 'badge' => 'manager', 'user' => 'manager@textileerp.test', 'pass' => 'password', 'tone' => 'bg-teal-500/10 text-teal-700 dark:text-teal-300'],
+                ['label' => 'Line Operator', 'badge' => 'operator', 'user' => 'operator@textileerp.test', 'pass' => 'password', 'tone' => 'bg-amber-500/10 text-amber-700 dark:text-amber-300'],
+                ['label' => 'Viewer (Read-Only)', 'badge' => 'viewer', 'user' => 'viewer@textileerp.test', 'pass' => 'password', 'tone' => 'bg-surface-muted text-surface-soft'],
+            ];
+        @endphp
+
+        <div class="mt-4 rounded-xl border border-surface-line bg-surface-base/70 p-3 text-xs"
+             x-data="{
+                 fillLogin(u, p) {
+                     const e = document.getElementById('email');
+                     const pw = document.getElementById('password');
+                     if (e) e.value = u;
+                     if (pw) pw.value = p;
+                 }
+             }">
+            <div class="mb-2 flex items-center justify-between">
+                <span class="font-bold uppercase tracking-wider text-surface-soft">Quick Access Logins (Local Dev)</span>
+                <span class="text-[10px] text-surface-soft">1-click fill</span>
+            </div>
+
+            <div class="space-y-1.5">
+                @foreach ($demoAccounts as $acc)
+                    <div class="flex items-center justify-between gap-2 rounded-lg border border-surface-line/70 bg-surface-card px-2.5 py-1.5">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-semibold text-surface-ink">{{ $acc['label'] }}</span>
+                                <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold {{ $acc['tone'] }}">{{ $acc['badge'] }}</span>
+                            </div>
+                            <div class="truncate text-[11px] text-surface-soft">
+                                User: <code class="font-mono text-surface-ink">{{ $acc['user'] }}</code> ·
+                                Pass: <code class="font-mono text-surface-ink">{{ $acc['pass'] }}</code>
+                            </div>
+                        </div>
+                        <button type="button"
+                                @click="fillLogin(@js($acc['user']), @js($acc['pass']))"
+                                class="shrink-0 rounded-md border border-surface-line bg-surface-muted px-2 py-1 text-[11px] font-semibold text-surface-ink transition hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400">
+                            Fill
+                        </button>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
 </x-guest-layout>

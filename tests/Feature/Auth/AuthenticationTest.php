@@ -51,4 +51,19 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    public function test_quick_access_logins_card_shows_only_in_local_environment(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertDontSee('Quick Access Logins (Local Dev)');
+
+        app()->detectEnvironment(static fn () => 'local');
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('Quick Access Logins (Local Dev)')
+            ->assertSee('Super-Admin (Root)')
+            ->assertSee('manager@textileerp.test');
+    }
 }
