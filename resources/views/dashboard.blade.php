@@ -4,6 +4,7 @@
         subtitle="See your entire textile mill in plain words — stock on hand, open deliveries, factory job cards, and buyer orders at a glance."
     >
         <x-slot name="actions">
+            <a href="{{ route('onboarding.index') }}" class="btn-secondary">Setup wizard</a>
             <a href="{{ route('profile.edit') }}" class="btn-secondary">Account settings</a>
         </x-slot>
     </x-page-header>
