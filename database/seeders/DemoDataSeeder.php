@@ -15,6 +15,8 @@ use App\Models\Location;
 use App\Models\PackageMovement;
 use App\Models\Product;
 use App\Models\ProductionOrder;
+use App\Models\ProductionRoute;
+use App\Models\ProductionRouteStage;
 use App\Models\ProductionStage;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
@@ -40,6 +42,7 @@ use App\Support\Quality\QualityService;
 use App\Support\Sales\SalesAllocationService;
 use App\Support\Sales\SalesOrderService;
 use App\Support\Units\PackageService;
+use App\Support\Wip\WipPostingService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
 
@@ -114,6 +117,7 @@ class DemoDataSeeder extends Seeder
         $this->seedFormulasAndBom($company, $units);
         $this->seedSales($company);
         $this->seedProduction($company);
+        $this->seedRoutesAndWip($company);
     }
 
     /**
@@ -859,6 +863,123 @@ class DemoDataSeeder extends Seeder
         }
 
         $this->command?->info('Production (doc §11): 2 stages (WEAV/FIN) and MO-000001 in progress (50 m POP1, BOM-POP1 exploded to 6.12 kg COM40).');
+    }
+
+    /**
+     * Phase 10 Routes & WIP story (doc §12): configure POP-ROUT (Weave -> Dye
+     * -> Finish -> Inspect -> Pack), start MO-000002 (100 m POP1) on that
+     * route, transfer 60 m WEAV -> DYE, send 5 m through rework and back to
+     * good, and hold 2 m as an open rejection on the Rejection Workbench.
+     */
+    private function seedRoutesAndWip(Company $company): void
+    {
+        if (ProductionRoute::query()->where('company_id', $company->id)->where('code', 'POP-ROUT')->exists()) {
+            return;
+        }
+
+        $root = User::query()->where('username', RootUserSeeder::USERNAME)->first()
+            ?? User::query()->orderBy('id')->first();
+        $poplin = Product::query()->where('company_id', $company->id)->where('code', 'POP1')->first();
+        $unit = Unit::query()->where('code', 'M')->first();
+
+        if ($root === null || $poplin === null || $unit === null) {
+            return;
+        }
+
+        $stageDefs = [
+            ['code' => 'WEAV', 'name' => 'Weaving', 'sort_order' => 10],
+            ['code' => 'DYE', 'name' => 'Dyeing', 'sort_order' => 20],
+            ['code' => 'FIN', 'name' => 'Finishing', 'sort_order' => 30],
+            ['code' => 'INSP', 'name' => 'Inspection', 'sort_order' => 40],
+            ['code' => 'PACK', 'name' => 'Packing', 'sort_order' => 50],
+        ];
+
+        $stages = [];
+        foreach ($stageDefs as $def) {
+            $stages[$def['code']] = ProductionStage::updateOrCreate(
+                ['company_id' => $company->id, 'code' => $def['code']],
+                ['name' => $def['name'], 'sort_order' => $def['sort_order'], 'is_active' => true],
+            );
+        }
+
+        $route = ProductionRoute::create([
+            'company_id' => $company->id,
+            'code' => 'POP-ROUT',
+            'name' => 'Poplin Full Mill Route',
+            'description' => 'Standard 5-stage poplin route: Weave → Dye → Finish → Inspect → Pack.',
+            'applies_to' => ProductionRoute::APPLIES_PRODUCT,
+            'product_id' => $poplin->id,
+            'is_default' => true,
+            'is_active' => true,
+            'created_by' => $root->id,
+        ]);
+
+        $prevRouteStage = null;
+        foreach ($stageDefs as $def) {
+            $prevRouteStage = ProductionRouteStage::create([
+                'company_id' => $company->id,
+                'production_route_id' => $route->id,
+                'production_stage_id' => $stages[$def['code']]->id,
+                'sort_order' => $def['sort_order'],
+                'depends_on_route_stage_id' => $prevRouteStage?->id,
+                'work_instructions' => "{$def['name']} standard SOP for Cotton Poplin 40s.",
+                'input_unit_id' => $unit->id,
+                'output_unit_id' => $unit->id,
+                'allows_partial' => true,
+                'allows_rework' => true,
+                'is_active' => true,
+            ]);
+        }
+
+        $orderService = app(ProductionOrderService::class);
+        $wipService = app(WipPostingService::class);
+        $previousUser = Auth::user();
+        Auth::setUser($root);
+
+        try {
+            $order2 = $orderService->create([
+                'company_id' => $company->id,
+                'order_number' => 'MO-000002',
+                'product_id' => $poplin->id,
+                'production_route_id' => $route->id,
+                'method' => ProductionOrder::METHOD_STOCK_BASED,
+                'planned_quantity' => 100,
+                'stock_unit_id' => $unit->id,
+                'notes' => 'Demo routed WIP batch on POP-ROUT (100 m POP1).',
+            ], $root);
+
+            $order2 = $orderService->start($order2, $root);
+            $orderStages = $order2->stages()->orderBy('sort_order')->get()->keyBy('name');
+            $weavStage = $orderStages->get('Weaving');
+            $dyeStage = $orderStages->get('Dyeing');
+
+            if ($weavStage !== null && $dyeStage !== null) {
+                $wipService->transfer($order2, $weavStage, $dyeStage, 60, [
+                    'user_id' => $root->id,
+                    'reason' => 'First 60 m woven batch moved to Dyeing',
+                ]);
+
+                $rework = $wipService->rework($order2, $dyeStage, 5, 'Shade variation on 5 m roll edge', [
+                    'user_id' => $root->id,
+                ]);
+                $wipService->sendReworkBack($order2, $rework, $dyeStage, [
+                    'user_id' => $root->id,
+                    'reason' => 'Re-dyed 5 m passed shade check',
+                ]);
+
+                $wipService->reject($order2, $dyeStage, 2, 'Selvedge tear on 2 m tail', [
+                    'user_id' => $root->id,
+                ]);
+            }
+        } finally {
+            if ($previousUser !== null) {
+                Auth::setUser($previousUser);
+            } else {
+                Auth::forgetGuards();
+            }
+        }
+
+        $this->command?->info('Routes & WIP (doc §12): POP-ROUT (5 stages) bound to MO-000002 (40 m WEAV, 58 m good + 2 m rejected at DYE).');
     }
 
     /**

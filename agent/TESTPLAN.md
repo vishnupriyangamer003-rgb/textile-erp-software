@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-09 — PLAN v1.31 (Phase 16 Super-Admin Control Plane added to roadmap): 465 tests / 8,176 assertions,
-> Pint clean, `npm run build` green** (previous: Task 9.3, 465 tests)
+> Last run: **2026-12-09 — Phase 10 COMPLETE (10.1 → 10.7): 511 tests / 9,816 assertions,
+> Pint clean, `npm run build` green** (previous: PLAN v1.33, 510 tests)
 
 ---
 
@@ -141,7 +141,7 @@ fails.
 | `production` | view, create, update, delete | ✅ Phase 9 — matrix pins `production` 21 routes (orders 8, materials 4, outputs 1, stages 4, attachments 3, stage complete 1), 25 service/schema tests + 4 production UI tests |
 | `quality` | view, create, update, approve | ✅ Phase 6 — matrix pins `quality` 17 routes (standards 6, inspections 6, holds 2, attachments 3), 8 schema + 12 disposition service + 9 UI + 3 attachment tests |
 | `formulas`, `bom` | view, create, update, approve | ✅ Phase 7 — matrix pins `formulas` 11 + `bom` 13 routes, 18 engine/lifecycle/BOM tests + formulas/bom UI covered by the matrix |
-| `wip` | view, create, update | ⬜ Phase 10 |
+| `wip` | view, create, update | ✅ Phase 10 — matrix pins `wip` 18 routes (`wip/routes`, `wip`, `wip/orders/{id}`, `wip/rejections`), 12 schema + 6 resolver + 17 posting + 6 integration + 4 UI tests |
 | `reports` (view, export), `approvals` (view, approve), `audit` (view), `settings` (view, update) | — | ⬜ Phase 11 |
 
 *Nothing to do by hand for pending modules: as soon as their routes carry `permission:` middleware
@@ -161,7 +161,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 6 | held stock invisible to available qty ✅, disposition required to release ✅, rework loop doesn't double-count ✅, concurrent disposition `lockForUpdate` ✅, attachment MIME/size & detach audit ✅ | ✅ |
 | 7 | tokenizer/parser/AST (incl. IF/ELSE) ✅, unsafe input rejected ✅, unit-aware inputs + incompatible-unit refusal ✅, wastage + rounding ✅, formula test-case runner ✅, version approval + effective dates + immutable approved versions ✅, cyclic BOM detected ✅, substitution resolution ✅, doc §9.4 examples exact ✅ | ✅ |
 | 8 | availability = on-hand − reserved ✅ (service + `sales.availability` preview + order screens), over-allocation blocked ✅, dispatch reduces FG via `StockPostingService` ✅, allocation/dispatch locked (`lockForUpdate`) ✅, dispatch/SO progress ✅, production shortfall + Phase 9 link ✅, sales screens + `sales` authz pin (23 routes) ✅, demo sales story ✅ | ✅ |
-| 9–10 | consumption identity (issued − returned − wastage == consumed) ✅, excess-output allocation ✅, method restrictions per department ✅, completion requires all stages ✅, Phase 9 screens + `production` authz pin (21) + demo story ✅ (9.2); Phase 10 WIP stage/department ledger reconciliation ⬜ | 🟡 (9 ✅ / 10 ⬜) |
+| 9–10 | consumption identity (issued − returned − wastage == consumed) ✅, excess-output allocation ✅, method restrictions per department ✅, completion requires all stages ✅, Phase 9 screens + `production` authz pin (21) + demo story ✅ (9.2); Phase 10 WIP stage/department ledger reconciliation ✅, paired transfer legs ✅, immutability ✅, dept≠stage≠location ✅, route snapshot immutability ✅, rework loop & rejection workbench ✅, `wip` authz pin (18) ✅, `POP-ROUT` + `MO-000002` demo story ✅ | ✅ |
 | 11 | report totals reconcile to ledger, approvals enforce state machine, audit log before/after captures | ⬜ |
 | 12 | security pass (authz on every endpoint, mass assignment, upload/attach-drop, CSRF, rate limits), performance (indexes + `EXPLAIN` on hot queries), backup/restore runbook, browser smoke tests, full manual UAT against `doc/*` §15 business rules + §2.1 UX clarity checks — **DoD:** 100% of this matrix green, zero open critical bugs, README + runbook updated | ⬜ |
 | 13 | human-first plain-language UI: live mill workflow map, next-action banners & status steppers on PO/GRN/QC/MO/SO, inline glossary tooltips, zero raw technical/exception messages shown to UI users | ⬜ |

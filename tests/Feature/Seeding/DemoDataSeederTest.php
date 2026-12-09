@@ -19,7 +19,11 @@ use App\Models\Location;
 use App\Models\PackageMovement;
 use App\Models\Product;
 use App\Models\ProductionOrder;
+use App\Models\ProductionRoute;
 use App\Models\ProductionStage;
+use App\Models\ProductionStageBalance;
+use App\Models\ProductionStageEntry;
+use App\Models\ProductionStageRejection;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
 use App\Models\PurchaseOrder;
@@ -41,6 +45,7 @@ use App\Support\Sales\SalesOrderService;
 use App\Support\Units\PackageService;
 use App\Support\Units\UnitConversionException;
 use App\Support\Units\UnitConverter;
+use App\Support\Wip\WipPostingService;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Console\Events\CommandFinished;
@@ -413,9 +418,12 @@ class DemoDataSeederTest extends TestCase
 
         $company = Company::query()->firstOrFail();
 
-        $this->assertSame(2, ProductionStage::query()->where('company_id', $company->id)->count());
+        $this->assertSame(5, ProductionStage::query()->where('company_id', $company->id)->count());
 
-        $order = ProductionOrder::query()->where('company_id', $company->id)->sole();
+        $order = ProductionOrder::query()
+            ->where('company_id', $company->id)
+            ->where('order_number', 'MO-000001')
+            ->sole();
         $this->assertSame('MO-000001', $order->order_number);
         $this->assertSame(ProductionOrder::STATUS_IN_PROGRESS, $order->status);
         $this->assertEqualsWithDelta(50.0, (float) $order->planned_quantity, 0.000001);
@@ -424,6 +432,39 @@ class DemoDataSeederTest extends TestCase
 
         $requirement = $order->materialRequirements()->sole();
         $this->assertEqualsWithDelta(6.12, (float) $requirement->required_stock_quantity, 0.000001);
+    }
+
+    // ------------------------------------------------ Phase 10 routes & WIP
+
+    public function test_routes_and_wip_demo_story_reconciles_to_ledger(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $company = Company::query()->firstOrFail();
+        $route = ProductionRoute::query()
+            ->where('company_id', $company->id)
+            ->where('code', 'POP-ROUT')
+            ->sole();
+        $this->assertSame(5, $route->routeStages()->count());
+
+        $order2 = ProductionOrder::query()
+            ->where('company_id', $company->id)
+            ->where('order_number', 'MO-000002')
+            ->sole();
+        $this->assertSame($route->id, $order2->production_route_id);
+        $this->assertSame(ProductionOrder::STATUS_IN_PROGRESS, $order2->status);
+        $this->assertSame(5, $order2->stages()->count());
+
+        $wip = app(WipPostingService::class);
+        $wip->assertInvariants();
+
+        $summary = collect($wip->stageSummary($order2))->keyBy('name');
+        $this->assertEqualsWithDelta(40.0, $summary['Weaving']['good'], 0.000001);
+        $this->assertEqualsWithDelta(58.0, $summary['Dyeing']['good'], 0.000001);
+        $this->assertEqualsWithDelta(2.0, $summary['Dyeing']['rejected'], 0.000001);
+        $this->assertEqualsWithDelta(0.0, $summary['Dyeing']['rework'], 0.000001);
+
+        $this->assertSame(2, ProductionStageRejection::query()->where('production_order_id', $order2->id)->count());
     }
 
     // ------------------------------------------------------ idempotency
@@ -459,6 +500,10 @@ class DemoDataSeederTest extends TestCase
             'sales_allocations' => SalesAllocation::count(),
             'production_stages' => ProductionStage::count(),
             'production_orders' => ProductionOrder::count(),
+            'production_routes' => ProductionRoute::count(),
+            'production_stage_balances' => ProductionStageBalance::count(),
+            'production_stage_entries' => ProductionStageEntry::count(),
+            'production_stage_rejections' => ProductionStageRejection::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -494,6 +539,10 @@ class DemoDataSeederTest extends TestCase
             'sales_allocations' => SalesAllocation::count(),
             'production_stages' => ProductionStage::count(),
             'production_orders' => ProductionOrder::count(),
+            'production_routes' => ProductionRoute::count(),
+            'production_stage_balances' => ProductionStageBalance::count(),
+            'production_stage_entries' => ProductionStageEntry::count(),
+            'production_stage_rejections' => ProductionStageRejection::count(),
         ]);
     }
 
