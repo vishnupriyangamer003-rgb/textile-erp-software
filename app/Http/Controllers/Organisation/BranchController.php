@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Organisation\BranchRequest;
 use App\Models\Branch;
 use App\Support\CurrentCompany;
+use App\Support\SuperAdmin\SuperAdminControlResolver;
+use App\Support\SuperAdmin\SuperAdminException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -51,8 +53,21 @@ class BranchController extends Controller
 
     public function store(BranchRequest $request): RedirectResponse
     {
+        $companyId = $this->scope()->id();
+
+        try {
+            app(SuperAdminControlResolver::class)->assertWithinQuota(
+                $companyId,
+                'max_branches',
+                Branch::forCompany($companyId)->count(),
+                'branch',
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
         $branch = Branch::create($request->validated() + [
-            'company_id' => $this->scope()->id(),
+            'company_id' => $companyId,
             'is_active' => $request->boolean('is_active', true),
         ]);
 

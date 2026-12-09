@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Http\Controllers\SuperAdmin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Company;
+use App\Models\SuperAdmin\XBusinessProfile;
+use App\Models\SuperAdmin\XControlAudit;
+use App\Support\SuperAdmin\SuperAdminControlResolver;
+use App\Support\SuperAdmin\SuperAdminControlService;
+use App\Support\SuperAdmin\SuperAdminException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class ControlPlaneController extends Controller
+{
+    public function __construct(
+        private readonly SuperAdminControlResolver $resolver,
+        private readonly SuperAdminControlService $service,
+    ) {}
+
+    public function index(): View
+    {
+        $companies = Company::query()->orderBy('name')->get()->map(function (Company $company): array {
+            $controls = $this->resolver->forCompany($company->id);
+            $enabledCount = collect($controls['modules'])->where('is_enabled', true)->count();
+            $totalModules = count($controls['modules']);
+
+            return [
+                'company' => $company,
+                'controls' => $controls,
+                'enabled_modules' => $enabledCount,
+                'total_modules' => $totalModules,
+            ];
+        });
+
+        return view('superadmin.index', [
+            'companies' => $companies,
+            'businessModes' => config('superadmin.business_modes', []),
+            'statuses' => config('superadmin.operational_statuses', []),
+        ]);
+    }
+
+    public function show(Company $company): View
+    {
+        $controls = $this->resolver->forCompany($company->id);
+        $audits = XControlAudit::query()
+            ->where('company_id', $company->id)
+            ->with('actor')
+            ->latest('id')
+            ->limit(25)
+            ->get();
+
+        return view('superadmin.show', [
+            'company' => $company,
+            'controls' => $controls,
+            'audits' => $audits,
+            'businessModes' => config('superadmin.business_modes', []),
+            'statuses' => config('superadmin.operational_statuses', []),
+            'toggleableModules' => config('superadmin.toggleable_modules', []),
+        ]);
+    }
+
+    public function updateProfile(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'business_mode' => ['required', 'string', Rule::in(XBusinessProfile::MODES)],
+            'operational_status' => ['required', 'string', Rule::in(XBusinessProfile::STATUSES)],
+            'min_bulk_order_qty' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->service->updateBusinessProfile(
+                $company,
+                [
+                    'business_mode' => $validated['business_mode'],
+                    'operational_status' => $validated['operational_status'],
+                    'min_bulk_order_qty' => $validated['min_bulk_order_qty'] ?? null,
+                    'require_pack_only_dispatch' => $request->boolean('require_pack_only_dispatch'),
+                    'require_partner_approval' => $request->boolean('require_partner_approval'),
+                    'notes' => $validated['notes'] ?? null,
+                ],
+                $request->user(),
+                $validated['reason'],
+                $request->ip(),
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('superadmin.show', $company)
+            ->with('success', "Business profile updated for {$company->name}.");
+    }
+
+    public function updateModules(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $toggles = [];
+        $enabledKeys = (array) $request->input('modules', []);
+        $reasons = (array) $request->input('disabled_reasons', []);
+
+        foreach (array_keys(config('superadmin.toggleable_modules', [])) as $key) {
+            $toggles[$key] = [
+                'is_enabled' => in_array($key, $enabledKeys, true) || ! empty($enabledKeys[$key]),
+                'disabled_reason' => isset($reasons[$key]) ? trim((string) $reasons[$key]) : null,
+            ];
+        }
+
+        try {
+            $this->service->updateModuleToggles(
+                $company,
+                $toggles,
+                $request->user(),
+                $validated['reason'],
+                $request->ip(),
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('superadmin.show', $company)
+            ->with('success', "Module controls updated for {$company->name}.");
+    }
+
+    public function updateLimits(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'max_users' => ['nullable', 'integer', 'min:0'],
+            'max_branches' => ['nullable', 'integer', 'min:0'],
+            'max_godowns' => ['nullable', 'integer', 'min:0'],
+            'max_products' => ['nullable', 'integer', 'min:0'],
+            'max_attachment_mb' => ['nullable', 'integer', 'min:1'],
+            'max_daily_orders' => ['nullable', 'integer', 'min:0'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->service->updateTenantLimits(
+                $company,
+                $validated + ['allow_negative_stock_exception' => $request->boolean('allow_negative_stock_exception')],
+                $request->user(),
+                $validated['reason'],
+                $request->ip(),
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('superadmin.show', $company)
+            ->with('success', "Tenant limits updated for {$company->name}.");
+    }
+
+    public function updateRules(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'max_wastage_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'formula_precision' => ['nullable', 'integer', 'min:0', 'max:6'],
+            'po_prefix' => ['nullable', 'string', 'max:16'],
+            'mo_prefix' => ['nullable', 'string', 'max:16'],
+            'so_prefix' => ['nullable', 'string', 'max:16'],
+            'approval_qty_threshold' => ['nullable', 'numeric', 'min:0'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->service->updateRuleOverrides(
+                $company,
+                $validated + [
+                    'require_qc_before_issue' => $request->boolean('require_qc_before_issue'),
+                    'strict_reservation_before_dispatch' => $request->boolean('strict_reservation_before_dispatch'),
+                ],
+                $request->user(),
+                $validated['reason'],
+                $request->ip(),
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('superadmin.show', $company)
+            ->with('success', "Formal rule overrides updated for {$company->name}.");
+    }
+}

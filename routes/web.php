@@ -38,6 +38,7 @@ use App\Http\Controllers\Sales\DispatchController;
 use App\Http\Controllers\Sales\SalesAllocationController;
 use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
+use App\Http\Controllers\SuperAdmin\ControlPlaneController;
 use App\Http\Controllers\Ui\FloorConsoleController;
 use App\Http\Controllers\Ui\GlobalSearchController;
 use App\Http\Controllers\Ui\HandbookController;
@@ -50,6 +51,7 @@ use App\Http\Controllers\Wip\WipBoardController;
 use App\Http\Controllers\Wip\WipMovementController;
 use App\Http\Controllers\Wip\WipRejectionController;
 use App\Http\Controllers\Wip\WipRouteController;
+use App\Http\Middleware\EnsureSuperAdmin;
 use App\Models\ProductionOrder;
 use App\Models\PurchaseOrder;
 use App\Models\SalesOrder;
@@ -735,3 +737,20 @@ Route::middleware(['auth', 'verified'])->prefix('masters')->name('masters.')->gr
         Route::delete('attributes/{attribute}', [ProductAttributeController::class, 'destroy'])->name('attributes.destroy');
     });
 });
+
+/*
+|--------------------------------------------------------------------------
+| Super-Admin Control Plane (PLAN Phase 16, x_* tables)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
+    ->prefix('superadmin')
+    ->name('superadmin.')
+    ->group(function () {
+        Route::get('/', [ControlPlaneController::class, 'index'])->name('index');
+        Route::get('companies/{company}', [ControlPlaneController::class, 'show'])->name('show');
+        Route::put('companies/{company}/profile', [ControlPlaneController::class, 'updateProfile'])->name('profile.update');
+        Route::put('companies/{company}/modules', [ControlPlaneController::class, 'updateModules'])->name('modules.update');
+        Route::put('companies/{company}/limits', [ControlPlaneController::class, 'updateLimits'])->name('limits.update');
+        Route::put('companies/{company}/rules', [ControlPlaneController::class, 'updateRules'])->name('rules.update');
+    });

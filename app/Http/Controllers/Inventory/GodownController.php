@@ -14,6 +14,8 @@ use App\Models\SalesAllocation;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Support\CurrentCompany;
+use App\Support\SuperAdmin\SuperAdminControlResolver;
+use App\Support\SuperAdmin\SuperAdminException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -63,8 +65,21 @@ class GodownController extends Controller
 
     public function store(GodownRequest $request): RedirectResponse
     {
+        $companyId = $this->scope()->id();
+
+        try {
+            app(SuperAdminControlResolver::class)->assertWithinQuota(
+                $companyId,
+                'max_godowns',
+                Godown::forCompany($companyId)->count(),
+                'godown',
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
         Godown::create($request->validated() + [
-            'company_id' => $this->scope()->id(),
+            'company_id' => $companyId,
             'is_active' => $request->boolean('is_active', true),
         ]);
 

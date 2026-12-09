@@ -26,6 +26,8 @@ use App\Support\CurrentCompany;
 use App\Support\Masters\TypedAttributeValidator;
 use App\Support\Masters\VariantEngine;
 use App\Support\Masters\VariantException;
+use App\Support\SuperAdmin\SuperAdminControlResolver;
+use App\Support\SuperAdmin\SuperAdminException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
@@ -94,9 +96,22 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request): RedirectResponse
     {
-        $product = DB::transaction(function () use ($request): Product {
+        $companyId = $this->scope()->id();
+
+        try {
+            app(SuperAdminControlResolver::class)->assertWithinQuota(
+                $companyId,
+                'max_products',
+                Product::forCompany($companyId)->count(),
+                'product',
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        $product = DB::transaction(function () use ($request, $companyId): Product {
             $product = Product::create($request->validated() + [
-                'company_id' => $this->scope()->id(),
+                'company_id' => $companyId,
                 'is_active' => $request->boolean('is_active', true),
             ]);
 

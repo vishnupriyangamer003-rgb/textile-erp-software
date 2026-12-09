@@ -4,10 +4,36 @@
      @click="$store.sidebar.closeMobile()" x-cloak></div>
 
 @php
+    $activeCompanyId = app(\App\Support\CurrentCompany::class)->id();
+    $controlResolver = app(\App\Support\SuperAdmin\SuperAdminControlResolver::class);
+    $moduleRoutePrefixes = [
+        'purchase.' => 'purchase',
+        'quality.' => 'quality',
+        'formulas.' => 'formulas',
+        'bom.' => 'bom',
+        'production.' => 'production',
+        'sales.' => 'sales',
+        'wip.' => 'wip',
+        'reports.' => 'reports',
+    ];
+
     $liveGroups = collect($navGroups)
-        ->map(function (array $group) {
+        ->map(function (array $group) use ($activeCompanyId, $controlResolver, $moduleRoutePrefixes) {
             $items = collect($group['items'])
-                ->filter(fn (array $item) => filled($item['route'] ?? null))
+                ->filter(function (array $item) use ($activeCompanyId, $controlResolver, $moduleRoutePrefixes) {
+                    $route = $item['route'] ?? null;
+                    if (! filled($route)) {
+                        return false;
+                    }
+
+                    foreach ($moduleRoutePrefixes as $prefix => $moduleKey) {
+                        if (str_starts_with($route, $prefix) && ! $controlResolver->isModuleEnabled($activeCompanyId, $moduleKey)) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                })
                 ->values();
 
             return $items->isEmpty() ? null : [
@@ -61,8 +87,32 @@
                         <span class="sidebar-label truncate">{{ $item['label'] }}</span>
                     </a>
                 @endforeach
+
+        @if (auth()->user()?->hasRole('super-admin'))
+            <div class="nav-group-label sidebar-label">Platform Control</div>
+            <div class="space-y-0.5">
+                <a href="{{ route('superadmin.index') }}"
+                   title="Super-Admin Control"
+                   @class(['nav-item', 'is-active' => request()->routeIs('superadmin.*')])>
+                    <x-icon name="shield" :size="18" />
+                    <span class="sidebar-label truncate">Super-Admin Control</span>
+                </a>
+            </div>
+        @endif
             </div>
         @endforeach
+
+        @if (auth()->user()?->hasRole('super-admin'))
+            <div class="nav-group-label sidebar-label">Platform Control</div>
+            <div class="space-y-0.5">
+                <a href="{{ route('superadmin.index') }}"
+                   title="Super-Admin Control"
+                   @class(['nav-item', 'is-active' => request()->routeIs('superadmin.*')])>
+                    <x-icon name="shield" :size="18" />
+                    <span class="sidebar-label truncate">Super-Admin Control</span>
+                </a>
+            </div>
+        @endif
 
         @if ($upcomingItems->isNotEmpty())
             <div class="sidebar-upcoming mt-5 border-t border-surface-line/70 pt-3" x-data="{ showUpcoming: false }">
@@ -84,6 +134,18 @@
                             </span>
                         </span>
                     @endforeach
+
+        @if (auth()->user()?->hasRole('super-admin'))
+            <div class="nav-group-label sidebar-label">Platform Control</div>
+            <div class="space-y-0.5">
+                <a href="{{ route('superadmin.index') }}"
+                   title="Super-Admin Control"
+                   @class(['nav-item', 'is-active' => request()->routeIs('superadmin.*')])>
+                    <x-icon name="shield" :size="18" />
+                    <span class="sidebar-label truncate">Super-Admin Control</span>
+                </a>
+            </div>
+        @endif
                 </div>
             </div>
         @endif

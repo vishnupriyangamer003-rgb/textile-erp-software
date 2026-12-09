@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnforceTenantControls;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,8 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
         ]);
 
-        // Resolves the active company scope for every web request.
-        $middleware->web(append: [SetCurrentCompany::class]);
+        // Resolves the active company scope and enforces Super-Admin tenant controls.
+        $middleware->web(append: [SetCurrentCompany::class, EnforceTenantControls::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
