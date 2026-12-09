@@ -94,10 +94,12 @@ class SuperAdminControlPlaneTest extends TestCase
             ->assertOk()
             ->assertDontSee('Super-Admin Control');
 
-        $this->actingAs($this->superAdmin)
+        $superDashboard = $this->actingAs($this->superAdmin)
             ->get('/dashboard')
             ->assertOk()
             ->assertSee('Super-Admin Control');
+
+        $this->assertSame(1, substr_count($superDashboard->getContent(), 'Platform Control'));
 
         $this->actingAs($this->superAdmin)
             ->get('/superadmin')

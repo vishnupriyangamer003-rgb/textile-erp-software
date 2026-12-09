@@ -87,18 +87,6 @@
                         <span class="sidebar-label truncate">{{ $item['label'] }}</span>
                     </a>
                 @endforeach
-
-        @if (auth()->user()?->hasRole('super-admin'))
-            <div class="nav-group-label sidebar-label">Platform Control</div>
-            <div class="space-y-0.5">
-                <a href="{{ route('superadmin.index') }}"
-                   title="Super-Admin Control"
-                   @class(['nav-item', 'is-active' => request()->routeIs('superadmin.*')])>
-                    <x-icon name="shield" :size="18" />
-                    <span class="sidebar-label truncate">Super-Admin Control</span>
-                </a>
-            </div>
-        @endif
             </div>
         @endforeach
 
