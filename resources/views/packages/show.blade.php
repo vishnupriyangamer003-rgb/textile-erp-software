@@ -4,6 +4,7 @@
         :subtitle="$package->product?->name.($package->variant ? ' · '.$package->variant->sku : '')"
     >
         <x-slot name="actions">
+            <a href="{{ route('packages.trace', $package) }}" class="btn-secondary">Trace yarn → buyer</a>
             <a href="{{ route('packages.slip', $package) }}" target="_blank" class="btn-secondary">Print slip</a>
             <a href="{{ route('packages.index') }}" class="btn-secondary">Back to packages</a>
         </x-slot>

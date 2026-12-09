@@ -9,6 +9,7 @@
         :subtitle="'Dispatch for '.($dispatch->customer?->name ?? 'a customer').($dispatch->salesOrder ? ' · sales order '.$dispatch->salesOrder->so_number : '')"
     >
         <x-slot name="actions">
+            <a href="{{ route('sales.dispatches.trace', $dispatch) }}" class="btn-secondary">Trace yarn → buyer</a>
             <a href="{{ route('sales.dispatches.index') }}" class="btn-secondary">Back to list</a>
 
             @if ($dispatch->salesOrder)
