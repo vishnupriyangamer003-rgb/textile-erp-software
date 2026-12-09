@@ -10,13 +10,13 @@
 | Field | Value |
 |-------|-------|
 | Phase | **0–8 ✅ COMPLETE · Phase 9 (Manufacturing, M9) ✅ COMPLETE (9.1 ✅, 9.2 ✅) · Phase 10 (Routes & WIP, M10) next**, active goal "phase-wise commit rule + Phase 9.2 completion" |
-| Code written | Phase 1–9 complete + Plain-English `PLAN.md` v1.30 (Phases 13–15), `README.md` handbook, and upgraded Dashboard (`routes/web.php` read-only KPIs + 6-step Mill Workflow visual) |
+| Code written | Phase 1–9 complete + Plain-English `PLAN.md` v1.31 (Phases 13–16 incl. Super-Admin `x_*` Control Plane), `README.md` handbook, and upgraded Dashboard (`routes/web.php` read-only KPIs + 6-step Mill Workflow visual) |
 | Tests | **465 passed / 8,176 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-09 |
 
 ## WHERE I STOPPED
-**Phases 0–9 ✅ COMPLETE · Plain-English Plan v1.30 & Phases 13–15 ✅ · Live Dashboard Mill Workflow ✅ · Phase 10 (Routes & WIP) next. Suite: 465 tests / 8,176 assertions, Pint clean, build green.**
+**Phases 0–9 ✅ COMPLETE · Plain-English Plan v1.31 (Phases 13–16 incl. Super-Admin `x_*` Control Plane) ✅ · Live Dashboard Mill Workflow ✅ · Phase 10 (Routes & WIP) next. Suite: 465 tests / 8,176 assertions, Pint clean, build green.**
 
 ### Phase 7 — Formula engine & BOM (M7) — ✅ COMPLETE (this checkpoint)
 - **7.1 schema:** 12 migrations `2026_12_08_100000…100011` — `formula_types`, `formulas`, `formula_versions`,
@@ -333,6 +333,7 @@
 | 13.x | 13 | Human-First Plain-Language UI & Self-Explanatory Screens | ⬜ pending | Plain-language workflow map, next-action banners, inline tooltips & zero-jargon messages |
 | 14.x | 14 | Quick-Access Shop-Floor Console (Global Search, QR/Barcode & Floor Mode) | ⬜ pending | `Ctrl+K` universal search, printable roll/job slips & touch-friendly quick floor actions |
 | 15.x | 15 | Guided Onboarding, Visual Traceability & Team Rollout | ⬜ pending | 5-step company setup wizard, end-to-end yarn→buyer trace & role cheat-sheets |
+| 16.x | 16 | Super-Admin Control Plane (B2B, Formal Overrides, Limits & `x_*` Controls) | ⬜ pending | Same-DB `x_<tablename>` tables in `textilerp` (`x_business_profiles`, `x_module_toggles`, `x_tenant_limits`, `x_rule_overrides`, `x_control_audits`) + `config('superadmin.connection')` seam; strict `EnsureSuperAdmin` gate (`403` for non-`super-admin`) |
 
 Legend: ⬜ pending · 🔄 in progress · ✅ done · ⛔ blocked
 
@@ -401,7 +402,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-09 | Antigravity | **Human-First Plan Overhaul (`PLAN.md` v1.30), Phases 13–15, Plain-English `README.md` & Live Dashboard**: added §0A Plain-English Guide (workflow diagram, mill example, role map), §2.2 Human-First UI standards, "In simple words" summaries on Phases 0–12, and extra **Phases 13–15** (zero-jargon UI, `Ctrl+K` quick floor console & QR slips, onboarding & yarn→buyer traceability); replaced `README.md` with full plain-English handbook; upgraded `/dashboard` (`routes/web.php` + `resources/views/dashboard.blade.php`) with live read-only KPI counts + clickable 6-step "How Your Mill Runs — Step by Step" visual; updated `ShellTest` (**465 passed / 8,176 assertions, Pint clean, `npm run build` green**) | *(this commit)* |
+| 2026-12-09 | Antigravity | **Phase 16 Super-Admin Control Plane (`PLAN.md` v1.31)**: evaluated `x_<tablename>` in shared `textilerp` DB vs separate `superadmintextileerp` DB and standardized same-DB `x_*` tables (`x_business_profiles`, `x_module_toggles`, `x_tenant_limits`, `x_rule_overrides`, `x_control_audits`) with an optional `config('superadmin.connection')` seam; added Phase 16 specification (B2B/mill modes, formal calculation & workflow overrides, tenant quotas/limits, module kill-switches + read-only freeze, `EnsureSuperAdmin` gate) across `PLAN.md`, `README.md`, `STATUS.md`, and `TESTPLAN.md` (**465 passed / 8,176 assertions, Pint clean**) | *(this commit)* |
+| 2026-12-09 | Antigravity | **Human-First Plan Overhaul (`PLAN.md` v1.30), Phases 13–15, Plain-English `README.md` & Live Dashboard**: added §0A Plain-English Guide (workflow diagram, mill example, role map), §2.2 Human-First UI standards, "In simple words" summaries on Phases 0–12, and extra **Phases 13–15** (zero-jargon UI, `Ctrl+K` quick floor console & QR slips, onboarding & yarn→buyer traceability); replaced `README.md` with full plain-English handbook; upgraded `/dashboard` (`routes/web.php` + `resources/views/dashboard.blade.php`) with live read-only KPI counts + clickable 6-step "How Your Mill Runs — Step by Step" visual; updated `ShellTest` (**465 passed / 8,176 assertions, Pint clean, `npm run build` green**) | `e92e7b2` |
 | 2026-12-09 | Antigravity | **Phase 9 COMPLETE (9.2) + Rule R7**: added binding dotted phase-wise commit rule (`<type>(phase-<N>.<point>): <summary>`) in `PLAN.md` R7/§6, `.agents/rules/commit-phase-rule.md`, and `.githooks/commit-msg`; completed Manufacturing UI (`resources/views/production/*`), fixed `ProductionStageController` nullable `department_id` & `ProductionAttachmentController` morph-type check, pinned `production` (21 routes) in `AuthzMatrixTest`, added `ProductionUiTest` (4) + `DemoDataSeeder::seedProduction()`, updated `PLAN`/`STATUS`/`TESTPLAN` (**464 passed / 8,160 assertions, Pint clean, build green**) | `07db105` |
 | 2026-12-08 | MiMo | **Doc consistency pass (docs only, no code)**: PLAN v1.27 - Phase 7 header still read *NEXT* and Phase 8 had no marker (both now ✅ DONE, matching the v1.26 status line); STATUS CURRENT STATE `Tests` corrected from a stale 428 / 5,878 to the re-measured **434 / 6,294** at `7357fac`; TESTPLAN §5 gained the missing **Phase 12** row (matrix stopped at 11) and its "Last run" now points at this run. Full suite green (434 tests, 6,294 assertions). | *(this commit)* |
 | 2026-12-08 | MiMo | **Post-pull housekeeping**: fast-forwarded `main` 9 commits → `7357fac` (Phases 6 Quality / 7 Formula+BOM / 8 Sales); **`.env` SHA-256 verified byte-identical before and after** so the DB config is untouched, and the 25 new migrations were **deliberately left pending** (owner: leave the DB alone — `migrate` also auto-runs `DemoDataSeeder` locally); `npm install` (0 vulns) + `npm run build` green; committed the lockfile's 7 `peer: true` normalization flags | *(this commit)* |
