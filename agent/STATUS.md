@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **2 — ✅ · Phase 3 — ✅ + demo-data-on-migrate · Phase 4 — ✅ · Phase 5 (Purchase & GRN) — ✅ COMPLETE (5.1 → 5.5) · Phase 6 (Quality) — ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM, M7) — ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales, M8) — ✅ COMPLETE (8.1 → 8.2) · Phase 9 (Manufacturing, M9) — 🔄 IN PROGRESS (9.1 ✅, 9.2 next)**, active goal "complete all phases"** |
-| Code written | Phase 1–8 complete (formula engine + versioned BOM, sales orders + allocations + production requirements + dispatch screens) + Phase 9.1 manufacturing backend (12 migrations, 10 models, order/material/output services) + reusable drag-and-drop `attachments` (`AttachmentService`, `<x-attach-drop>`) |
-| Tests | **459 passed / 7,844 assertions**, Pint clean, `npm run build` green |
+| Phase | **0–8 ✅ COMPLETE · Phase 9 (Manufacturing, M9) ✅ COMPLETE (9.1 ✅, 9.2 ✅) · Phase 10 (Routes & WIP, M10) next**, active goal "phase-wise commit rule + Phase 9.2 completion" |
+| Code written | Phase 1–9 complete (manufacturing order/material/output/stage/attachment UI, 21 `production.*` routes, `AuthzMatrixTest` `production` pin, `ProductionUiTest`, `DemoDataSeeder::seedProduction()`, plus `.githooks/commit-msg` + `.agents/rules/commit-phase-rule.md`) |
+| Tests | **464 passed / 8,160 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
-| Last updated | 2026-12-08 |
+| Last updated | 2026-12-09 |
 
 ## WHERE I STOPPED
-**Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ + demo-data-on-migrate ✅ · Phase 4 ✅ (+ Reservations UI + dashboard on-hand KPI) · Phase 5 (Purchase & GRN) ✅ COMPLETE (5.1 → 5.5) · UX polish ✅ · Phase 6 (Quality) ✅ COMPLETE (6.1 → 6.6) · Phase 7 (Formula engine & BOM) ✅ COMPLETE (7.1 → 7.5) · Phase 8 (Sales) ✅ COMPLETE (8.1 → 8.2) · Phase 9 (Manufacturing) — 9.1 schema+services+tests ✅ this checkpoint — running under the active goal "complete all phases". Suite: 459 tests / 7,844 assertions, Pint clean, build green.**
+**Phases 0–9 ✅ COMPLETE · Phase 9.2 (Manufacturing UI + Authz Pin + Demo Story + Tests) ✅ DONE · Rule R7 (phase-wise dotted git commits) ✅ ACTIVE · Phase 10 (Routes & WIP) next. Suite: 464 tests / 8,160 assertions, Pint clean, build green.**
 
 ### Phase 7 — Formula engine & BOM (M7) — ✅ COMPLETE (this checkpoint)
 - **7.1 schema:** 12 migrations `2026_12_08_100000…100011` — `formula_types`, `formulas`, `formula_versions`,
@@ -268,22 +268,9 @@
   assert a DB-default-backed value off a freshly created model.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Task 9.2 — Phase 9 screens** (PLAN §Phase 9; 9.1 schema + services + 25 tests done, suite 459 / 7,844),
-   under the active session goal *"complete all phases"*
-   — build exactly like 8.2 did: `ProductionOrderController` (`production.orders.*` index/create/store/show +
-   start/complete/cancel + `production.stages.*` config), `ProductionMaterialController` (issue/return/consume),
-   `ProductionOutputController` (record output + allocation preview) + FormRequests, views under
-   `resources/views/production/`, live sidebar "Production" nav, **`AuthzMatrixTest` `production` NAMESPACE_PINS**
-   (abilities `production.view|create|update|delete|adjust` already seeded), `ProductionUiTest`,
-   `DemoDataSeeder::seedProduction()` (doc §11 story: order → issue → consume → stages → output with excess
-   allocation), then R5 docs (PLAN v1.28 entry, STATUS, TESTPLAN §5 row 9–10 → ✅).
-   Open follow-up from 9.1: output allocations are **claims only, not stock reservations** — decide in 9.2
-   whether a Phase 10 tie-in is needed (the doc does not require it).
-2. Phase 8 is closed: **8.1** six migrations/models + four sales services, **8.2** `SalesOrderController` /
-   `SalesAllocationController` / `SalesProductionRequirementController` / `DispatchController`, 23 `sales.*` routes,
-   live nav, `AuthzMatrixTest` `sales` 23, `SalesUiTest` (5), `DemoDataSeeder::seedSales()`. Sales screens were
-   verified by tests and a `php artisan test` run, **not** clicked through in a browser.
-3. Phase 6 is closed: **6.1** schema + 5 audited models (8 tests), **6.2** `QualityService` disposition core (12 tests), **6.3** standards/inspections/holds UI + nav (`QualityUiTest` 9 tests, fixed `assertMandatoryCriteriaRead()` criterion ID lookup), **6.4** drag-and-drop `attachments` + `<x-attach-drop>` + `AuthzMatrixTest` `quality` pin 17 (`QualityAttachmentTest` 3 tests), **6.5** `DemoDataSeeder::seedQuality()` + `DemoDataSeederTest`, **6.6** docs close + full suite **389 passed / 3,854 assertions**, Pint clean, `npm run build` green.
+1. **Phase 10 — Routes & WIP (M10)** (PLAN §Phase 10): route headers/stages, stage transfers, stage & department balance reconciliation to ledger, rework/scrap tracking, and in-flight route-change safety.
+2. Follow **Rule R7**: every git commit subject MUST use `<type>(phase-<N>.<point>): <summary>` (enforced by `.githooks/commit-msg`).
+3. Phase 9 is closed: **9.1** schema/services/25 tests (`8a71533`), **9.2** 5 controllers + 2 FormRequests + 21 `production.*` routes + views (`resources/views/production/`) + `AuthzMatrixTest` `production` pin (21) + `ProductionUiTest` (4) + `DemoDataSeeder::seedProduction()`. Suite: **464 passed / 8,160 assertions, Pint clean, `npm run build` green**.
 
 ---
 
@@ -338,7 +325,7 @@
 | 8.1 | 8 | Sales schema + services + delete guards | ✅ | 6 migrations/models (`SalesOrder`, `SalesOrderItem`, `SalesAllocation`, `SalesProductionRequirement`, `Dispatch`, `DispatchItem`), `SalesOrderService`/`SalesAllocationService`/`SalesProductionRequirementService`/`DispatchService` + `SalesException`, availability preview, over-allocation & draft guards, delete guards extended; 20 tests |
 | 8.2 | 8 | Sales UI, routes, nav, authz pin, demo story, close | ✅ | *(this commit)* `SalesOrderController` (+ `sales.availability` JSON), `SalesAllocationController`, `SalesProductionRequirementController`, `DispatchController`, `SalesOrderRequest`/`DispatchRequest`, views under `resources/views/sales/`, 23 `sales.*` routes, live "Sales"/"Dispatches" nav, `AuthzMatrixTest` `sales` 23, `SalesUiTest` (5), `DemoDataSeeder::seedSales()` + seeder test, Phase 8 close |
 | 9.1 | 9 | Manufacturing schema + services + tests | ✅ | 12 migrations (`2026_12_08_300000…300011`, incl. `departments` method policy + real FK on `sales_production_requirements.production_order_id`), 10 audited models, `ProductionOrderService`/`ProductionMaterialService`/`ProductionOutputService` + `ProductionException`, BOM explosion → converted requirements, stage snapshot + all-stages completion gate, identity `issued−returned−wastage==consumed`, excess-output allocation, 25 tests (`Production{Schema,OrderService,MaterialService,OutputService}Test`); suite 434 → **459 / 7,844** |
-| 9.2 | 9 | Manufacturing UI, routes, nav, authz pin, demo story, close | ⬜ pending | controllers (`production.orders/materials/outputs/stages.*`), FormRequests, views under `resources/views/production/`, live nav, `AuthzMatrixTest` `production` pin, `ProductionUiTest`, `DemoDataSeeder::seedProduction()`, Phase 9 docs close |
+| 9.2 | 9 | Manufacturing UI, routes, nav, authz pin, demo story, close | ✅ | 5 controllers, 2 FormRequests, 21 `production.*` routes, `resources/views/production/*`, live nav, `AuthzMatrixTest` `production` pin (21), `ProductionUiTest` (4), `DemoDataSeeder::seedProduction()`, PLAN v1.29 + Rule R7 (`464 passed / 8,160 assertions`, Pint clean) |
 | 10.x | 10 | Routes + WIP | ⬜ pending | |
 | 11.x | 11 | Reports + approvals + notifications | ⬜ pending | |
 | 12.x | 12 | Hardening, UAT, runbook | ⬜ pending | |
@@ -410,7 +397,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-08 | MiMo | **Doc consistency pass (docs only, no code)**: PLAN v1.27 — Phase 7 header still read *NEXT* and Phase 8 had no marker (both now ✅ DONE, matching the v1.26 status line); STATUS CURRENT STATE `Tests` corrected from a stale 428 / 5,878 to the re-measured **434 / 6,294** at `7357fac`; TESTPLAN §5 gained the missing **Phase 12** row (matrix stopped at 11) and its "Last run" now points at this run. Full suite green (434 tests, 6,294 assertions). | *(this commit)* |
+| 2026-12-09 | Antigravity | **Phase 9 COMPLETE (9.2) + Rule R7**: added binding dotted phase-wise commit rule (`<type>(phase-<N>.<point>): <summary>`) in `PLAN.md` R7/§6, `.agents/rules/commit-phase-rule.md`, and `.githooks/commit-msg`; completed Manufacturing UI (`resources/views/production/*`), fixed `ProductionStageController` nullable `department_id` & `ProductionAttachmentController` morph-type check, pinned `production` (21 routes) in `AuthzMatrixTest`, added `ProductionUiTest` (4) + `DemoDataSeeder::seedProduction()`, updated `PLAN`/`STATUS`/`TESTPLAN` (**464 passed / 8,160 assertions, Pint clean, build green**) | *(this commit)* |
+| 2026-12-08 | MiMo | **Doc consistency pass (docs only, no code)**: PLAN v1.27 - Phase 7 header still read *NEXT* and Phase 8 had no marker (both now ✅ DONE, matching the v1.26 status line); STATUS CURRENT STATE `Tests` corrected from a stale 428 / 5,878 to the re-measured **434 / 6,294** at `7357fac`; TESTPLAN §5 gained the missing **Phase 12** row (matrix stopped at 11) and its "Last run" now points at this run. Full suite green (434 tests, 6,294 assertions). | *(this commit)* |
 | 2026-12-08 | MiMo | **Post-pull housekeeping**: fast-forwarded `main` 9 commits → `7357fac` (Phases 6 Quality / 7 Formula+BOM / 8 Sales); **`.env` SHA-256 verified byte-identical before and after** so the DB config is untouched, and the 25 new migrations were **deliberately left pending** (owner: leave the DB alone — `migrate` also auto-runs `DemoDataSeeder` locally); `npm install` (0 vulns) + `npm run build` green; committed the lockfile's 7 `peer: true` normalization flags | *(this commit)* |
 | 2026-12-07 | Buffy | **Phase 8 COMPLETE (8.1 → 8.2)**: sales screens on top of the committed services — `SalesOrderController` (index/create/store/show/edit/update + confirm/close/cancel/destroy + JSON availability preview), `SalesAllocationController` (per-line allocate/release), `SalesProductionRequirementController` (record/cancel), `DispatchController` (order-driven draft, post, delete), `SalesOrderRequest`/`DispatchRequest`, `resources/views/sales/*`, **23 `sales.*` routes** (view/create/update/approve/delete), live sidebar "Sales" + "Dispatches", `AuthzMatrixTest` `sales` pin with five fixtures, `SalesUiTest` (5 tests: role gates, availability preview, allocation/release, dispatch post, isolation/guards), `DemoDataSeeder::seedSales()` (`SO-000001` confirmed + reserved) and the Phase 8 docs close. **433 passed / 6,207 assertions, Pint clean, `npm run build` green** | *(this commit)* |
 | 2026-12-07 | Buffy | **Phase 7 COMPLETE (7.1 → 7.5) + Phase 8 sales backend (8.1) committed as a checkpoint**: restricted formula lexer/parser/AST engine (no `eval()`), `FormulaService` lifecycle with test-case approval gate and effective windows, `BomService` + `BomExplosionService` (cycle detection, substitutions, consolidated leaves), formulas/bom screens + 24 routes + live nav + `AuthzMatrixTest` pins (11/13) + `BomAttachmentController`, six sales migrations/models and `SalesOrderService`/`SalesAllocationService`/`SalesProductionRequirementService`/`DispatchService`, delete guards extended, `DemoDataSeeder::seedFormulasAndBom()` (`FRM-POP-CUT`, `BOM-POP1`) + seeder test, Pint fixes in 6 new files, `PLAN.md` v1.25 + `STATUS.md` + `TESTPLAN.md` (**428 passed / 5,878 assertions, Pint clean, `npm run build` green**) | *(this commit)* |

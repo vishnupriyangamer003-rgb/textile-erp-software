@@ -1,6 +1,6 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.28 — Phases 0–8 DONE; **Phase 9 (Manufacturing, M9)** in progress — 9.1 (schema → services → tests) DONE, 9.2 (screens) next.
+> **Status:** PLAN v1.29 — Phases 0–9 DONE; **Phase 10 (Routes & WIP, M10)** next.
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
 
@@ -16,6 +16,7 @@
 | R4 | **Full plan before work, always noted in the project.** | This file. Any scope change gets appended here as a dated `CHANGE` entry — never silently. |
 | R5 | **Handoff continuity.** | The session that stops MUST update `STATUS.md` → "Where I stopped", "Next action", and commit it. The next agent resumes from there, nothing more. |
 | R6 | **Advanced work.** | No throwaway/prototype code. Production patterns: services, form requests, policies, migrations, seeders, tests, indexed queries, UI polish. |
+| R7 | **Phase-wise dotted git commits.** | Every commit subject MUST match `<type>(phase-<N>.<point>): <summary>` (e.g. `feat(phase-9.2): ...`), enforced by `.githooks/commit-msg` and `.agents/rules/commit-phase-rule.md`. |
 
 **Permission protocol:** agent proposes → owner replies `approved` / `reject` → agent executes. Only Phase 0 is pending approval now.
 
@@ -161,10 +162,11 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - **Clarity & Attach/Drop:** Plain-language availability preview (`available = on-hand − reserved`), direct SO → Reservation/Production → Dispatch links, scoped godown/location/package dropdowns, and attach/drop customer PO/dispatch docs.
 - **Tests:** over-allocation blocked, available = on-hand − reserved, dispatch reduces FG via `StockPostingService`, linkage to production order, concurrent reservation/dispatch locked.
 
-### PHASE 9 — Manufacturing (M9)
+### PHASE 9 — Manufacturing (M9) ✅ DONE (9.1 ✅ 9.2 ✅)
 - Order-based + stock-based methods, lifecycle (requirement → reserve/issue → progress → output), material issue/return/consumption/wastage, **excess output**: 1000 ordered / 1200 good → 1000 allocated + 200 balance stock.
 - **Clarity & Attach/Drop:** Direct Sales Order / Stock → Production Order → Issue/Return/Output links, explicit `consumed = issued − returned − wastage` & `output = allocated + balance` previews, separate Department/Stage/Location selectors, and attach/drop job-card/spec files.
 - **Tests:** issued−returned−wastage==consumed identity; excess output allocation sum; method restrictions per department; completion requires all stages.
+- `2026-12-09` PLAN v1.29 — **Phase 9 COMPLETE (9.1 → 9.2) & Rule R7 added.** (1) **Commit Rule R7**: added binding dotted phase-wise commit rule `<type>(phase-<N>.<point>): <summary>` in `PLAN.md` §0/§6, `.agents/rules/commit-phase-rule.md`, and `.githooks/commit-msg` (`core.hooksPath = .githooks`). (2) **Task 9.2 delivered**: built Manufacturing screens under `resources/views/production/` (`_tabs`, `orders/{index,create,show}`, `stages/index`) wiring the 21 `production.*` routes (`ProductionOrderController`, `ProductionMaterialController`, `ProductionOutputController`, `ProductionStageController`, `ProductionAttachmentController`), explicit `consumed = issued − returned − wastage` and `output = allocated + balance` previews, stage completion checklist, `<x-attach-drop>` job-card attachments, and live `Production` sidebar entry; fixed `ProductionStageController` nullable `department_id` handling and `ProductionAttachmentController` morph-type check (`ProductionOrder::class` vs `'production_order'`); pinned `production => 21` in `AuthzMatrixTest`; added `ProductionUiTest` (4 HTTP end-to-end tests) and `DemoDataSeeder::seedProduction()` (`WEAV`/`FIN` stages + `MO-000001` in progress from `BOM-POP1`); **Suite: 464 passed / 8,160 assertions, Pint clean, `npm run build` green.** Next: Phase 10 (Routes & WIP).
 
 ### PHASE 10 — Routes & WIP (M10)
 - Configurable routes/stages/departments, stage inward/outward/transfer/return/reject, partial qty moves, stage & department balance summaries reconciling to ledger, route change behaviour for active orders.
@@ -189,7 +191,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 
 ## 6. BRANCH / GIT WORKFLOW
 1. Phase branch `phase/N-name` off `main` (or straight on `main` for single dev — owner choice).
-2. One commit per completed task: `feat(M3): ...` / `test(M3): ...` / `docs: ...` → push.
+2. One commit per completed task using the mandatory phase-wise dotted format (R7): `<type>(phase-<N>.<point>): <summary>` (e.g. `feat(phase-9.2): ...` / `docs(phase-9.2): ...`) → push. Never bypass `.githooks/commit-msg`.
 3. **Update `STATUS.md` in the same commit** — task board + "where I stopped" + next action (R5).
 4. Never force-push; never rewrite pushed history.
 
