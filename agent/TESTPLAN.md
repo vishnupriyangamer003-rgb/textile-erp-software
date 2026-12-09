@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-09 — Phase 9.2 (manufacturing UI + close): 464 tests / 8,160 assertions,
-> Pint clean, `npm run build` green** (previous: 2026-12-08 Phase 9.1, 459 tests)
+> Last run: **2026-12-09 — Task 9.3 (Plain-English Plan v1.30 + Phases 13–15 + Live Dashboard): 465 tests / 8,176 assertions,
+> Pint clean, `npm run build` green** (previous: Phase 9.2, 464 tests)
 
 ---
 
@@ -13,9 +13,9 @@
 | What | Command |
 |------|---------|
 | Everything (tests + style) | `.\run-tests.ps1` |
-| Tests only | `& D:\xampp\php\php.exe artisan test` |
-| One class | `& D:\xampp\php\php.exe artisan test --filter=RbacTest` |
-| Style (Laravel Pint) | `& D:\xampp\php\php.exe vendor\bin\pint --test` |
+| Tests only | `& E:\xampp\php\php.exe artisan test` |
+| One class | `& E:\xampp\php\php.exe artisan test --filter=RbacTest` |
+| Style (Laravel Pint) | `& E:\xampp\php\php.exe vendor\bin\pint --test` |
 | Assets | `npm run build` |
 
 ### Test environment rules (do not break these)
@@ -23,7 +23,7 @@
    `RefreshDatabase` therefore can **never** wipe the dev MySQL/MariaDB database.
 2. `phpunit.xml` overrides `APP_URL=http://localhost` — without it every test request 404s,
    because `.env APP_URL` carries the `/public` sub-path. Never delete that line.
-3. PHP/Composer/MySQL are **not on PATH**: always `& D:\xampp\php\php.exe …`.
+3. PHP/Composer/MySQL are **not on PATH**: always `& E:\xampp\php\php.exe …`.
 4. Live smoke checks use `http://localhost/mywork/textlieserp/public/` (Apache/XAMPP).
 
 ---
@@ -36,7 +36,7 @@
 | `tests/Feature/ExampleTest` | 1 | `/` responds |
 | `tests/Feature/Auth/*` (Breeze) | 24 | login, logout, register, verification, password reset/confirm, profile |
 | `tests/Feature/RbacTest` | 11 | permission catalogue (52), 5 roles, exact role↔permission matrix, `Gate::before` super-admin bypass, guest gate, seeder idempotency |
-| `tests/Feature/Ui/ShellTest` | 14 | shell renders, permission-filtered sidebar per role, unbuilt modules are disabled roadmap entries (never dead links), nav config contract, modal form hooks, accessible icon action buttons, **flash reaches the client as escaped `#erp-flash` JSON (`JSON_HEX_TAG`, one-shot, absent when the session is clean, old banner gone)**, **destructive forms declare `data-confirm`, never an inline `confirm(`** |
+| `tests/Feature/Ui/ShellTest` | 15 | shell renders, permission-filtered sidebar per role, unbuilt modules are disabled roadmap entries (never dead links), nav config contract, modal form hooks, accessible icon action buttons, **plain-English Dashboard Mill Workflow & read-only operational KPIs**, **flash reaches the client as escaped `#erp-flash` JSON (`JSON_HEX_TAG`, one-shot, absent when the session is clean, old banner gone)**, **destructive forms declare `data-confirm`, never an inline `confirm(`** |
 | `tests/Feature/Organisation/OrganisationMasterTest` | 15 | CRUD permissions, uppercase/scoped-unique codes, cross-company 403, scope switching, deactivate-vs-delete, form pages |
 | `tests/Feature/Authz/AuthzMatrixTest` | 9 | **route-derived authz matrix**, guest redirects, CSRF token, session cookie, theme bootstrap |
 | `tests/Feature/Audit/AuditLogTest` | 8 | audit rows (create/update/delete, changed-keys only, no timestamp noise, redaction, transaction rollback) |
@@ -164,6 +164,9 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 9–10 | consumption identity (issued − returned − wastage == consumed) ✅, excess-output allocation ✅, method restrictions per department ✅, completion requires all stages ✅, Phase 9 screens + `production` authz pin (21) + demo story ✅ (9.2); Phase 10 WIP stage/department ledger reconciliation ⬜ | 🟡 (9 ✅ / 10 ⬜) |
 | 11 | report totals reconcile to ledger, approvals enforce state machine, audit log before/after captures | ⬜ |
 | 12 | security pass (authz on every endpoint, mass assignment, upload/attach-drop, CSRF, rate limits), performance (indexes + `EXPLAIN` on hot queries), backup/restore runbook, browser smoke tests, full manual UAT against `doc/*` §15 business rules + §2.1 UX clarity checks — **DoD:** 100% of this matrix green, zero open critical bugs, README + runbook updated | ⬜ |
+| 13 | human-first plain-language UI: live mill workflow map, next-action banners & status steppers on PO/GRN/QC/MO/SO, inline glossary tooltips, zero raw technical/exception messages shown to UI users | ⬜ |
+| 14 | quick-access floor console: `Ctrl+K` global search scoped by company & permission, printable QR/barcode roll & job-card slips, mobile viewport touch console & saved filter presets | ⬜ |
+| 15 | guided onboarding & traceability: 5-step company setup checklist reflects live DB completion state, end-to-end yarn→buyer trace tree scoped & bounded, role cheat-sheets | ⬜ |
 
 ---
 

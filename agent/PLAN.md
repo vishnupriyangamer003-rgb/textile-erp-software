@@ -1,6 +1,6 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.29 — Phases 0–9 DONE; **Phase 10 (Routes & WIP, M10)** next.
+> **Status:** PLAN v1.30 — Phases 0–9 DONE; **Phase 10 (Routes & WIP, M10)** next (Roadmap expanded through Phase 15 with Human-First & Easy-Access phases).
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
 
@@ -19,6 +19,44 @@
 | R7 | **Phase-wise dotted git commits.** | Every commit subject MUST match `<type>(phase-<N>.<point>): <summary>` (e.g. `feat(phase-9.2): ...`), enforced by `.githooks/commit-msg` and `.agents/rules/commit-phase-rule.md`. |
 
 **Permission protocol:** agent proposes → owner replies `approved` / `reject` → agent executes. Only Phase 0 is pending approval now.
+
+---
+
+## 0A. PLAIN-ENGLISH GUIDE (For Mill Owners, Managers & Non-Technical Readers)
+
+### What does TextileERP do in 1 minute?
+Think of **TextileERP** as one shared digital register for your entire textile mill. Instead of keeping separate notebooks or Excel sheets for yarn purchases, godown stock, quality checks, dyeing/weaving batches, and customer deliveries, **every step connects directly to the next**:
+
+- **No guesswork:** When yarn arrives at the gate, it goes through quality check and enters your godown stock automatically.
+- **No lost stock:** Every kilogram, metre, roll, or bale is tracked by exact store and rack. Stock can never go negative by mistake.
+- **No double work:** Recipes (BOMs) calculate how much yarn or dye a batch needs, and customer orders automatically reserve stock so two buyers are never promised the same roll.
+- **No accounts clutter:** Money, GST, invoices, and P&L stay in your accounting software. TextileERP tracks **physical goods and mill operations** cleanly.
+
+### How Your Mill Runs Step by Step (Visual Flow)
+```mermaid
+flowchart LR
+    S1["1. Set Up Mill<br/>(Company, Stores, Products)"] --> S2["2. Buy & Receive<br/>(PO -> Gate Receipt)"]
+    S2 --> S3["3. Quality Check<br/>(Pass, Hold, Reject)"]
+    S3 --> S4["4. Store Stock<br/>(Godowns, Racks, Rolls)"]
+    S4 --> S5["5. Plan & Produce<br/>(Formulas, BOM, MO)"]
+    S5 --> S6["6. Floor Stages (Next)<br/>(Weave -> Dye -> Pack)"]
+    S6 --> S7["7. Customer Delivery<br/>(Order -> Reserve -> Dispatch)"]
+    S7 --> S8["8. Reports & Easy Console<br/>(Search, Scan, Audit)"]
+```
+
+### Everyday Real-World Example
+1. **Buy:** You order `100 kg` of 40s Combed Yarn from a supplier (`PO`).
+2. **Receive & Check:** The truck delivers `65 kg` (`GRN`). `60 kg` passes quality check and goes straight into `Main Store / Rack A-01`; `5 kg` has slight moisture and stays in **Quality Hold** (nobody can accidentally issue it until re-checked).
+3. **Produce:** You open a Manufacturing Order (`MO`) to weave `50 m` of Cotton Poplin. The recipe (`BOM`) automatically calculates that `50 m` needs `6.12 kg` of yarn. The floor issues `6 kg`, weaves the cloth, and receives `50 m` into finished-goods stock.
+4. **Deliver:** A customer orders `10 m` of poplin (`Sales Order`). The system reserves `10 m` for them so the store shows `50 m on hand · 10 m reserved · 40 m free to sell`, then dispatches cleanly.
+
+### Who Uses What? (Everyday Roles)
+| Person / Role | What they see & do in plain words |
+|---|---|
+| **Mill Owner / Admin** | Sees everything, sets up companies/branches/godowns/products, approves overrides, and manages team access. |
+| **Manager** | Approves purchase orders, quality releases, formulas, BOMs, sales confirmations, and stock adjustments. |
+| **Store & Floor Operator** | Creates drafts, receives goods at gate, records quality checks, issues yarn to floor, records production output, and prepares dispatches. |
+| **Read-Only Viewer** | Checks stock balances, orders, and reports without risk of changing or deleting any record. |
 
 ---
 
@@ -84,6 +122,14 @@ tests/Unit (domain math)  tests/Feature (workflow + auth)  tests/Browser (UI san
 3. **Advanced Logical Guards:**
    - Enforce strict server-side state-machine transition guards, row-level locking (`lockForUpdate`) on concurrent quantity mutations, idempotent posting/seeding, cycle/version checks, and full decimal reconciliation (`decimal(20,6)`), each verified with negative and edge-case logical tests.
 
+### 2.2 Human-First & "See-and-Understand" UI Standards (Zero-Jargon Experience)
+
+Every screen should make sense **to a first-time non-technical user just by looking at it**:
+1. **Everyday Shop-Floor Language:** Avoid developer or accounting jargon on buttons and labels (e.g., show *"Godown / Rack"* instead of *"Address dimension"*, *"Left to account"* instead of *"Unaccounted delta"*, *"Free to sell"* alongside *"On-hand − Reserved"*).
+2. **Self-Explanatory Visual Flow:** Show where a record sits in its lifecycle (`Draft → Confirmed → Dispatched` or `Step 1 → Step 2 → Step 3`), with plain-English `"What happens when you click this"` hints before irreversible actions.
+3. **Instant Visual Math:** Always display simple `Before → Change → After` or `Total = Part A + Part B` summaries right beside entry forms so operators catch mistakes before clicking Save.
+4. **1-Click Easy Access:** Provide modal quick-create/edit forms, clean icon action buttons with clear tooltips, smart dropdown defaults, and direct links between connected documents (`PO → GRN → Inspection → Stock`).
+
 ---
 
 ## 3. MODULE MAP (13 modules)
@@ -113,6 +159,7 @@ tests/Unit (domain math)  tests/Feature (workflow + auth)  tests/Browser (UI san
 Each phase: **deliverables → screens → tests → DoD**. Nothing starts without owner `approved`.
 
 ### PHASE 0 — Environment & skeleton  ✅ DONE (2026-12-04)
+- **In simple words:** Sets up the project folder, local database, and basic web server so TextileERP can run reliably on the computer.
 - ✅ Composer 2.11.3 installed → `D:\xampp\php\composer.phar` + `D:\xampp\php\composer.bat`
 - ✅ Laravel **12.75.0** skeleton in **repo root**, `.env` → MySQL `textile_erp` (utf8mb4), `APP_URL=http://localhost/vichu/textlieserp/public`
 - ✅ Frontend deps installed (`npm install`, 0 vulns) + `npm run build` (vite 6.4.6) green
@@ -122,6 +169,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - ⚠️ Note: `.env APP_URL` includes `/public`, so `phpunit.xml` overrides `APP_URL=http://localhost` in the test env (otherwise every `/` request 404s). Do not delete that line.
 
 ### PHASE 1 — Platform shell + Auth + RBAC + UI design system  ✅ DONE (2026-12-04)
+- **In simple words:** Builds login, your company/branch/department setup, light/dark look, and user roles (who is allowed to view vs edit vs approve).
 - Breeze login, roles (Admin/Manager/Operator/Viewer), permissions seeded per M1.
 - Layout: sidebar, topbar, theme toggle, breadcrumbs, toasts, form components, table/grid blade, KPI card. *(DataTables name dropped — owner decision v1.3: Tailwind only.)*
 - Company/branch/department/section masters + company scoping middleware.
@@ -129,57 +177,88 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - **DoD:** role-restricted navigation, no route reachable without its permission.
 
 ### PHASE 2 — Dynamic masters (M2) + audit trail base  ✅ DONE (2026-12-05)
+- **In simple words:** Your central item & contact book — set up yarns, fabrics, colours, counts, suppliers, and customers once instead of retyping them everywhere.
 - Product Type → Category → Product → Attributes (typed: text/number/decimal/dropdown/multiselect/bool/date/measurement) → Variants (auto-combine + duplicate check) → SKU/barcode uniqueness scope.
 - Suppliers, customers. Audit log service (before/after) wired globally.
 - **Tests:** duplicate variant combo rejected, typed attribute validation, SKU uniqueness per company, deactivate vs delete rules.
 
 ### PHASE 3 — Units & packaging (M3) — *the hardest domain core* ✅ DONE (2026-12-05, PLAN v1.13)
+- **In simple words:** Handles weights, lengths, rolls, bales, and cones — converts kg↔g safely, blocks impossible kg↔m mistakes, and tracks cutting/splitting rolls.
 - Unit categories/units/conversions with dimension guard; product-specific conversions.
 - Package model: standard vs variable qty, roll/bale/cone/bag; split, partial issue, transfer, offcut → new package, lineage.
 - **Tests (logical):** kg↔g, m↔cm, m²↔ft² ok; kg↔m rejected; product-specific override works; conversion precision/rounding; variable roll 45.5 m partial issue → remaining correct; package sum == aggregate balance; lineage integrity after split/transfer.
 
 ### PHASE 4 — Inventory ledger core (M4) — *single posting service* ✅ DONE (4.1 ✅ 4.2 ✅ 4.3 ✅ 4.4 ✅)
+- **In simple words:** Your warehouse passbook — records every inward, issue, move between racks/godowns, and stock count so you always know exact on-hand vs promised stock.
 - `StockPostingService`: one transaction = movements + balances; movement types (inward/outward/transfer/correction/reservation); location hierarchy.
 - Transfers (godown/location/department/stage), adjustments with reason, reservations.
 - **Tests:** atomicity (forced exception rolls back both), negative-stock blocked, transfer reconciles both sides, concurrent double-issue doesn't oversell, posted rows immutable (update/delete forbidden), balance == sum(ledger) invariant check.
 
 ### PHASE 5 — Purchase & GRN (M5) ✅ DONE (5.1 ✅ 5.2 ✅ 5.3 ✅ 5.4 ✅ 5.5 ✅)
+- **In simple words:** Ordering yarn/fabric from suppliers and receiving deliveries at the gate — splits accepted vs damaged vs QA-held stock and suggests which rack to store it in.
 - PO (mixed item classes, line validation, approval), GRN with received/accepted/rejected/pending, **auto destination suggestion + authorised override + split allocation**, quality hold.
 - **Tests:** allocation sum == accepted qty (over-allocation rejected), partial receipt vs PO pending math, override permission + audit row, quality-held qty not issuable.
 
 ### PHASE 6 — Quality (M6) ✅ DONE (6.1 ✅ 6.2 ✅ 6.3 ✅ 6.4 ✅ 6.5 ✅ 6.6 ✅)
+- **In simple words:** Testing incoming or finished lots before anyone can use them — held goods stay locked until Quality inspects and releases, reworks, or rejects them.
 - Configurable criteria by product type/item/receipt, measured results, pass/fail, hold → release/rework/reject disposition.
 - **Clarity & Attach/Drop:** Direct GRN/lot → Inspection → Disposition link with explicit `held = released + reworked + rejected` preview, scoped godown/location release dropdowns, and drag-and-drop test certificates / defect photo attachments.
 - **Tests:** held stock invisible to available qty; disposition required to release; concurrent disposition locked (`lockForUpdate`); rework loop doesn't double-count; attachment MIME/size & detach audit enforced.
 
 ### PHASE 7 — Formula engine & BOM (M7) ✅ DONE (7.1 ✅ 7.2 ✅ 7.3 ✅ 7.4 ✅ 7.5 ✅)
+- **In simple words:** Your mill's recipe book — calculates how much yarn, dye, and water are needed for any order automatically, including shrinkage and wastage rules.
 - Restricted tokenizer → parser → AST evaluator (numbers, vars, + - * / % ^, parens, approved functions, IF/ELSE), unit-aware inputs, wastage/min/max, rounding, preview, versioning + approval + effective dates, formula test-cases runner.
 - BOM: versions, multi-level, formula-linked items, substitutions; scoped product/variant/unit dropdowns and attach/drop spec sheets.
 - **Tests:** doc §9.4 examples → 1890 m, 10 kg, 27 kg exact; division by zero, unknown var, unsafe input (`eval`, `system(`) rejected; incompatible unit input rejected; version snapshot stored; cyclic BOM detected; invalid version rejected at production.
 
 ### PHASE 8 — Sales (M8) ✅ DONE (8.1 ✅ 8.2 ✅)
+- **In simple words:** Taking buyer orders, checking free stock immediately, reserving rolls/lots for the customer, requesting production when short, and dispatching trucks.
 - SO entry with unit conversion + availability check, allocation/reservation (including Phase 4 Reservations UI), production requirement when short, dispatch recording.
 - **Clarity & Attach/Drop:** Plain-language availability preview (`available = on-hand − reserved`), direct SO → Reservation/Production → Dispatch links, scoped godown/location/package dropdowns, and attach/drop customer PO/dispatch docs.
 - **Tests:** over-allocation blocked, available = on-hand − reserved, dispatch reduces FG via `StockPostingService`, linkage to production order, concurrent reservation/dispatch locked.
 
 ### PHASE 9 — Manufacturing (M9) ✅ DONE (9.1 ✅ 9.2 ✅)
+- **In simple words:** Running factory job cards — issuing yarn/fabric from the store, recording returns, wastage, and finished output, and allocating excess good output cleanly.
 - Order-based + stock-based methods, lifecycle (requirement → reserve/issue → progress → output), material issue/return/consumption/wastage, **excess output**: 1000 ordered / 1200 good → 1000 allocated + 200 balance stock.
 - **Clarity & Attach/Drop:** Direct Sales Order / Stock → Production Order → Issue/Return/Output links, explicit `consumed = issued − returned − wastage` & `output = allocated + balance` previews, separate Department/Stage/Location selectors, and attach/drop job-card/spec files.
 - **Tests:** issued−returned−wastage==consumed identity; excess output allocation sum; method restrictions per department; completion requires all stages.
-- `2026-12-09` PLAN v1.29 — **Phase 9 COMPLETE (9.1 → 9.2) & Rule R7 added.** (1) **Commit Rule R7**: added binding dotted phase-wise commit rule `<type>(phase-<N>.<point>): <summary>` in `PLAN.md` §0/§6, `.agents/rules/commit-phase-rule.md`, and `.githooks/commit-msg` (`core.hooksPath = .githooks`). (2) **Task 9.2 delivered**: built Manufacturing screens under `resources/views/production/` (`_tabs`, `orders/{index,create,show}`, `stages/index`) wiring the 21 `production.*` routes (`ProductionOrderController`, `ProductionMaterialController`, `ProductionOutputController`, `ProductionStageController`, `ProductionAttachmentController`), explicit `consumed = issued − returned − wastage` and `output = allocated + balance` previews, stage completion checklist, `<x-attach-drop>` job-card attachments, and live `Production` sidebar entry; fixed `ProductionStageController` nullable `department_id` handling and `ProductionAttachmentController` morph-type check (`ProductionOrder::class` vs `'production_order'`); pinned `production => 21` in `AuthzMatrixTest`; added `ProductionUiTest` (4 HTTP end-to-end tests) and `DemoDataSeeder::seedProduction()` (`WEAV`/`FIN` stages + `MO-000001` in progress from `BOM-POP1`); **Suite: 464 passed / 8,160 assertions, Pint clean, `npm run build` green.** Next: Phase 10 (Routes & WIP).
 
-### PHASE 10 — Routes & WIP (M10)
+### PHASE 10 — Routes & WIP (M10)  ⬅️ NEXT
+- **In simple words:** Tracking semi-finished fabric as it moves stage by stage (e.g., Knitting → Dyeing → Finishing → Packing) so nothing gets lost between departments.
 - Configurable routes/stages/departments, stage inward/outward/transfer/return/reject, partial qty moves, stage & department balance summaries reconciling to ledger, route change behaviour for active orders.
 - **Clarity & Attach/Drop:** Separate Route/Stage, Department, and Location dropdowns (no mixed selector), direct stage-to-stage move preview, and attach/drop stage inspection/rework notes.
 - **Tests:** over-transfer blocked; dept+stage+location dimensions tracked separately; stage balance == ledger by stage; rework/scrap separate from good WIP; route change doesn't orphan in-flight orders.
 
 ### PHASE 11 — Reports, dashboards, approvals, notifications (M11/M12)
+- **In simple words:** Daily mill summaries for management, Excel/PDF exports, manager approval queues, and instant alerts when stock is low or goods need sign-off.
 - 10 report groups + 5 KPI dashboards, server-side grids (`.erp-table`), PDF/Excel export in queue, approval workflows, notifications, document sequences, and centralized `attachments` management (drag-and-drop + safe detach/restore).
 - **Tests:** report numbers reconcile against ledger fixtures; export job idempotency; approval permission matrix; attachment access scoped by company + permission.
 
 ### PHASE 12 — Hardening & UAT
+- **In simple words:** Final security lock-down, speed check, database backup instructions, and full mill-team rehearsal before daily production use.
 - Security pass (authz on every endpoint, mass-assignment, file upload/attach-drop, CSRF, rate limits), performance (indexes, EXPLAIN on hot queries), backup/restore runbook, browser smoke tests, full manual UAT against `doc/*` §15 business rules and §2.1 UX clarity checks.
 - **DoD:** 100% of §8 test matrix passing, zero open critical bugs, README + runbook updated (with permission).
+
+### PHASE 13 — Human-First Plain-Language UI & Self-Explanatory Screens (Extra)
+- **In simple words:** Makes every page explain itself in plain everyday words so a storekeeper, floor supervisor, or mill owner never needs an engineer to understand what a button, status badge, or number means.
+- **Interactive Mill Workflow Visual:** Live dashboard & onboarding diagram showing `Purchase → Quality → Store → Formula/BOM → Manufacturing → Sales/Dispatch` with clickable jumps and real company counts.
+- **Status Storylines & "Next Action" Banners:** Every PO, GRN, Inspection, Production Order, and Sales Order shows a clear 1-line "What happens next" prompt and a friendly status stepper (`Draft → Confirmed → Dispatched`, etc.) instead of terse internal codes.
+- **Plain-English Tooltips, Inline Help & Number Breakdowns:** Hover/click (`?`) explanations for textile terms (reserved vs available stock, QA hold, wastage vs returned, offcut roll), friendly validation errors ("Only 12 kg available in Rack A-01" instead of cryptic codes), and visible formula math ("100 m × 1.5 + 2% waste = 153 m").
+- **Tests:** every core flow screen renders plain-language next-step hint + readable status badge; zero raw exception messages or technical jargon exposed to UI users.
+
+### PHASE 14 — Quick-Access Shop-Floor Console: Global Search, Barcode/QR & Mobile Floor Mode (Extra)
+- **In simple words:** Gives busy storekeepers and floor supervisors 2-click shortcuts, a universal search box (`Ctrl+K`) to find any roll/order/item immediately, and a tablet-friendly screen with big tap buttons for scanning roll labels on the factory floor.
+- **Universal Command Search (`Ctrl+K`):** Topbar search box that actually searches products, SKUs, packages/rolls, POs, GRNs, Production Orders (`MO-`), and Sales Orders (`SO-`) in one drop-down with direct jumps.
+- **Printable Barcode / QR Roll & Job-Card Slips:** One-click clean print view for roll/bale/cone stickers and manufacturing job cards so floor staff can scan or look up a roll number instantly.
+- **Quick Floor Action Console & Role Landing Cards:** Big, glove-friendly touch buttons on tablets/phones for the 5 daily floor actions (*Receive Delivery*, *Check Quality Hold*, *Issue Yarn/Fabric*, *Record Output*, *Dispatch Order*) plus saved filter views (*"My Open Orders"*, *"Low Stock"*, *"On QA Hold"*).
+- **Tests:** global search respects company scoping + module permissions; barcode/QR lookup resolves only company-owned packages; mobile viewport shell & quick-action forms pass UI assertions.
+
+### PHASE 15 — Guided Onboarding, Visual Traceability & Team Rollout (Extra)
+- **In simple words:** Guides a new mill step-by-step from blank account to first live order, lets anyone trace a finished roll back to the exact yarn supplier batch it came from, and prepares easy floor-team training checklists.
+- **Step-by-Step First-Mill Setup Wizard:** Guided 5-step checklist on a fresh company (*1. Company & Godowns → 2. Suppliers & Buyers → 3. Yarns & Fabrics → 4. Opening Stock → 5. First Order*) tracking live completion automatically.
+- **End-to-End Lot & Roll Traceability Tree ("From Yarn to Buyer"):** Visual timeline on any Sales Dispatch, Production Order, or Roll/Package showing *Supplier PO → GRN → QA Inspection → Dye/Weave Job Card → Finished Roll → Customer Dispatch*.
+- **Safe Training Sandbox Mode & Role Handbooks:** One-click sample mill walkthrough banner + printable 1-page visual cheat-sheets per role (*Storekeeper*, *QA Checker*, *Floor Supervisor*, *Sales Desk*, *Mill Owner*).
+- **Tests:** onboarding checklist accurately detects company completion state; traceability tree reconciles lot links without N+1 queries or cross-company leakage.
 
 ---
 
@@ -224,6 +303,9 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 | WIP | no over-transfer; dept/stage/location distinct; stage balance ≡ ledger; rework/scrap separate |
 | Reports | every report reconciles with ledger fixture |
 | UI | every list paginated+searchable; every form has validation msgs + empty state |
+| Human UI | plain-language next-action banner, workflow map & zero raw error jargon |
+| Quick Console | `Ctrl+K` global search + QR/barcode lookup scoped by company & permission |
+| Onboarding / Traceability | setup checklist tracks real DB state; end-to-end yarn→dispatch trace scoped & bounded |
 
 ---
 
@@ -270,3 +352,5 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - `2026-12-07` PLAN v1.26 — **Phase 8 COMPLETE (Sales, M8 — 8.1 → 8.2).** Task **8.2** wires the screens on top of the 8.1 services: `SalesOrderController` (`sales.orders.index/create/store/show/edit/update`, `orders.confirm/close/cancel/destroy` and a JSON `sales.availability` preview used by the line builder), `SalesAllocationController` (`sales.allocations.index/store/release` — reserve and release per SO line at a chosen godown/location), `SalesProductionRequirementController` (`sales.requirements.index/store/cancel` — record a shortfall snapshot, cancel while pending) and `DispatchController` (`sales.dispatches.index/create/store/show/post/destroy` — order-driven draft lines with scoped godown/location/allocation/optional package selects, then an atomic post). `SalesOrderRequest` validates header + lines (company-scoped customer/branch/product/variant/unit, variant-belongs-to-product) and `DispatchRequest` validates header + lines (SO-scoped items, godown/location consistency, positive quantities). Views live under `resources/views/sales/` (`_tabs`, orders index/create/edit/show/allocations/requirements, dispatches index/create/show) and show the availability preview per line (`on hand · reserved · available` overall and per address) plus allocation, production-requirement and dispatch summaries on the order screen. **23 `sales.*` routes** are gated by the seeded abilities — view (7), create (4), approve (1: `orders.confirm`), update (9: edit, update, close, cancel, allocate, release, request production, cancel requirement, post dispatch) and delete (2: draft order, draft dispatch) — and pinned in `AuthzMatrixTest` (`sales` 23) with `{sales_order}`/`{sales_order_item}`/`{allocation}`/`{requirement}`/`{dispatch}` fixtures; the sidebar "Sales" placeholder is now a live link with a companion "Dispatches" entry. `SalesUiTest` adds 5 HTTP tests (role gates, availability preview writes nothing, allocate/release + over-allocation flash, dispatch draft → post moves stock and progresses the order, cross-company 403 and delete/cancel guards), and `DemoDataSeeder::seedSales()` tells the doc §10.1 story through the services: `SO-000001` confirmed for Anand Knits (10 m POP1) with the reservable part allocated at a real address, so availability reads truthfully on a fresh install. **Suite: 428 → 433 passed / 6,207 assertions, Pint clean, `npm run build` green.** Next: Phase 9 (Manufacturing).
 - `2026-12-08` PLAN v1.27 - **Doc consistency pass (no scope change, no code).** (1) Marked the **Phase 7** header ✅ DONE - it still read *NEXT* even though 7.1-7.5 shipped; (2) marked the **Phase 8** header ✅ DONE (8.1, 8.2) - it had no marker at all, so the phase list now agrees with the v1.26 status line; (3) corrected `agent/STATUS.md` CURRENT STATE `Tests` from 428 / 5,878 to **434 / 6,294**, re-measured 2026-12-08 at `7357fac` (the Phase 8 rows recorded 433 / 6,207, which predates the extra test that landed with `7357fac`); (4) added the missing **Phase 12** row to `agent/TESTPLAN.md` §5 - the matrix stopped at 11, leaving Hardening & UAT untracked. Full suite re-verified green (434 tests, 6,294 assertions) before commit.
 - `2026-12-08` PLAN v1.28 - **Phase 9 started, task 9.1 delivered (manufacturing schema + services + tests)** under the active goal *"complete all phases"* (same R1 override recorded in v1.15). (1) **Schema** - 12 migrations `2026_12_08_300000..300011`: `production_orders` (per-company `MO-000001` numbering, `method` stock_based/order_based, planned + received good/rejected/rework/scrap quantities), `production_order_sales_order_links` (per-SO-line output **claims**), `production_material_requirements` (stores BOM-unit `required_quantity` AND stock-unit `required_stock_quantity` after `UnitConverter` - deliberately **no rollup columns**, SUMs come from children), `production_material_issues` / `production_material_returns` / `production_consumption_records` (actuals all in stock units), `production_outputs` / `production_output_allocations` (allocations are claims only, **not** stock reservations - flagged as a possible Phase 10 follow-up), `production_stages` config + `production_order_stages` snapshot (nullable `production_stage_id` + name/sort_order copied, default "Production" row when nothing is configured), `departments` gains `permitted_production_methods` (json) + `default_production_method` (no department = both methods allowed), and the Phase 8 boundary column `sales_production_requirements.production_order_id` finally gets a **real FK** (SQLite `compileForeign` is a no-op so the constraint applies on MySQL only - noted in the migration; two Phase 8 tests that faked ids `42`/`999` now create a real order). 10 `CompanyScoped` models registered in `config/audit.php`. Gotcha: SQLite index names are database-global - `po_company_status_idx` collided with `purchase_orders` and was renamed `mo_company_status_idx`. (2) **Services** - `App\Support\Production`: `ProductionOrderService` (create/start/complete/cancel, `BomExplosionService` requirements, stage snapshot, **department method policy**: restricted method refused, omitted method falls back to the department default, unknown/missing method refused; order-based `start` needs >=1 linked sales line; `cancel` refused once output exists and reverts bound `SalesProductionRequirement`s to `pending`), `ProductionMaterialService` (issue/return post through `StockPostingService` with `reference = MO number`, `InventoryException` wrapped as `ProductionException`; consumption posts **no stock** and enforces `consumed + wastage <= issued - returned`; completion requires the identity `issued - returned - wastage == consumed` per requirement), `ProductionOutputService` (only good output posts `inward`; order-based auto-allocates good across links in creation order `min(link remaining, pool)` and fulfils the bound requirement `linked_to_production -> fulfilled`; `allocationPreview()` identity `good == allocated + balance`) + `ProductionException`. (3) **Tests** - 25 new (`ProductionSchemaTest` 4, `ProductionOrderServiceTest` 9, `ProductionMaterialServiceTest` 6, `ProductionOutputServiceTest` 6) covering the TESTPLAN 9-10 rows: consumption identity, excess-output allocation (1000 claim / 1200 good -> 1000 allocated + 200 balance), method restrictions per department, completion requires all stages. **Suite: 434 -> 459 passed / 7,844 assertions, Pint clean.** Next: 9.2 production screens + `production` authz pin + `DemoDataSeeder::seedProduction()`.
+- `2026-12-09` PLAN v1.29 — **Phase 9 COMPLETE (9.1 → 9.2) & Rule R7 added.** (1) **Commit Rule R7**: added binding dotted phase-wise commit rule `<type>(phase-<N>.<point>): <summary>` in `PLAN.md` §0/§6, `.agents/rules/commit-phase-rule.md`, and `.githooks/commit-msg` (`core.hooksPath = .githooks`). (2) **Task 9.2 delivered**: built Manufacturing screens under `resources/views/production/` (`_tabs`, `orders/{index,create,show}`, `stages/index`) wiring the 21 `production.*` routes (`ProductionOrderController`, `ProductionMaterialController`, `ProductionOutputController`, `ProductionStageController`, `ProductionAttachmentController`), explicit `consumed = issued − returned − wastage` and `output = allocated + balance` previews, stage completion checklist, `<x-attach-drop>` job-card attachments, and live `Production` sidebar entry; fixed `ProductionStageController` nullable `department_id` handling and `ProductionAttachmentController` morph-type check (`ProductionOrder::class` vs `'production_order'`); pinned `production => 21` in `AuthzMatrixTest`; added `ProductionUiTest` (4 HTTP end-to-end tests) and `DemoDataSeeder::seedProduction()` (`WEAV`/`FIN` stages + `MO-000001` in progress from `BOM-POP1`); **Suite: 464 passed / 8,160 assertions, Pint clean, `npm run build` green.** Next: Phase 10 (Routes & WIP).
+- `2026-12-09` PLAN v1.30 — **Human-First Plan Overhaul, Extra Phases 13–15, Plain-English README & "See-and-Understand" Dashboard.** (1) Added §0A Plain-English Guide (visual yarn→fabric→dispatch flowchart, real mill example, who-uses-what role map), §2.2 Human-First & See-and-Understand UI Standards, and "In simple words" summaries to Phases 0–12; (2) Expanded roadmap with **Phase 13** (Human-First Plain-Language UI & Self-Explanatory Screens), **Phase 14** (Quick-Access Shop-Floor Console: `Ctrl+K` Global Search, Barcode/QR & Mobile Floor Mode), and **Phase 15** (Guided Onboarding, Visual Traceability & Team Rollout) plus §8 matrix rows; (3) Replaced 1-line `README.md` with a plain-English handbook; (4) Updated `agent/STATUS.md` & `agent/TESTPLAN.md`; (5) Upgraded `/dashboard` (`routes/web.php` + `resources/views/dashboard.blade.php`) with live read-only Pending Receipts / Work In Progress / Open Sales Orders KPIs and a clickable 6-step visual **"How Your Mill Runs — Step by Step"** workflow guide.

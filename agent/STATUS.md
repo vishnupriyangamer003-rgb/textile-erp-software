@@ -10,13 +10,13 @@
 | Field | Value |
 |-------|-------|
 | Phase | **0–8 ✅ COMPLETE · Phase 9 (Manufacturing, M9) ✅ COMPLETE (9.1 ✅, 9.2 ✅) · Phase 10 (Routes & WIP, M10) next**, active goal "phase-wise commit rule + Phase 9.2 completion" |
-| Code written | Phase 1–9 complete (manufacturing order/material/output/stage/attachment UI, 21 `production.*` routes, `AuthzMatrixTest` `production` pin, `ProductionUiTest`, `DemoDataSeeder::seedProduction()`, plus `.githooks/commit-msg` + `.agents/rules/commit-phase-rule.md`) |
-| Tests | **464 passed / 8,160 assertions**, Pint clean, `npm run build` green |
+| Code written | Phase 1–9 complete + Plain-English `PLAN.md` v1.30 (Phases 13–15), `README.md` handbook, and upgraded Dashboard (`routes/web.php` read-only KPIs + 6-step Mill Workflow visual) |
+| Tests | **465 passed / 8,176 assertions**, Pint clean, `npm run build` green |
 | Blockers | none |
 | Last updated | 2026-12-09 |
 
 ## WHERE I STOPPED
-**Phases 0–9 ✅ COMPLETE · Phase 9.2 (Manufacturing UI + Authz Pin + Demo Story + Tests) ✅ DONE · Rule R7 (phase-wise dotted git commits) ✅ ACTIVE · Phase 10 (Routes & WIP) next. Suite: 464 tests / 8,160 assertions, Pint clean, build green.**
+**Phases 0–9 ✅ COMPLETE · Plain-English Plan v1.30 & Phases 13–15 ✅ · Live Dashboard Mill Workflow ✅ · Phase 10 (Routes & WIP) next. Suite: 465 tests / 8,176 assertions, Pint clean, build green.**
 
 ### Phase 7 — Formula engine & BOM (M7) — ✅ COMPLETE (this checkpoint)
 - **7.1 schema:** 12 migrations `2026_12_08_100000…100011` — `formula_types`, `formulas`, `formula_versions`,
@@ -326,23 +326,27 @@
 | 8.2 | 8 | Sales UI, routes, nav, authz pin, demo story, close | ✅ | *(this commit)* `SalesOrderController` (+ `sales.availability` JSON), `SalesAllocationController`, `SalesProductionRequirementController`, `DispatchController`, `SalesOrderRequest`/`DispatchRequest`, views under `resources/views/sales/`, 23 `sales.*` routes, live "Sales"/"Dispatches" nav, `AuthzMatrixTest` `sales` 23, `SalesUiTest` (5), `DemoDataSeeder::seedSales()` + seeder test, Phase 8 close |
 | 9.1 | 9 | Manufacturing schema + services + tests | ✅ | 12 migrations (`2026_12_08_300000…300011`, incl. `departments` method policy + real FK on `sales_production_requirements.production_order_id`), 10 audited models, `ProductionOrderService`/`ProductionMaterialService`/`ProductionOutputService` + `ProductionException`, BOM explosion → converted requirements, stage snapshot + all-stages completion gate, identity `issued−returned−wastage==consumed`, excess-output allocation, 25 tests (`Production{Schema,OrderService,MaterialService,OutputService}Test`); suite 434 → **459 / 7,844** |
 | 9.2 | 9 | Manufacturing UI, routes, nav, authz pin, demo story, close | ✅ | 5 controllers, 2 FormRequests, 21 `production.*` routes, `resources/views/production/*`, live nav, `AuthzMatrixTest` `production` pin (21), `ProductionUiTest` (4), `DemoDataSeeder::seedProduction()`, PLAN v1.29 + Rule R7 (`464 passed / 8,160 assertions`, Pint clean) |
+| 9.3 | 9 | Plain-English Plan Overhaul (v1.30), Phases 13–15, `README.md` & Dashboard Mill Workflow | ✅ | Added §0A Plain-English Guide + §2.2 + "In simple words" + **Phases 13–15** to `PLAN.md`/`STATUS.md`/`TESTPLAN.md`, replaced `README.md` with plain-English handbook, upgraded `/dashboard` read-only KPIs (`Pending receipts`, `Work in progress`, `Open sales orders`) + 6-step clickable "How Your Mill Runs — Step by Step" map (`465 passed / 8,176 assertions`, Pint clean, build green) |
 | 10.x | 10 | Routes + WIP | ⬜ pending | |
 | 11.x | 11 | Reports + approvals + notifications | ⬜ pending | |
 | 12.x | 12 | Hardening, UAT, runbook | ⬜ pending | |
+| 13.x | 13 | Human-First Plain-Language UI & Self-Explanatory Screens | ⬜ pending | Plain-language workflow map, next-action banners, inline tooltips & zero-jargon messages |
+| 14.x | 14 | Quick-Access Shop-Floor Console (Global Search, QR/Barcode & Floor Mode) | ⬜ pending | `Ctrl+K` universal search, printable roll/job slips & touch-friendly quick floor actions |
+| 15.x | 15 | Guided Onboarding, Visual Traceability & Team Rollout | ⬜ pending | 5-step company setup wizard, end-to-end yarn→buyer trace & role cheat-sheets |
 
 Legend: ⬜ pending · 🔄 in progress · ✅ done · ⛔ blocked
 
 ---
 
-## ENVIRONMENT SNAPSHOT (verified 2026-12-04)
+## ENVIRONMENT SNAPSHOT (verified 2026-12-09)
 
 | Item | Value |
 |------|-------|
-| Project dir | `D:\xampp\htdocs\mywork\textlieserp` *(moved from `vichu\textlieserp` — `.env APP_URL` updated to match)* |
-| PHP | 8.2.12 at `D:\xampp\php\php.exe` — **not on PATH** |
-| DB server | ⚠️ **MariaDB 10.4.32** (XAMPP), port 3306, root no password — spec asked MySQL 8; owner informed, revisit for production hosting |
-| Database | ✅ `textile_erp` created (utf8mb4) |
-| Composer | ✅ 2.11.3 installed → `D:\xampp\php\composer.phar` + `D:\xampp\php\composer.bat` |
+| Project dir | `e:\xampp\htdocs\textile-erp-software` |
+| PHP | 8.2.12 at `E:\xampp\php\php.exe` — **not on PATH** |
+| DB server | ⚠️ **MariaDB 10.4.32** (XAMPP), port `127.0.0.1:3306`, root no password |
+| Database | ✅ `textilerp` (utf8mb4, phpMyAdmin `127.0.0.1/phpmyadmin`) |
+| Composer | ✅ 2.11.3 (`E:\xampp\php\composer.phar` / `E:\xampp\php\composer.bat`) |
 | Node / npm | v24.14.1 / 11.11.0 ✅ |
 | Git | 2.53.0, remote `origin` → github.com/vishnupriyangamer003-rgb/textile-erp-software, branch `main` |
 | Git identity | vishnupriyangamer003-rgb |
@@ -351,15 +355,15 @@ Legend: ⬜ pending · 🔄 in progress · ✅ done · ⛔ blocked
 
 Useful commands (PHP/Composer/MySQL are **not** on PATH — use full paths):
 ```powershell
-& D:\xampp\php\php.exe -v
-& D:\xampp\php\composer.bat install          # dependencies
-& D:\xampp\php\php.exe artisan migrate       # DB migrations
-& D:\xampp\php\php.exe artisan test          # test suite  (= .\run-tests.ps1)
-& D:\xampp\php\composer.bat require <pkg>   # add a package
-& D:\xampp\mysql\bin\mysql.exe -u root       # DB shell
+& E:\xampp\php\php.exe -v
+& E:\xampp\php\composer.bat install          # dependencies
+& E:\xampp\php\php.exe artisan migrate       # DB migrations
+& E:\xampp\php\php.exe artisan test          # test suite  (= .\run-tests.ps1)
+& E:\xampp\php\composer.bat require <pkg>   # add a package
+& E:\xampp\mysql\bin\mysql.exe -u root       # DB shell
 npm run dev | npm run build                  # Vite assets
 ```
-Live app: `http://localhost/mywork/textlieserp/public/` (XAMPP Apache, health `/up`).
+Live app: `http://127.0.0.1:8000` (`artisan serve`) or XAMPP Apache.
 Local root login (dev only): username `root` / `vishnu006` (`ROOT_PASSWORD` is set in `.env`).
 
 ## PROJECT FILE MAP
@@ -397,7 +401,8 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
-| 2026-12-09 | Antigravity | **Phase 9 COMPLETE (9.2) + Rule R7**: added binding dotted phase-wise commit rule (`<type>(phase-<N>.<point>): <summary>`) in `PLAN.md` R7/§6, `.agents/rules/commit-phase-rule.md`, and `.githooks/commit-msg`; completed Manufacturing UI (`resources/views/production/*`), fixed `ProductionStageController` nullable `department_id` & `ProductionAttachmentController` morph-type check, pinned `production` (21 routes) in `AuthzMatrixTest`, added `ProductionUiTest` (4) + `DemoDataSeeder::seedProduction()`, updated `PLAN`/`STATUS`/`TESTPLAN` (**464 passed / 8,160 assertions, Pint clean, build green**) | *(this commit)* |
+| 2026-12-09 | Antigravity | **Human-First Plan Overhaul (`PLAN.md` v1.30), Phases 13–15, Plain-English `README.md` & Live Dashboard**: added §0A Plain-English Guide (workflow diagram, mill example, role map), §2.2 Human-First UI standards, "In simple words" summaries on Phases 0–12, and extra **Phases 13–15** (zero-jargon UI, `Ctrl+K` quick floor console & QR slips, onboarding & yarn→buyer traceability); replaced `README.md` with full plain-English handbook; upgraded `/dashboard` (`routes/web.php` + `resources/views/dashboard.blade.php`) with live read-only KPI counts + clickable 6-step "How Your Mill Runs — Step by Step" visual; updated `ShellTest` (**465 passed / 8,176 assertions, Pint clean, `npm run build` green**) | *(this commit)* |
+| 2026-12-09 | Antigravity | **Phase 9 COMPLETE (9.2) + Rule R7**: added binding dotted phase-wise commit rule (`<type>(phase-<N>.<point>): <summary>`) in `PLAN.md` R7/§6, `.agents/rules/commit-phase-rule.md`, and `.githooks/commit-msg`; completed Manufacturing UI (`resources/views/production/*`), fixed `ProductionStageController` nullable `department_id` & `ProductionAttachmentController` morph-type check, pinned `production` (21 routes) in `AuthzMatrixTest`, added `ProductionUiTest` (4) + `DemoDataSeeder::seedProduction()`, updated `PLAN`/`STATUS`/`TESTPLAN` (**464 passed / 8,160 assertions, Pint clean, build green**) | `07db105` |
 | 2026-12-08 | MiMo | **Doc consistency pass (docs only, no code)**: PLAN v1.27 - Phase 7 header still read *NEXT* and Phase 8 had no marker (both now ✅ DONE, matching the v1.26 status line); STATUS CURRENT STATE `Tests` corrected from a stale 428 / 5,878 to the re-measured **434 / 6,294** at `7357fac`; TESTPLAN §5 gained the missing **Phase 12** row (matrix stopped at 11) and its "Last run" now points at this run. Full suite green (434 tests, 6,294 assertions). | *(this commit)* |
 | 2026-12-08 | MiMo | **Post-pull housekeeping**: fast-forwarded `main` 9 commits → `7357fac` (Phases 6 Quality / 7 Formula+BOM / 8 Sales); **`.env` SHA-256 verified byte-identical before and after** so the DB config is untouched, and the 25 new migrations were **deliberately left pending** (owner: leave the DB alone — `migrate` also auto-runs `DemoDataSeeder` locally); `npm install` (0 vulns) + `npm run build` green; committed the lockfile's 7 `peer: true` normalization flags | *(this commit)* |
 | 2026-12-07 | Buffy | **Phase 8 COMPLETE (8.1 → 8.2)**: sales screens on top of the committed services — `SalesOrderController` (index/create/store/show/edit/update + confirm/close/cancel/destroy + JSON availability preview), `SalesAllocationController` (per-line allocate/release), `SalesProductionRequirementController` (record/cancel), `DispatchController` (order-driven draft, post, delete), `SalesOrderRequest`/`DispatchRequest`, `resources/views/sales/*`, **23 `sales.*` routes** (view/create/update/approve/delete), live sidebar "Sales" + "Dispatches", `AuthzMatrixTest` `sales` pin with five fixtures, `SalesUiTest` (5 tests: role gates, availability preview, allocation/release, dispatch post, isolation/guards), `DemoDataSeeder::seedSales()` (`SO-000001` confirmed + reserved) and the Phase 8 docs close. **433 passed / 6,207 assertions, Pint clean, `npm run build` green** | *(this commit)* |
