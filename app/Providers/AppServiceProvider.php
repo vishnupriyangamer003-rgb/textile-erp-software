@@ -44,6 +44,40 @@ class AppServiceProvider extends ServiceProvider
         $this->registerAuditTrail();
         $this->registerMigrateSeeding();
         $this->registerRateLimiters();
+        $this->guardStaleViteHotFile();
+    }
+
+    private function guardStaleViteHotFile(): void
+    {
+        if ($this->app->runningInConsole()) {
+            return;
+        }
+
+        $hot = public_path('hot');
+
+        if (! is_file($hot)) {
+            return;
+        }
+
+        $parts = parse_url(trim((string) @file_get_contents($hot)));
+        $host = $parts['host'] ?? null;
+        $port = $parts['port'] ?? null;
+
+        if (! is_string($host) || ! is_int($port)) {
+            @unlink($hot);
+
+            return;
+        }
+
+        $socket = @fsockopen($host, $port, $errno, $errstr, 0.05);
+
+        if ($socket === false) {
+            @unlink($hot);
+
+            return;
+        }
+
+        fclose($socket);
     }
 
     private function registerRateLimiters(): void
