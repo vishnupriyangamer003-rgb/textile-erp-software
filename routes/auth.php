@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\SessionSettingsController;
 use App\Http\Controllers\Auth\SuperAdminSessionController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +55,15 @@ Route::middleware('auth')->group(function () {
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+
+    Route::get('profile/sessions', [SessionSettingsController::class, 'index'])
+        ->name('profile.sessions.index');
+    Route::delete('profile/sessions/others', [SessionSettingsController::class, 'revokeOtherSessions'])
+        ->name('profile.sessions.revoke_others');
+    Route::delete('profile/sessions/vault/{userId}', [SessionSettingsController::class, 'removeVaultAccount'])
+        ->name('profile.sessions.vault_remove');
+    Route::delete('profile/sessions/{sessionId}', [SessionSettingsController::class, 'revokeSingleSession'])
+        ->name('profile.sessions.revoke_one');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');

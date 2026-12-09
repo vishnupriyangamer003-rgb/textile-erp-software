@@ -184,6 +184,9 @@
                         <x-dropdown-link :href="route('login')" target="_blank">
                             <x-icon name="plus" :size="15" class="me-2" /> Open New Account Tab
                         </x-dropdown-link>
+                        <x-dropdown-link :href="route('profile.sessions.index')">
+                            <x-icon name="sliders" :size="15" class="me-2" /> Session &amp; Login Settings
+                        </x-dropdown-link>
                         <x-dropdown-link :href="route('profile.edit')">
                             <x-icon name="user" :size="15" class="me-2" /> {{ __('Profile') }}
                         </x-dropdown-link>

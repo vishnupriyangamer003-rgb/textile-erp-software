@@ -648,6 +648,7 @@ function initTabSessionIsolation() {
 
     // Sync theme, motion, and sidebar toggles across open tabs in real time.
     window.addEventListener('storage', (event) => {
+        if (localStorage.getItem('erp-sync-prefs') === 'off') return;
         if (event.key === 'erp-theme' && Alpine.store('theme')) {
             Alpine.store('theme').mode = event.newValue || 'light';
             Alpine.store('theme').apply();
