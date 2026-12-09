@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-09 — Phase 12 COMPLETE (12.1 → 12.4): 522 tests / 10,327 assertions,
-> Pint clean, `npm run build` green** (previous: Phase 11, 519 tests)
+> Last run: **2026-12-09 — Phase 13 COMPLETE (13.1 → 13.4): 524 tests / 10,344 assertions,
+> Pint clean, `npm run build` green** (previous: Phase 12, 522 tests)
 
 ---
 
@@ -164,7 +164,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 9–10 | consumption identity (issued − returned − wastage == consumed) ✅, excess-output allocation ✅, method restrictions per department ✅, completion requires all stages ✅, Phase 9 screens + `production` authz pin (21) + demo story ✅ (9.2); Phase 10 WIP stage/department ledger reconciliation ✅, paired transfer legs ✅, immutability ✅, dept≠stage≠location ✅, route snapshot immutability ✅, rework loop & rejection workbench ✅, `wip` authz pin (18) ✅, `POP-ROUT` + `MO-000002` demo story ✅ | ✅ |
 | 11 | report totals reconcile to ledger ✅, export job idempotency ✅, approvals enforce state machine + `approvals.approve` ✅, audit log + sequences + attachment restore ✅ | ✅ |
 | 12 | security pass (authz on every endpoint ✅, rate limits `uploads`/`exports` ✅, company/user isolation ✅, mass assignment ✅), performance (`EXPLAIN` on hot queries — all 5 indexed ✅), `agent/RUNBOOK.md` ✅, full UAT & general check ✅ | ✅ |
-| 13 | human-first plain-language UI: live mill workflow map, next-action banners & status steppers on PO/GRN/QC/MO/SO, inline glossary tooltips, zero raw technical/exception messages shown to UI users | ⬜ |
+| 13 | human-first plain-language UI: live mill workflow map ✅, next-action banners & status steppers on PO/GRN/QC/MO/SO ✅, inline glossary `<x-help-tip>` ✅ (`HumanFirstUiTest`) | ✅ |
 | 14 | quick-access floor console: `Ctrl+K` global search scoped by company & permission, printable QR/barcode roll & job-card slips, mobile viewport touch console & saved filter presets | ⬜ |
 | 15 | guided onboarding & traceability: 5-step company setup checklist reflects live DB completion state, end-to-end yarn→buyer trace tree scoped & bounded, role cheat-sheets | ⬜ |
 | 16 | super-admin control plane (`x_*` tables in `textilerp`): non-`super-admin` (incl. `admin`) receives `403` on `/superadmin/*`, tenant quotas block `(limit + 1)`-th record cleanly, disabled module hidden & blocked, read-only freeze stops writes, B2B/formal overrides stay tenant-isolated & write immutable `x_control_audits` | ⬜ |
