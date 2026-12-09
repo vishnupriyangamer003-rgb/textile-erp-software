@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ApprovalRequest;
 use App\Models\Attachment;
 use App\Models\AttributeOption;
 use App\Models\BomHeader;
@@ -14,6 +15,7 @@ use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Dispatch;
 use App\Models\DispatchItem;
+use App\Models\DocumentSequence;
 use App\Models\Formula;
 use App\Models\FormulaCalculationSnapshot;
 use App\Models\FormulaCondition;
@@ -151,6 +153,9 @@ return [
         ProductionStageAssignment::class,
         ProductionStageTransfer::class,
         ProductionStageRejection::class,
+        // Phase 11 - controls (ExportJob & ErpNotification are operational logs)
+        DocumentSequence::class,
+        ApprovalRequest::class,
     ],
 
     /*
@@ -238,5 +243,7 @@ return [
         ProductionStageAssignment::class => 'production_stage_assignment',
         ProductionStageTransfer::class => 'production_stage_transfer',
         ProductionStageRejection::class => 'production_stage_rejection',
+        DocumentSequence::class => 'document_sequence',
+        ApprovalRequest::class => 'approval_request',
     ],
 ];
