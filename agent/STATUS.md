@@ -10,8 +10,8 @@
 | Field | Value |
 |-------|-------|
 | Phase | **0–15 ✅ COMPLETE (Core ERP + Hardening + Human-First UI + Shop-Floor Console + Onboarding & Traceability) · Extended roadmap: Phase 16 (Super-Admin Control Plane) next** |
-| Code written | Phase 1–15 complete (`OnboardingChecklistService`, `OnboardingController`, `TraceabilityService`, `TraceabilityController`, `HandbookController`) |
-| Tests | **532 passed / 10,495 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
+| Code written | Phase 1–15 complete (`OnboardingChecklistService`, `OnboardingController`, `TraceabilityService`, `TraceabilityController`, `HandbookController`) + Fun effects & mill animations (`Alpine.store('motion')`, topbar Effects toggle, CSS keyframes, KPI count-ups, textile confetti, Dashboard `stitch.json` Lottie) |
+| Tests | **532 passed / 10,499 assertions**, Pint clean, `npm run build` green, all 89 migrations `Ran` (`textilerp`) |
 | Blockers | none |
 | Last updated | 2026-12-09 |
 
@@ -420,6 +420,7 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
+| 2026-12-09 | Antigravity | **Fun Effects & Mill Animations**: added `sparkles` icon (`icon.blade.php`), topbar Effects On/Off toggle (`aria-label="Toggle fun effects"`, `erp-motion` `localStorage` + pre-paint `html.no-motion` + OS `prefers-reduced-motion` guard in `layouts/app.blade.php` & `app.css`), `Alpine.store('motion')`, smooth `[data-countup]` KPI count-ups, zero-dependency textile-palette canvas micro-confetti (`launchTextileConfetti`) on milestone `success`/`celebrate` flashes in `app.js`, CSS hover/active micro-interactions (`erp-float`, `erp-stagger-in`, `.kpi:hover`) in `app.css`, and Dashboard `stitch.json` Lottie accent; updated `ShellTest` (**532 passed / 10,499 assertions, Pint clean, `npm run build` green**) | *(this commit)* |
 | 2026-12-09 | Antigravity | **Phase 13 COMPLETE (13.1 → 13.4)**: created `<x-status-stepper>`, `<x-next-action>`, and `<x-help-tip>` components, wired into PO/GRN/Inspection/MO/SO `show` views, added `HumanFirstUiTest` (2 tests), closed `PLAN.md` v1.38 + `TESTPLAN.md` + `STATUS.md`; verified `.\agent\general-check.ps1` **524 passed / 10,344 assertions**, Pint **`ALL GREEN`**, `npm run build` green | *(this commit)* |
 | 2026-12-09 | Antigravity | **Phase 12 COMPLETE (12.1 → 12.4)**: added `uploads`/`exports` `RateLimiter`s + `SecurityHardeningTest` (3 tests), verified MariaDB `EXPLAIN` indexes on hot tables, created `agent/RUNBOOK.md`, closed `PLAN.md` v1.37 + `TESTPLAN.md` + `STATUS.md`; verified `.\agent\general-check.ps1` **522 passed / 10,327 assertions**, Pint **`ALL GREEN`**, `npm run build` green | *(this commit)* |
 | 2026-12-09 | Antigravity | **Phase 11 COMPLETE (11.1 → 11.5)**: implemented Controls (`document_sequences`, `approval_requests`, `export_jobs`, `erp_notifications`, `DocumentSequenceService`, `ApprovalService`, `NotificationService`), Reports (`ReportService` 10 reports + 5 KPI dashboards, `ReportExportService`, `ExportReportJob`), UI/routes/live sidebar nav (`approvals.*`, `audit.*`, `settings.*`, `reports.*`, `notifications.*`), `AuthzMatrixTest` pins, `DemoDataSeeder::seedControlsAndReports()`, `PLAN.md` v1.35, `TESTPLAN.md`, `STATUS.md`; verified `.\agent\general-check.ps1` **519 passed / 10,064 assertions**, Pint **`ALL GREEN`**, `npm run build` green, MariaDB `migrate:fresh --seed` ×2 idempotent | *(this commit)* |

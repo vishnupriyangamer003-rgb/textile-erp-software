@@ -32,6 +32,8 @@ class ShellTest extends TestCase
         $response->assertSee('Overview');            // sidebar group label
         $response->assertSee('On-hand stock');       // KPI tile
         $response->assertSee('aria-label="Toggle colour theme"', false); // theme switch
+        $response->assertSee('aria-label="Toggle fun effects"', false);  // motion / fun effects switch
+        $response->assertSee("localStorage.getItem('erp-motion')", false); // pre-paint no-motion bootstrap
         $response->assertSee('aria-label="Toggle navigation menu"', false); // desktop + mobile burger toggle
         $response->assertSee('id="erp-main"', false);
         $response->assertSee('id="erp-form-modal"', false);
@@ -241,6 +243,8 @@ class ShellTest extends TestCase
         $adminResponse->assertSee('Approved POs awaiting delivery');
         $adminResponse->assertSee('Draft &amp; active factory job cards', false);
         $adminResponse->assertSee('Confirmed buyer orders to ship');
+        $adminResponse->assertSee('data-countup=', false);
+        $adminResponse->assertSee('assets/lottie/stitch.json', false);
         $adminResponse->assertSee(route('purchase.orders.index'), false);
         $adminResponse->assertSee(route('production.orders.index'), false);
         $adminResponse->assertSee(route('sales.orders.index'), false);

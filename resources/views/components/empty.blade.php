@@ -1,7 +1,7 @@
 @props(['title' => 'Nothing here yet', 'description' => null, 'icon' => 'inbox'])
 
 <div {{ $attributes->merge(['class' => 'empty-state']) }}>
-    <span class="grid h-14 w-14 place-items-center rounded-full bg-surface-muted text-surface-soft">
+    <span class="animate-erp-float grid h-14 w-14 place-items-center rounded-full bg-surface-muted text-surface-soft">
         <x-icon :name="$icon" :size="26" />
     </span>
 

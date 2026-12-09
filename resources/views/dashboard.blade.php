@@ -10,7 +10,7 @@
     </x-page-header>
 
     {{-- Live KPI row — strictly read-only operational counts for the active company --}}
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="erp-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @if ($onHand === null)
             <x-kpi label="On-hand stock" value="—" hint="Create a company to start the ledger" icon="box" accent="inventory" />
         @else
@@ -41,9 +41,14 @@
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
         <x-card title="How Your Mill Runs — Step by Step" class="lg:col-span-2">
-            <p class="mb-4 text-xs text-surface-soft">
-                Follow material from the supplier gate all the way to the buyer's truck. Click any step your role can access to open it directly.
-            </p>
+            <div class="mb-4 flex items-center justify-between gap-3">
+                <p class="text-xs text-surface-soft">
+                    Follow material from the supplier gate all the way to the buyer's truck. Click any step your role can access to open it directly.
+                </p>
+                <div x-show="$store.motion.enabled" x-cloak class="hidden h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-brand-500/10 p-1 sm:block" aria-hidden="true">
+                    <lottie-player src="{{ asset('assets/lottie/stitch.json') }}" background="transparent" speed="1" style="width: 100%; height: 100%;" loop autoplay></lottie-player>
+                </div>
+            </div>
 
             @php
                 $millSteps = [

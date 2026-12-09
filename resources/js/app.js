@@ -33,6 +33,35 @@ Alpine.store('theme', {
 });
 
 /**
+ * Motion / Fun-effects store — 'on' | 'off'. Persisted in localStorage and
+ * mirrored onto <html class="no-motion"> so CSS & JS animations honour user
+ * and OS reduced-motion preferences cleanly.
+ */
+Alpine.store('motion', {
+    enabled: true,
+
+    init() {
+        const stored = localStorage.getItem('erp-motion');
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.enabled = stored ? stored !== 'off' : ! prefersReduced;
+        this.apply();
+    },
+
+    apply() {
+        document.documentElement.classList.toggle('no-motion', ! this.enabled);
+    },
+
+    toggle() {
+        this.enabled = ! this.enabled;
+        localStorage.setItem('erp-motion', this.enabled ? 'on' : 'off');
+        this.apply();
+        if (this.enabled) {
+            launchTextileConfetti(18);
+        }
+    },
+});
+
+/**
  * Sidebar store — desktop mini-rail collapse persisted in localStorage, plus
  * mobile slide-over drawer state.
  */
@@ -320,6 +349,122 @@ document.addEventListener('click', (event) => {
  *
  * Errors linger longer: they are the ones that need reading.
  */
+/**
+ * Zero-dependency textile-palette micro-confetti burst for mill milestones.
+ * Self-cleans its <canvas> after ~1.5s and respects $store.motion.enabled.
+ */
+function launchTextileConfetti(count = 36) {
+    if (document.documentElement.classList.contains('no-motion')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    if (! ctx) {
+        canvas.remove();
+        return;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.scale(dpr, dpr);
+
+    const palette = ['#4f46e5', '#0d9488', '#f59e0b', '#e11d48', '#8b5cf6', '#06b6d4'];
+    const cx = window.innerWidth * 0.5;
+    const cy = window.innerHeight * 0.25;
+    const pieces = Array.from({ length: count }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 4 + Math.random() * 6;
+        return {
+            x: cx + (Math.random() - 0.5) * 80,
+            y: cy + (Math.random() - 0.5) * 30,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3.5,
+            size: 5 + Math.random() * 5,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.25,
+            color: palette[i % palette.length],
+            life: 1,
+        };
+    });
+
+    const start = performance.now();
+    function frame(now) {
+        const elapsed = now - start;
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        let alive = false;
+        for (const p of pieces) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.24;
+            p.vx *= 0.985;
+            p.rot += p.vr;
+            p.life = Math.max(0, 1 - elapsed / 1450);
+
+            if (p.life > 0) {
+                alive = true;
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                ctx.restore();
+            }
+        }
+
+        if (alive && elapsed < 1500) {
+            requestAnimationFrame(frame);
+        } else {
+            canvas.remove();
+        }
+    }
+
+    requestAnimationFrame(frame);
+}
+
+/**
+ * Smooth KPI count-up for numeric [data-countup] dashboard counters.
+ */
+function animateKpiCountUps() {
+    if (document.documentElement.classList.contains('no-motion')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    document.querySelectorAll('[data-countup]').forEach((el) => {
+        const raw = (el.dataset.countup || '').trim();
+        if (! raw || Number.isNaN(Number(raw))) return;
+
+        const target = Number(raw);
+        if (target === 0) return;
+
+        const decimals = (raw.split('.')[1] || '').length;
+        const duration = 550;
+        const start = performance.now();
+
+        function tick(now) {
+            const progress = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = target * eased;
+            el.textContent = decimals > 0
+                ? current.toFixed(decimals).replace(/\.?0+$/, '')
+                : String(Math.round(current));
+
+            if (progress < 1) {
+                requestAnimationFrame(tick);
+            } else {
+                el.textContent = raw;
+            }
+        }
+
+        requestAnimationFrame(tick);
+    });
+}
+
 function showFlashToasts() {
     const payload = document.getElementById('erp-flash');
     if (! payload) return;
@@ -332,10 +477,16 @@ function showFlashToasts() {
     }
 
     const icons = ['success', 'error', 'info', 'warning'];
+    let shouldCelebrate = Boolean(flash.celebrate);
 
     Object.entries(flash).forEach(([type, message]) => {
+        if (type === 'celebrate') return;
         const text = String(message ?? '').trim();
         if (! text) return;
+
+        if (type === 'success' && /\b(approved|posted|released|completed|dispatched|confirmed|created)\b/i.test(text)) {
+            shouldCelebrate = true;
+        }
 
         Swal.fire({
             toast: true,
@@ -347,6 +498,10 @@ function showFlashToasts() {
             timerProgressBar: true,
         });
     });
+
+    if (shouldCelebrate) {
+        launchTextileConfetti();
+    }
 }
 
 /**
@@ -389,6 +544,7 @@ document.addEventListener('submit', async (event) => {
 });
 
 showFlashToasts();
+animateKpiCountUps();
 
 Alpine.start();
 

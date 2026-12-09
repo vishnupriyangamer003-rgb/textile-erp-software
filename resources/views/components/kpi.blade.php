@@ -4,7 +4,8 @@
     <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
             <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-surface-soft">{{ $label }}</p>
-            <p class="mt-2 text-2xl font-extrabold tracking-tight text-surface-ink">{{ $value }}</p>
+            <p class="mt-2 text-2xl font-extrabold tracking-tight text-surface-ink"
+               @if (is_numeric($value)) data-countup="{{ $value }}" @endif>{{ $value }}</p>
         </div>
 
         @if ($icon)

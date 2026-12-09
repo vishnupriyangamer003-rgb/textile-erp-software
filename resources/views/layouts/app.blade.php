@@ -21,6 +21,12 @@
             if (localStorage.getItem('erp-sidebar') === 'collapsed') {
                 document.documentElement.classList.add('sidebar-collapsed');
             }
+
+            const storedMotion = localStorage.getItem('erp-motion');
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (storedMotion === 'off' || (! storedMotion && reduceMotion)) {
+                document.documentElement.classList.add('no-motion');
+            }
         })();
     </script>
 
@@ -111,6 +117,17 @@
             </div>
 
             <div class="ms-auto flex items-center gap-1.5">
+                {{-- Fun effects / animations toggle --}}
+                <button type="button"
+                        class="btn-icon rounded-lg p-2 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
+                        :class="$store.motion.enabled ? 'text-brand-600 dark:text-brand-400' : 'opacity-60'"
+                        @click="$store.motion.toggle()"
+                        :title="$store.motion.enabled ? 'Turn fun effects off' : 'Turn fun effects on'"
+                        aria-label="Toggle fun effects"
+                        :aria-pressed="$store.motion.enabled.toString()">
+                    <x-icon name="sparkles" :size="18" />
+                </button>
+
                 {{-- Theme toggle --}}
                 <button type="button" class="rounded-lg p-2 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
                         @click="$store.theme.toggle()"
@@ -165,6 +182,9 @@
                 if (session()->has($flashType)) {
                     $flash[$flashType] = (string) session($flashType);
                 }
+            }
+            if (session()->has('celebrate')) {
+                $flash['celebrate'] = (bool) session('celebrate');
             }
         @endphp
 
