@@ -12,22 +12,26 @@ class SessionSettingsTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolePermissionSeeder::class);
+    }
+
     public function test_authenticated_user_can_view_advanced_session_and_login_settings(): void
     {
-        $this->seed(RolePermissionSeeder::class);
-
         $companyAdmin = User::factory()->create();
         $companyAdmin->assignRole('admin');
 
         $this->actingAs($companyAdmin)
             ->get('/profile/sessions')
+            ->assertForbidden();
+
+        $this->actingAs($companyAdmin)
+            ->get('/profile')
             ->assertOk()
-            ->assertSee('Advanced Session &amp; Login Settings', false)
-            ->assertSee('Multi-Tab Account Vault')
-            ->assertSee('Browser Tab &amp; Sync Controls', false)
-            ->assertSee('Active Browser &amp; Device Sessions', false)
-            ->assertDontSee('/super-admin')
-            ->assertDontSee('Super-Admin');
+            ->assertDontSee('/profile/sessions')
+            ->assertDontSee('Session &amp; Login Settings', false);
 
         $superAdmin = User::factory()->create();
         $superAdmin->assignRole('super-admin');
@@ -35,6 +39,7 @@ class SessionSettingsTest extends TestCase
         $this->actingAs($superAdmin)
             ->get('/profile/sessions')
             ->assertOk()
+            ->assertSee('Advanced Session &amp; Login Settings', false)
             ->assertSee('/super-admin')
             ->assertSee('Open /super-admin in New Tab');
     }
@@ -44,6 +49,7 @@ class SessionSettingsTest extends TestCase
         config(['session.driver' => 'database']);
 
         $user = User::factory()->create();
+        $user->assignRole('super-admin');
         $otherUser = User::factory()->create();
 
         DB::table('sessions')->insert([

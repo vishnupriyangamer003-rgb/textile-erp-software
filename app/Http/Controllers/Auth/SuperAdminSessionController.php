@@ -53,6 +53,7 @@ class SuperAdminSessionController extends Controller
         ];
         $request->session()->put('erp_auth_vault', $vault);
         $request->session()->regenerate();
+        $request->session()->flash('erp_bind_tab_user', (string) $user->id);
 
         return redirect()->route('superadmin.index');
     }

@@ -45,20 +45,22 @@ class MultiTabSessionVaultTest extends TestCase
             'password' => 'password',
         ])->assertRedirect('/dashboard');
 
-        // Tab 1 (using _eu=$superAdmin->id) still accesses /superadmin and Switch Tab Account dropdown.
+        // Tab 1 (using _eu=$superAdmin->id) accesses /superadmin without exposing open accounts in dropdown.
         $this->get("/superadmin?_eu={$superAdmin->id}")
             ->assertOk()
-            ->assertSee('Switch Tab Account')
-            ->assertSee('Dev Super')
-            ->assertSee('Mill Admin');
+            ->assertDontSee('Switch Tab Account')
+            ->assertDontSee('Open New Account Tab');
 
-        // Tab 2 (using _eu=$companyAdmin->id) renders Mill Admin and is 403 on /superadmin.
+        // Tab 2 (using _eu=$companyAdmin->id) renders Mill Admin and is 403 on /superadmin & /profile/sessions.
         $this->get("/dashboard?_eu={$companyAdmin->id}")
             ->assertOk()
             ->assertSee('Mill Admin')
+            ->assertDontSee('Switch Tab Account')
+            ->assertDontSee('Session &amp; Login Settings', false)
             ->assertDontSee('Super-Admin Control');
 
         $this->get("/superadmin?_eu={$companyAdmin->id}")->assertForbidden();
+        $this->get("/profile/sessions?_eu={$companyAdmin->id}")->assertForbidden();
 
         // Spoofing an unauthenticated user's ID in _eu is ignored.
         $this->get("/dashboard?_eu={$stranger->id}")

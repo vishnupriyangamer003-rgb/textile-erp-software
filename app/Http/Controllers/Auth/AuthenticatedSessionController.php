@@ -40,6 +40,9 @@ class AuthenticatedSessionController extends Controller
         }
 
         $request->session()->regenerate();
+        if ($user) {
+            $request->session()->flash('erp_bind_tab_user', (string) $user->id);
+        }
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

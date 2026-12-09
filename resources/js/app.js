@@ -561,23 +561,19 @@ function initTabSessionIsolation() {
         sessionStorage.removeItem('erp-tab-user');
     }
 
+    const bindMeta = document.querySelector('meta[name="erp-bind-tab-user"]');
+    const bindUserId = bindMeta?.content?.trim() || '';
     const userMeta = document.querySelector('meta[name="erp-auth-user"]');
     const serverUserId = userMeta?.content?.trim() || '';
     const params = new URLSearchParams(window.location.search);
     const urlEu = params.get('_eu');
-    const refPath = (() => {
-        try {
-            return document.referrer ? new URL(document.referrer).pathname : '';
-        } catch {
-            return '';
-        }
-    })();
 
-    if (serverUserId) {
-        const fromLogin = refPath.endsWith('/login') || refPath.endsWith('/super-admin');
+    if (bindUserId) {
+        sessionStorage.setItem('erp-tab-user', bindUserId);
+    } else if (serverUserId) {
         const storedTabUser = sessionStorage.getItem('erp-tab-user');
 
-        if (! storedTabUser || fromLogin || (urlEu && urlEu === serverUserId)) {
+        if (! storedTabUser || (urlEu && urlEu === serverUserId)) {
             sessionStorage.setItem('erp-tab-user', serverUserId);
         } else if (storedTabUser !== serverUserId && ! urlEu) {
             // Re-lock this tab to its own vault account on F5 / reload.

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="erp-auth-user" content="{{ auth()->id() }}">
+    <meta name="erp-bind-tab-user" content="{{ session('erp_bind_tab_user', '') }}">
     <meta name="erp-clear-tab-user" content="{{ session('erp_clear_tab_user') ? '1' : '0' }}">
 
     <title>{{ $title ? $title.' · '.config('app.name') : config('app.name') }}</title>
@@ -28,6 +29,26 @@
             const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (storedMotion === 'off' || (! storedMotion && reduceMotion)) {
                 document.documentElement.classList.add('no-motion');
+            }
+
+            const clearTab = @json((bool) session('erp_clear_tab_user'));
+            const bindUser = @json((string) session('erp_bind_tab_user', ''));
+            const serverUser = @json((string) (auth()->id() ?? ''));
+
+            if (clearTab) {
+                sessionStorage.removeItem('erp-tab-user');
+            }
+            if (bindUser) {
+                sessionStorage.setItem('erp-tab-user', bindUser);
+            } else if (serverUser) {
+                const storedTabUser = sessionStorage.getItem('erp-tab-user');
+                const urlParams = new URLSearchParams(window.location.search);
+                if (! storedTabUser) {
+                    sessionStorage.setItem('erp-tab-user', serverUser);
+                } else if (storedTabUser !== serverUser && ! urlParams.has('_eu')) {
+                    urlParams.set('_eu', storedTabUser);
+                    window.location.replace(window.location.pathname + '?' + urlParams.toString() + window.location.hash);
+                }
             }
         })();
     </script>
@@ -161,32 +182,11 @@
                     </x-slot>
 
                     <x-slot name="content">
-                        @php
-                            $authVault = session('erp_auth_vault', []);
-                        @endphp
-                        @if (count($authVault) > 1)
-                            <div class="border-b border-surface-line px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-surface-soft">
-                                Switch Tab Account
-                            </div>
-                            @foreach ($authVault as $vaultUser)
-                                @php
-                                    $isCurrentTabUser = (int) ($vaultUser['id'] ?? 0) === (int) auth()->id();
-                                @endphp
-                                <a href="{{ request()->fullUrlWithQuery(['_eu' => $vaultUser['id']]) }}"
-                                   class="flex items-center justify-between gap-2 px-4 py-2 text-xs transition hover:bg-surface-muted {{ $isCurrentTabUser ? 'bg-brand-500/10 font-semibold text-brand-700 dark:text-brand-300' : 'text-surface-ink' }}">
-                                    <span class="truncate">{{ $vaultUser['name'] ?? $vaultUser['username'] }}</span>
-                                    <span class="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] uppercase text-surface-soft">{{ $vaultUser['role'] ?? 'user' }}</span>
-                                </a>
-                            @endforeach
-                            <div class="my-1 border-t border-surface-line"></div>
+                        @if (auth()->user()?->hasRole('super-admin'))
+                            <x-dropdown-link :href="route('profile.sessions.index')">
+                                <x-icon name="sliders" :size="15" class="me-2" /> Session &amp; Login Settings
+                            </x-dropdown-link>
                         @endif
-
-                        <x-dropdown-link :href="route('login')" target="_blank">
-                            <x-icon name="plus" :size="15" class="me-2" /> Open New Account Tab
-                        </x-dropdown-link>
-                        <x-dropdown-link :href="route('profile.sessions.index')">
-                            <x-icon name="sliders" :size="15" class="me-2" /> Session &amp; Login Settings
-                        </x-dropdown-link>
                         <x-dropdown-link :href="route('profile.edit')">
                             <x-icon name="user" :size="15" class="me-2" /> {{ __('Profile') }}
                         </x-dropdown-link>

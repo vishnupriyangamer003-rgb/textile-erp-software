@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\SessionSettingsController;
 use App\Http\Controllers\Auth\SuperAdminSessionController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -56,14 +57,16 @@ Route::middleware('auth')->group(function () {
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
 
-    Route::get('profile/sessions', [SessionSettingsController::class, 'index'])
-        ->name('profile.sessions.index');
-    Route::delete('profile/sessions/others', [SessionSettingsController::class, 'revokeOtherSessions'])
-        ->name('profile.sessions.revoke_others');
-    Route::delete('profile/sessions/vault/{userId}', [SessionSettingsController::class, 'removeVaultAccount'])
-        ->name('profile.sessions.vault_remove');
-    Route::delete('profile/sessions/{sessionId}', [SessionSettingsController::class, 'revokeSingleSession'])
-        ->name('profile.sessions.revoke_one');
+    Route::middleware(EnsureSuperAdmin::class)->group(function () {
+        Route::get('profile/sessions', [SessionSettingsController::class, 'index'])
+            ->name('profile.sessions.index');
+        Route::delete('profile/sessions/others', [SessionSettingsController::class, 'revokeOtherSessions'])
+            ->name('profile.sessions.revoke_others');
+        Route::delete('profile/sessions/vault/{userId}', [SessionSettingsController::class, 'removeVaultAccount'])
+            ->name('profile.sessions.vault_remove');
+        Route::delete('profile/sessions/{sessionId}', [SessionSettingsController::class, 'revokeSingleSession'])
+            ->name('profile.sessions.revoke_one');
+    });
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
