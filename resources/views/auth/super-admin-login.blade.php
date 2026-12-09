@@ -93,6 +93,12 @@
                   @submit="signingIn = true">
                 @csrf
 
+                @if (! empty($activeMillUser))
+                    <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                        Currently signed in as <strong>{{ $activeMillUser->name }}</strong>. Signing in below will switch to your Developer Super-Admin session.
+                    </div>
+                @endif
+
                 <div>
                     <label for="sa_email" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
                         Developer Username or Email

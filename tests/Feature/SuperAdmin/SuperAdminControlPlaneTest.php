@@ -296,7 +296,23 @@ class SuperAdminControlPlaneTest extends TestCase
             ->assertSee('assets/lottie/orbit.json', false)
             ->assertSee('assets/gif/weave.gif', false);
 
-        // Regular Company Admin is rejected from /super-admin login portal.
+        // Visiting /super-admin while already signed in as a Mill admin renders the switcher login (200, never 403)
+        // and submitting valid super-admin credentials switches the session cleanly.
+        $this->actingAs($this->companyAdmin)
+            ->get('/super-admin')
+            ->assertOk()
+            ->assertSee('Currently signed in as')
+            ->assertSee('Developer Sign In');
+
+        $this->actingAs($this->companyAdmin)
+            ->post('/super-admin', [
+                'email' => $this->superAdmin->email,
+                'password' => 'password',
+            ])->assertRedirect('/superadmin');
+        $this->assertAuthenticatedAs($this->superAdmin);
+
+        // Regular Company Admin is rejected when submitting mill credentials to /super-admin.
+        $this->post('/logout');
         $this->post('/super-admin', [
             'email' => $this->companyAdmin->email,
             'password' => 'password',

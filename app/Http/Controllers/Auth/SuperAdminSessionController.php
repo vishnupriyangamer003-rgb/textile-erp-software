@@ -14,19 +14,23 @@ class SuperAdminSessionController extends Controller
 {
     public function create(Request $request): View|RedirectResponse
     {
-        if ($request->user()) {
-            if ($request->user()->hasRole('super-admin')) {
-                return redirect()->route('superadmin.index');
-            }
-
-            abort(403, 'Only Developer Super-Admin accounts may access this login portal.');
+        if ($request->user()?->hasRole('super-admin')) {
+            return redirect()->route('superadmin.index');
         }
 
-        return view('auth.super-admin-login');
+        return view('auth.super-admin-login', [
+            'activeMillUser' => $request->user(),
+        ]);
     }
 
     public function store(LoginRequest $request): RedirectResponse
     {
+        if ($request->user() && ! $request->user()->hasRole('super-admin')) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
         $request->authenticate();
 
         if (! $request->user()?->hasRole('super-admin')) {

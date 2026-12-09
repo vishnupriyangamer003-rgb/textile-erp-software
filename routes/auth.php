@@ -17,9 +17,6 @@ Route::middleware('guest')->group(function () {
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
-    Route::post('super-admin', [SuperAdminSessionController::class, 'store'])
-        ->name('superadmin.login.store');
-
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 
@@ -35,6 +32,9 @@ Route::middleware('guest')->group(function () {
 
 Route::get('super-admin', [SuperAdminSessionController::class, 'create'])
     ->name('superadmin.login');
+
+Route::post('super-admin', [SuperAdminSessionController::class, 'store'])
+    ->name('superadmin.login.store');
 
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)
