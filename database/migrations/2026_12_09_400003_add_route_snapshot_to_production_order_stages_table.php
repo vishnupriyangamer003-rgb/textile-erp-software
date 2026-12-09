@@ -25,8 +25,9 @@ return new class extends Migration
                 ->constrained('production_route_stages')->nullOnDelete();
             $table->foreignId('department_id')->nullable()
                 ->constrained('departments')->nullOnDelete();
-            $table->foreignId('depends_on_production_order_stage_id')->nullable()
-                ->constrained('production_order_stages')->nullOnDelete();
+            $table->unsignedBigInteger('depends_on_production_order_stage_id')->nullable();
+            $table->foreign('depends_on_production_order_stage_id', 'pos_depends_on_stage_fk')
+                ->references('id')->on('production_order_stages')->nullOnDelete();
 
             $table->string('work_instructions', 500)->nullable();
             $table->string('quality_checkpoint', 100)->nullable();
@@ -43,8 +44,9 @@ return new class extends Migration
     {
         Schema::table('production_order_stages', function (Blueprint $table) {
             $table->dropConstrainedForeignId('production_route_stage_id');
-            $table->dropConstrainedForeignId('depends_on_production_order_stage_id');
+            $table->dropForeign('pos_depends_on_stage_fk');
             $table->dropColumn([
+                'depends_on_production_order_stage_id',
                 'department_id',
                 'work_instructions',
                 'quality_checkpoint',
