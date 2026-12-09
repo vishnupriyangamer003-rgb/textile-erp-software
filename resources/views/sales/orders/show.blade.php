@@ -66,6 +66,25 @@
 
     @include('sales._tabs')
 
+    @php
+        $soNext = match ($so->status) {
+            'draft' => 'Review ordered quantities and click Confirm order so stock can be reserved for this customer.',
+            'confirmed', 'partially_dispatched' => 'Allocate available stock (on-hand − reserved), record production shortfalls if short, and create a Dispatch when ready to ship.',
+            'dispatched', 'closed' => 'All ordered stock has been dispatched or closed.',
+            default => 'Sales order cancelled.',
+        };
+    @endphp
+    <x-status-stepper
+        :steps="['draft' => 'Draft', 'confirmed' => 'Confirmed', 'partially_dispatched' => 'Dispatching', 'dispatched' => 'Dispatched']"
+        :current="$so->status"
+    />
+    <x-next-action
+        :message="$soNext"
+        :action-label="$canDispatch ? 'New dispatch' : null"
+        :action-url="$canDispatch ? route('sales.dispatches.create', ['sales_order_id' => $so->id]) : null"
+        :tone="$canDispatch ? 'success' : 'info'"
+    />
+
     <div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-surface-soft">
         <span class="pill {{ $statusTone }}">{{ ucfirst(str_replace('_', ' ', $so->status)) }}</span>
         <span>·</span>

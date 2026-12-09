@@ -65,6 +65,20 @@
 
     @include('production._tabs')
 
+    @php
+        $moNext = match ($order->status) {
+            'draft' => 'Click Start order to place the batch onto Stage 1 and unlock material issues.',
+            'in_progress' => 'Issue raw materials, record consumption (consumed = issued − returned − wastage), complete all stages, and record good output.',
+            'completed' => 'Manufacturing order completed and good output posted to finished goods stock.',
+            default => 'Manufacturing order cancelled.',
+        };
+    @endphp
+    <x-status-stepper
+        :steps="['draft' => 'Draft', 'in_progress' => 'In Progress', 'completed' => 'Completed']"
+        :current="$order->status"
+    />
+    <x-next-action :message="$moNext" :tone="$order->status === 'completed' ? 'success' : 'info'" />
+
     {{-- Summary strip --}}
     <div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-surface-soft">
         <span class="pill {{ $statusTone }}">{{ ucfirst(str_replace('_', ' ', $order->status)) }}</span>

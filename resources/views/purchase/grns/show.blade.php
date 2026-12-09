@@ -51,6 +51,25 @@
 
     @include('purchase._tabs')
 
+    @php
+        $hasHold = $grn->items->sum('held_quantity') > 0;
+        $grnNext = $grn->status === 'draft'
+            ? 'Verify accepted, held, and rejected quantities, then click Post GRN to add accepted stock to your godown.'
+            : ($hasHold
+                ? 'Accepted stock is in your godown. Held quantities must pass Quality Inspection before release.'
+                : 'Posted to inventory ledger. Accepted stock is available in your godowns.');
+    @endphp
+    <x-status-stepper
+        :steps="['draft' => 'Draft GRN', 'posted' => 'Posted to Stock']"
+        :current="$grn->status"
+    />
+    <x-next-action
+        :message="$grnNext"
+        :action-label="$grn->status === 'posted' && $hasHold ? 'Open Quality Holds' : null"
+        :action-url="$grn->status === 'posted' && $hasHold ? route('quality.holds.index') : null"
+        :tone="$hasHold ? 'warning' : 'success'"
+    />
+
     <div class="grid gap-4 lg:grid-cols-3">
         <x-card title="Receipt details" class="lg:col-span-1">
             <dl class="space-y-3 text-sm">

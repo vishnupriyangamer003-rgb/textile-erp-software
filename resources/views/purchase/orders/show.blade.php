@@ -81,6 +81,28 @@
 
     @include('purchase._tabs')
 
+    @php
+        $poNext = match ($po->status) {
+            'draft' => 'Review quantities and click Submit (or Approve if you have permission) before receiving goods.',
+            'submitted' => 'Awaiting manager approval before goods can be received at the store.',
+            'approved', 'partially_received' => 'Approved for receiving — create a Goods Receipt (GRN) when supplier stock arrives.',
+            'received', 'closed' => 'All ordered quantities are closed or received.',
+            default => 'This purchase order is cancelled.',
+        };
+    @endphp
+    <x-status-stepper
+        :steps="['draft' => 'Draft', 'submitted' => 'Submitted', 'approved' => 'Approved', 'partially_received' => 'Receiving', 'received' => 'Received']"
+        :current="$po->status"
+    />
+    <x-next-action
+        :message="$poNext"
+        :action-label="$canReceive ? 'Create GRN' : null"
+        :action-url="$canReceive ? route('purchase.grns.create', ['purchase_order_id' => $po->id]) : null"
+        :tone="$canReceive ? 'success' : 'info'"
+    >
+        <x-help-tip term="Short-Close" meaning="Closes remaining pending quantities on a partially received PO without cancelling already-posted GRNs." />
+    </x-next-action>
+
     <div class="grid gap-4 lg:grid-cols-3">
         <x-card title="Order details" class="lg:col-span-1">
             <dl class="space-y-3 text-sm">

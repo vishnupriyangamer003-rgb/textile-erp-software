@@ -33,6 +33,24 @@
 
     @include('quality._tabs')
 
+    @php
+        $insNext = $isDraft
+            ? 'Enter readings for all mandatory criteria, attach lab reports if needed, and sign off as Pass, Fail, or Hold.'
+            : ($line && (float) $line->held_quantity > 0
+                ? 'Inspection signed off. Use the Hold Workbench to release, rework, or reject any remaining held quantity.'
+                : 'Inspection signed off and closed.');
+    @endphp
+    <x-status-stepper
+        :steps="['draft' => 'Draft Readings', 'completed' => 'Signed Off']"
+        :current="$inspection->status"
+    />
+    <x-next-action
+        :message="$insNext"
+        :action-label="(! $isDraft && $line && (float) $line->held_quantity > 0) ? 'Open Hold Workbench' : null"
+        :action-url="(! $isDraft && $line && (float) $line->held_quantity > 0) ? route('quality.holds.index') : null"
+        :tone="$isDraft ? 'info' : 'success'"
+    />
+
     {{-- The direct lot link, in both directions. --}}
     <div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-surface-soft">
         <span class="pill @class(['pill-success' => $inspection->status === 'completed', 'pill-neutral' => $isDraft])">
