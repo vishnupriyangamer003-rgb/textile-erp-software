@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="erp-auth-user" content="{{ auth()->id() }}">
+    <meta name="erp-clear-tab-user" content="{{ session('erp_clear_tab_user') ? '1' : '0' }}">
 
     <title>{{ $title ? $title.' · '.config('app.name') : config('app.name') }}</title>
 
@@ -159,6 +161,29 @@
                     </x-slot>
 
                     <x-slot name="content">
+                        @php
+                            $authVault = session('erp_auth_vault', []);
+                        @endphp
+                        @if (count($authVault) > 1)
+                            <div class="border-b border-surface-line px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-surface-soft">
+                                Switch Tab Account
+                            </div>
+                            @foreach ($authVault as $vaultUser)
+                                @php
+                                    $isCurrentTabUser = (int) ($vaultUser['id'] ?? 0) === (int) auth()->id();
+                                @endphp
+                                <a href="{{ request()->fullUrlWithQuery(['_eu' => $vaultUser['id']]) }}"
+                                   class="flex items-center justify-between gap-2 px-4 py-2 text-xs transition hover:bg-surface-muted {{ $isCurrentTabUser ? 'bg-brand-500/10 font-semibold text-brand-700 dark:text-brand-300' : 'text-surface-ink' }}">
+                                    <span class="truncate">{{ $vaultUser['name'] ?? $vaultUser['username'] }}</span>
+                                    <span class="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] uppercase text-surface-soft">{{ $vaultUser['role'] ?? 'user' }}</span>
+                                </a>
+                            @endforeach
+                            <div class="my-1 border-t border-surface-line"></div>
+                        @endif
+
+                        <x-dropdown-link :href="route('login')" target="_blank">
+                            <x-icon name="plus" :size="15" class="me-2" /> Open New Account Tab
+                        </x-dropdown-link>
                         <x-dropdown-link :href="route('profile.edit')">
                             <x-icon name="user" :size="15" class="me-2" /> {{ __('Profile') }}
                         </x-dropdown-link>

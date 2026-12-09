@@ -25,26 +25,35 @@ class SuperAdminSessionController extends Controller
 
     public function store(LoginRequest $request): RedirectResponse
     {
-        if ($request->user() && ! $request->user()->hasRole('super-admin')) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-        }
+        $vault = $request->session()->get('erp_auth_vault', []);
 
         $request->authenticate();
 
         if (! $request->user()?->hasRole('super-admin')) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            if (count($vault) > 0) {
+                $fallbackId = (int) array_key_first($vault);
+                Auth::guard('web')->loginUsingId($fallbackId);
+            } else {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
 
             throw ValidationException::withMessages([
                 'email' => 'This portal is reserved for Developer Super-Admin accounts. Use the standard Mill login.',
             ]);
         }
 
+        $user = $request->user();
+        $vault[$user->id] = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'username' => $user->username ?: $user->email,
+            'role' => optional($user->getRoleNames())->first() ?: 'super-admin',
+        ];
+        $request->session()->put('erp_auth_vault', $vault);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('superadmin.index', absolute: false));
+        return redirect()->route('superadmin.index');
     }
 }

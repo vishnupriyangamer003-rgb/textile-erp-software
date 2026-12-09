@@ -24,7 +24,20 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
+        $vault = $request->session()->get('erp_auth_vault', []);
+
         $request->authenticate();
+
+        $user = $request->user();
+        if ($user) {
+            $vault[$user->id] = [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username ?: $user->email,
+                'role' => optional($user->getRoleNames())->first() ?: 'user',
+            ];
+            $request->session()->put('erp_auth_vault', $vault);
+        }
 
         $request->session()->regenerate();
 
@@ -36,12 +49,27 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $vault = $request->session()->get('erp_auth_vault', []);
+        $requestedId = (int) ($request->input('_eu') ?: $request->header('X-Erp-User') ?: ($request->user()?->id ?? 0));
+
+        if ($requestedId > 0) {
+            unset($vault[$requestedId]);
+        }
+
+        if (count($vault) > 0) {
+            $request->session()->put('erp_auth_vault', $vault);
+            $nextId = (int) array_key_first($vault);
+            Auth::guard('web')->loginUsingId($nextId);
+
+            return redirect('/login')->with('erp_clear_tab_user', true);
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect('/')->with('erp_clear_tab_user', true);
     }
 }

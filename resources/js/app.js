@@ -545,8 +545,121 @@ document.addEventListener('submit', async (event) => {
 
 showFlashToasts();
 animateKpiCountUps();
+initTabSessionIsolation();
 
 Alpine.start();
+
+/**
+ * Chrome-profile-style per-tab session isolation & cross-tab preference sync.
+ * Each browser tab stores its own active user ID in sessionStorage (`erp-tab-user`)
+ * and automatically attaches `_eu` / `X-Erp-User` to links, forms, and fetch requests
+ * so multiple accounts (e.g. superadmin + admin + manager) run side-by-side without collision.
+ */
+function initTabSessionIsolation() {
+    const clearMeta = document.querySelector('meta[name="erp-clear-tab-user"]');
+    if (clearMeta?.content === '1') {
+        sessionStorage.removeItem('erp-tab-user');
+    }
+
+    const userMeta = document.querySelector('meta[name="erp-auth-user"]');
+    const serverUserId = userMeta?.content?.trim() || '';
+    const params = new URLSearchParams(window.location.search);
+    const urlEu = params.get('_eu');
+    const refPath = (() => {
+        try {
+            return document.referrer ? new URL(document.referrer).pathname : '';
+        } catch {
+            return '';
+        }
+    })();
+
+    if (serverUserId) {
+        const fromLogin = refPath.endsWith('/login') || refPath.endsWith('/super-admin');
+        const storedTabUser = sessionStorage.getItem('erp-tab-user');
+
+        if (! storedTabUser || fromLogin || (urlEu && urlEu === serverUserId)) {
+            sessionStorage.setItem('erp-tab-user', serverUserId);
+        } else if (storedTabUser !== serverUserId && ! urlEu) {
+            // Re-lock this tab to its own vault account on F5 / reload.
+            params.set('_eu', storedTabUser);
+            window.location.replace(`${window.location.pathname}?${params.toString()}${window.location.hash}`);
+            return;
+        }
+    }
+
+    const activeTabUser = () => sessionStorage.getItem('erp-tab-user');
+
+    // Attach _eu to same-origin <a> navigations so each tab keeps its own account.
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest('a[href]');
+        if (! link) return;
+
+        const eu = activeTabUser();
+        if (! eu) return;
+        if (link.target === '_blank' || link.hasAttribute('download')) return;
+
+        const rawHref = link.getAttribute('href') || '';
+        if (rawHref.startsWith('#') || rawHref.startsWith('javascript:')) return;
+
+        try {
+            const target = new URL(link.href, window.location.origin);
+            if (target.origin !== window.location.origin) return;
+            if (target.pathname === '/login' || target.pathname === '/super-admin') return;
+            if (! target.searchParams.has('_eu')) {
+                target.searchParams.set('_eu', eu);
+                link.href = target.toString();
+            }
+        } catch {
+            // Leave malformed URLs untouched.
+        }
+    }, true);
+
+    // Inject hidden _eu input into same-origin <form> submissions.
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (! (form instanceof HTMLFormElement)) return;
+        const eu = activeTabUser();
+        if (! eu) return;
+
+        let input = form.querySelector('input[name="_eu"]');
+        if (! input) {
+            input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_eu';
+            form.appendChild(input);
+        }
+        input.value = eu;
+    }, true);
+
+    // Attach X-Erp-User header on same-origin fetch() calls (modals, Ctrl+K search).
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = (resource, init = {}) => {
+        const eu = activeTabUser();
+        if (eu) {
+            const headers = new Headers(init.headers || {});
+            if (! headers.has('X-Erp-User')) {
+                headers.set('X-Erp-User', eu);
+            }
+            init = { ...init, headers };
+        }
+
+        return nativeFetch(resource, init);
+    };
+
+    // Sync theme, motion, and sidebar toggles across open tabs in real time.
+    window.addEventListener('storage', (event) => {
+        if (event.key === 'erp-theme' && Alpine.store('theme')) {
+            Alpine.store('theme').mode = event.newValue || 'light';
+            Alpine.store('theme').apply();
+        } else if (event.key === 'erp-motion' && Alpine.store('motion')) {
+            Alpine.store('motion').enabled = event.newValue !== 'off';
+            Alpine.store('motion').apply();
+        } else if (event.key === 'erp-sidebar' && Alpine.store('sidebar')) {
+            Alpine.store('sidebar').collapsed = event.newValue === 'collapsed';
+            Alpine.store('sidebar').syncHtmlClass();
+        }
+    });
+}
 
 /**
  * Lottie animations are opt-in.

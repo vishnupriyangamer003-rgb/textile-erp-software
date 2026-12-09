@@ -31,7 +31,10 @@ class SetCurrentCompany
             return $next($request);
         }
 
-        $companyId = $request->session()->get('current_company_id') ?: $user->company_id;
+        $perTab = (bool) $request->attributes->get('erp_tab_user_resolved', false);
+        $companyId = $perTab
+            ? ($request->session()->get("erp_company_by_user.{$user->id}") ?: $user->company_id)
+            : ($request->session()->get('current_company_id') ?: $user->company_id);
 
         $company = $companyId
             ? Company::query()->find($companyId)
@@ -42,9 +45,15 @@ class SetCurrentCompany
         }
 
         if ($company !== null) {
-            $request->session()->put('current_company_id', $company->id);
+            $request->session()->put("erp_company_by_user.{$user->id}", $company->id);
+            if (! $perTab) {
+                $request->session()->put('current_company_id', $company->id);
+            }
         } else {
-            $request->session()->forget('current_company_id');
+            $request->session()->forget("erp_company_by_user.{$user->id}");
+            if (! $perTab) {
+                $request->session()->forget('current_company_id');
+            }
         }
 
         app()->instance(CurrentCompany::class, new CurrentCompany($company));
