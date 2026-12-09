@@ -1,6 +1,6 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.39 — Phases 0–14 DONE; **Phase 15 (Guided Onboarding, Visual Traceability & Team Rollout)** / **Phase 16** remain on the extended roadmap.
+> **Status:** PLAN v1.40 — Phases 0–15 DONE; **Phase 16 (Super-Admin Control Plane)** remains on the extended roadmap.
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
 
@@ -365,7 +365,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - **Quick Floor Action Console & Role Landing Cards:** Big, glove-friendly touch buttons on tablets/phones for the 5 daily floor actions (*Receive Delivery*, *Check Quality Hold*, *Issue Yarn/Fabric*, *Record Output*, *Dispatch Order*) plus saved filter views (*"My Open Orders"*, *"Low Stock"*, *"On QA Hold"*).
 - **Tests:** global search respects company scoping + module permissions; barcode/QR lookup resolves only company-owned packages; mobile viewport shell & quick-action forms pass UI assertions.
 
-### PHASE 15 — Guided Onboarding, Visual Traceability & Team Rollout (Extra)
+### PHASE 15 — Guided Onboarding, Visual Traceability & Team Rollout (Extra) ✅ DONE
 - **In simple words:** Guides a new mill step-by-step from blank account to first live order, lets anyone trace a finished roll back to the exact yarn supplier batch it came from, and prepares easy floor-team training checklists.
 - **Step-by-Step First-Mill Setup Wizard:** Guided 5-step checklist on a fresh company (*1. Company & Godowns → 2. Suppliers & Buyers → 3. Yarns & Fabrics → 4. Opening Stock → 5. First Order*) tracking live completion automatically.
 - **End-to-End Lot & Roll Traceability Tree ("From Yarn to Buyer"):** Visual timeline on any Sales Dispatch, Production Order, or Roll/Package showing *Supplier PO → GRN → QA Inspection → Dye/Weave Job Card → Finished Roll → Customer Dispatch*.

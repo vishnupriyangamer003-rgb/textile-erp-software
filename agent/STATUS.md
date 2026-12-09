@@ -9,9 +9,9 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–14 ✅ COMPLETE (Core ERP + Hardening + Human-First UI + Shop-Floor Console) · Extended roadmap: Phase 15 (Guided Onboarding, Visual Traceability & Team Rollout) / Phase 16 next** |
-| Code written | Phase 1–14 complete (`GlobalSearchService`, `GlobalSearchController`, `FloorConsoleController`, `Ctrl+K` search palette, printable package/job-card slips, `/floor` console) |
-| Tests | **529 passed / 10,414 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
+| Phase | **0–15 ✅ COMPLETE (Core ERP + Hardening + Human-First UI + Shop-Floor Console + Onboarding & Traceability) · Extended roadmap: Phase 16 (Super-Admin Control Plane) next** |
+| Code written | Phase 1–15 complete (`OnboardingChecklistService`, `OnboardingController`, `TraceabilityService`, `TraceabilityController`, `HandbookController`) |
+| Tests | **532 passed / 10,495 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
 | Blockers | none |
 | Last updated | 2026-12-09 |
 
@@ -347,7 +347,10 @@
 | 14.2 | 14 | Printable Barcode/QR Roll & Job-Card Slips + Barcode Lookup | ✅ | *(this commit)* `packages.slip` (`/packages/{package}/slip`), `production.orders.slip` (`/production/orders/{production_order}/slip`), `floor.lookup`, print links on package & MO show views |
 | 14.3 | 14 | Quick Floor Action Console (`/floor`) & Saved Filter Tabs | ✅ | *(this commit)* `FloorConsoleController`, `resources/views/floor/index.blade.php` (`open_orders`, `low_stock`, `qa_hold`), live sidebar `Shop floor` link |
 | 14.4 | 14 | `FloorConsoleAndSearchTest`, `AuthzMatrixTest` pins & Phase 14 close | ✅ | *(this commit)* `FloorConsoleAndSearchTest` (5 tests), `AuthzMatrixTest` pins (`packages` 12, `production` 22), `.\agent\general-check.ps1` **529 passed / 10,414 assertions**, Pint clean, `npm run build` green, `PLAN.md` v1.39, `TESTPLAN.md` |
-| 15.x | 15 | Guided Onboarding, Visual Traceability & Team Rollout | ⬜ pending | 5-step company setup wizard, end-to-end yarn→buyer trace & role cheat-sheets |
+| 15.1 | 15 | Step-by-Step First-Mill Setup Wizard (`/onboarding`) | ✅ | *(this commit)* `OnboardingChecklistService`, `OnboardingController`, `resources/views/onboarding/index.blade.php`, dashboard & sidebar links |
+| 15.2 | 15 | End-to-End Yarn → Buyer Traceability Tree | ✅ | *(this commit)* `TraceabilityService`, `TraceabilityController`, `resources/views/traceability/show.blade.php`, `packages.trace`, `production.orders.trace`, `sales.dispatches.trace` + show-page links |
+| 15.3 | 15 | Safe Training Sandbox Banner & Role Handbooks (`/handbooks`) | ✅ | *(this commit)* `HandbookController`, `resources/views/handbooks/index.blade.php` (5 printable role cheat-sheets), sidebar link |
+| 15.4 | 15 | `OnboardingAndTraceabilityTest`, `AuthzMatrixTest` pins & Phase 15 close | ✅ | *(this commit)* `OnboardingAndTraceabilityTest` (3 tests), `AuthzMatrixTest` pins (`packages` 13, `sales` 24, `production` 23), `.\agent\general-check.ps1` **532 passed / 10,495 assertions**, Pint clean, `npm run build` green, `PLAN.md` v1.40, `TESTPLAN.md` |
 | 16.x | 16 | Super-Admin Control Plane (B2B, Formal Overrides, Limits & `x_*` Controls) | ⬜ pending | Same-DB `x_<tablename>` tables in `textilerp` (`x_business_profiles`, `x_module_toggles`, `x_tenant_limits`, `x_rule_overrides`, `x_control_audits`) + `config('superadmin.connection')` seam; strict `EnsureSuperAdmin` gate (`403` for non-`super-admin`) |
 
 Legend: ⬜ pending · 🔄 in progress · ✅ done · ⛔ blocked
