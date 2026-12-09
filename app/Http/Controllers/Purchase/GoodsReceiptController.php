@@ -21,6 +21,7 @@ use App\Support\Inventory\InventoryException;
 use App\Support\Purchase\DestinationSuggestionService;
 use App\Support\Purchase\GoodsReceiptService;
 use App\Support\Purchase\PurchaseException;
+use App\Support\SuperAdmin\SuperAdminDocumentTemplateResolver;
 use App\Support\Units\PackageException;
 use App\Support\Units\UnitConversionException;
 use Illuminate\Http\RedirectResponse;
@@ -196,6 +197,32 @@ class GoodsReceiptController extends Controller
         return view('purchase.grns.show', [
             'grn' => $goodsReceipt,
             'overrideAudits' => $overrideAudits,
+        ]);
+    }
+
+    /**
+     * Phase 18 — 4-preset printable GRN receipt (quantity-only).
+     */
+    public function print(GoodsReceipt $goodsReceipt): View
+    {
+        $this->denyUnlessInScope($goodsReceipt);
+
+        $goodsReceipt->load([
+            'supplier',
+            'purchaseOrder',
+            'branch',
+            'receiver',
+            'poster',
+            'items.product',
+            'items.variant',
+            'items.unit',
+            'items.stockUnit',
+        ]);
+
+        return view('print.grn-receipt', [
+            'goodsReceipt' => $goodsReceipt,
+            'tpl' => app(SuperAdminDocumentTemplateResolver::class)
+                ->forCompany($goodsReceipt->company_id, 'grn_receipt'),
         ]);
     }
 

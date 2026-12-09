@@ -84,11 +84,11 @@ class AuthzMatrixTest extends TestCase
         'units' => 8,         // catalogue: index + create/store + edit/update + delete + conversion store/delete
         'packages' => 13,     // index/create/store/show/slip/trace + issue/split/relabel/merge/close/reject/transfer
         'inventory' => 17,    // godowns (9) + stock/movements enquiry (2) + adjustments create/store (2) + reservations index/create/store/release (4)
-        'purchase' => 17,     // orders (11) + grns (6)
+        'purchase' => 19,     // orders (11+print) + grns (6+print)
         'quality' => 17,      // standards (6) + inspections (6) + holds (2) + attachments (3)
         'formulas' => 11,     // index/create/store/show/edit/update + new version/test/approve/retire/preview
         'bom' => 13,          // index/create/store/show/edit/update + new version/explode/approve/retire + attachments (3)
-        'sales' => 24,        // orders (11) + allocations (3) + requirements (3) + dispatches (6+trace)
+        'sales' => 25,        // orders (11) + allocations (3) + requirements (3) + dispatches (6+trace+print)
         'production' => 23,   // orders (8+slip+trace) + materials (4) + outputs (1) + stages (4) + attachments (3) + stages.complete (1)
         'wip' => 18,         // board (2) + routes (10) + movements (3) + rejections (2) + assignment (1)
         'approvals' => 4,    // index + approve + reject + cancel

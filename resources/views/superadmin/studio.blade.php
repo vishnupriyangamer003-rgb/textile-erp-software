@@ -5,6 +5,7 @@
     >
         <x-slot name="actions">
             <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('superadmin.templates.show', $company) }}" class="btn-primary">Print Templates</a>
                 <a href="{{ route('superadmin.show', $company) }}" class="btn-secondary">Control plane</a>
                 <a href="{{ route('superadmin.index') }}" class="btn-secondary">All companies</a>
             </div>

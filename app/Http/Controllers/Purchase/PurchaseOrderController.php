@@ -17,6 +17,7 @@ use App\Support\CurrentCompany;
 use App\Support\Inventory\InventoryException;
 use App\Support\Purchase\PurchaseException;
 use App\Support\Purchase\PurchaseOrderService;
+use App\Support\SuperAdmin\SuperAdminDocumentTemplateResolver;
 use App\Support\Units\PackageException;
 use App\Support\Units\UnitConversionException;
 use Illuminate\Http\RedirectResponse;
@@ -110,6 +111,29 @@ class PurchaseOrderController extends Controller
         ]);
 
         return view('purchase.orders.show', ['po' => $purchaseOrder]);
+    }
+
+    /**
+     * Phase 18 — 4-preset printable purchase order slip (quantity-only).
+     */
+    public function print(PurchaseOrder $purchaseOrder): View
+    {
+        $this->denyUnlessInScope($purchaseOrder);
+
+        $purchaseOrder->load([
+            'supplier',
+            'branch',
+            'items.product',
+            'items.variant',
+            'items.unit',
+            'goodsReceipts',
+        ]);
+
+        return view('print.purchase-slip', [
+            'purchaseOrder' => $purchaseOrder,
+            'tpl' => app(SuperAdminDocumentTemplateResolver::class)
+                ->forCompany($purchaseOrder->company_id, 'purchase_slip'),
+        ]);
     }
 
     public function edit(PurchaseOrder $purchaseOrder): View|RedirectResponse

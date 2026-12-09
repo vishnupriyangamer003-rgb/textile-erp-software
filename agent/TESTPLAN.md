@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-09 — Phase 17 COMPLETE (Super-Admin Software Studio): 547 tests / 10,740 assertions,
-> Pint clean, `npm run build` green** (previous: Phase 16, 538 tests)
+> Last run: **2026-12-10 — Phase 18 COMPLETE (Operational Bills, Receipts & 4-Preset Printable UI): 551 tests / 10,849 assertions,
+> Pint clean, `npm run build` green** (previous: Phase 17, 547 tests)
 
 ---
 
@@ -169,7 +169,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 15 | guided onboarding & traceability: 5-step company setup checklist reflects live DB completion state, end-to-end yarn→buyer trace tree scoped & bounded, role cheat-sheets | ✅ |
 | 16 | super-admin control plane (`x_*` tables in `textilerp`): non-`super-admin` (incl. `admin`) receives `403` on `/superadmin/*`, tenant quotas block `(limit + 1)`-th record cleanly, disabled module hidden & blocked, read-only freeze stops writes, B2B/formal overrides stay tenant-isolated & write immutable `x_control_audits` | ✅ |
 | 17 | super-admin software studio (`x_custom_menus`, `x_tenant_branding`, `x_custom_fields`, `x_dashboard_widgets`): non-`super-admin` receives `403` on studio routes, custom menus render per company & block `javascript:` URLs, branding & custom fields validate and isolate per company, zero Super-Admin builder leaks ✅ (`SuperAdminStudioTest` 4: 403 gates incl. `admin`, `javascript:`/`data:` URL refusal with nothing written, per-company branding/menu/widget isolation + permission-gated menu + zero `/superadmin` leaks + `x_control_audits` rows, custom-field render/required/typed validation & persistence on products) | ✅ |
-| 18 | operational bills & receipts UI (`x_document_templates`): non-`super-admin` receives `403` on `/superadmin/.../templates`, 4 presets (`classic_a4`, `modern_minimal_saas`, `thermal_80mm`, `detailed_traceability`) switch cleanly per company without cross-tenant leakage, quantity-only invariant preserved | ⬜ |
+| 18 | operational bills & receipts UI (`x_document_templates`): non-`super-admin` receives `403` on `/superadmin/.../templates`, 4 presets (`classic_a4`, `modern_minimal_saas`, `thermal_80mm`, `detailed_traceability`) switch cleanly per company without cross-tenant leakage, quantity-only invariant preserved ✅ (`SuperAdminPrintTemplateTest` 4: 403 gates incl. `admin` on show/preview/update with nothing written, 4 presets saved per company with 4 `document_template` audit rows + Company B defaults + body-class isolation, all 4 print views render `preset-thermal_80mm` with a monetary-content regex guard, sample-sheet fallback + unknown-preset sanitisation + unsupported `doc_type` rejected) | ✅ |
 
 ---
 

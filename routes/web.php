@@ -40,6 +40,7 @@ use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
 use App\Http\Controllers\SuperAdmin\StudioController;
+use App\Http\Controllers\SuperAdmin\TemplateController;
 use App\Http\Controllers\Ui\FloorConsoleController;
 use App\Http\Controllers\Ui\GlobalSearchController;
 use App\Http\Controllers\Ui\HandbookController;
@@ -238,6 +239,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('permission:purchase.view')->group(function () {
             Route::get('orders/{purchase_order}', [PurchaseOrderController::class, 'show'])->name('orders.show');
             Route::get('grns/{goods_receipt}', [GoodsReceiptController::class, 'show'])->name('grns.show');
+            // Phase 18 — 4-preset printable document views (Super-Admin template per company).
+            Route::get('orders/{purchase_order}/print', [PurchaseOrderController::class, 'print'])->name('orders.print');
+            Route::get('grns/{goods_receipt}/print', [GoodsReceiptController::class, 'print'])->name('grns.print');
         });
 
         Route::middleware('permission:purchase.update')->group(function () {
@@ -409,6 +413,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::get('dispatches', [DispatchController::class, 'index'])->name('dispatches.index');
             Route::get('dispatches/{dispatch}/trace', [TraceabilityController::class, 'dispatch'])->name('dispatches.trace');
             Route::get('dispatches/{dispatch}', [DispatchController::class, 'show'])->name('dispatches.show');
+            // Phase 18 — 4-preset printable dispatch bill/challan.
+            Route::get('dispatches/{dispatch}/print', [DispatchController::class, 'print'])->name('dispatches.print');
         });
 
         Route::middleware('permission:sales.approve')->group(function () {
@@ -763,4 +769,9 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
         Route::delete('companies/{company}/studio/fields/{field}', [StudioController::class, 'destroyField'])->name('studio.fields.destroy');
         Route::post('companies/{company}/studio/widgets', [StudioController::class, 'storeWidget'])->name('studio.widgets.store');
         Route::delete('companies/{company}/studio/widgets/{widget}', [StudioController::class, 'destroyWidget'])->name('studio.widgets.destroy');
+
+        // Phase 18 — printable document templates (4 presets + split-screen live preview).
+        Route::get('companies/{company}/templates', [TemplateController::class, 'show'])->name('templates.show');
+        Route::get('companies/{company}/templates/preview', [TemplateController::class, 'preview'])->name('templates.preview');
+        Route::put('companies/{company}/templates', [TemplateController::class, 'update'])->name('templates.update');
     });

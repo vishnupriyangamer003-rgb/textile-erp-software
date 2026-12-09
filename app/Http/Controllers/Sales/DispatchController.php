@@ -14,6 +14,7 @@ use App\Support\CurrentCompany;
 use App\Support\Inventory\InventoryException;
 use App\Support\Sales\DispatchService;
 use App\Support\Sales\SalesException;
+use App\Support\SuperAdmin\SuperAdminDocumentTemplateResolver;
 use App\Support\Units\PackageException;
 use App\Support\Units\UnitConversionException;
 use Illuminate\Http\RedirectResponse;
@@ -150,6 +151,35 @@ class DispatchController extends Controller
         ]);
 
         return view('sales.dispatches.show', ['dispatch' => $dispatch]);
+    }
+
+    /**
+     * Phase 18 — 4-preset printable dispatch bill / challan (quantity-only).
+     */
+    public function print(Dispatch $dispatch): View
+    {
+        $this->denyUnlessInScope($dispatch);
+
+        $dispatch->load([
+            'customer',
+            'branch',
+            'salesOrder',
+            'dispatcher',
+            'poster',
+            'items.product',
+            'items.variant',
+            'items.unit',
+            'items.stockUnit',
+            'items.godown',
+            'items.location',
+            'items.inventoryPackage',
+        ]);
+
+        return view('print.dispatch-bill', [
+            'dispatch' => $dispatch,
+            'tpl' => app(SuperAdminDocumentTemplateResolver::class)
+                ->forCompany($dispatch->company_id, 'dispatch_bill'),
+        ]);
     }
 
     public function post(Request $request, Dispatch $dispatch): RedirectResponse

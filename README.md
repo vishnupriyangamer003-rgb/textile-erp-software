@@ -39,7 +39,7 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 
 ---
 
-## Current Module Status (Phases 0–17 Live · Phase 18 Planned)
+## Current Module Status (Phases 0–18 Live · Phase 19 Planned)
 
 | Phase | Module | Plain-English Meaning | Status |
 |---|---|---|---|
@@ -60,7 +60,7 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 | **15** | Onboarding & Traceability (Extra) | 5-step first-mill wizard & visual "Yarn Supplier → Buyer Dispatch" lot traceability tree | ✅ Live |
 | **16** | Super-Admin Control Plane (Extra) | Customize B2B/mill modes, formal rule/formula overrides, limits & module controls (`x_*` tables in `textilerp`) | ✅ Live |
 | **17** | Super-Admin Software Studio (Extra) | E-com-style custom extra sidebar menus, company branding/colours, custom form fields & dashboard widgets (`x_*`) | ✅ Live |
-| **18** | Bills, Receipts & 4-Preset UI (Extra) | 4 Super-Admin-selectable printable Bill/Challan/Receipt layouts (Classic A4, Modern SaaS, 80mm Thermal, Audit Sheet) (`x_document_templates`) | ⏳ Planned |
+| **18** | Bills & Receipts 4-Preset Print UI (Extra) | Super-Admin printable document studio: 4 design presets, paper/QR/signature/batch toggles & live WYSIWYG preview for GRNs, dispatch bills, PO slips & job cards (`x_document_templates`) | ✅ Live |
 
 ---
 

@@ -14,6 +14,7 @@ use App\Models\QualityDisposition;
 use App\Models\SalesOrder;
 use App\Models\StockBalance;
 use App\Support\CurrentCompany;
+use App\Support\SuperAdmin\SuperAdminDocumentTemplateResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -168,11 +169,16 @@ class FloorConsoleController extends Controller
             'stockUnit',
             'department',
             'route',
+            'bomVersion.header',
             'stages',
-            'materialRequirements.materialProduct',
+            'materialRequirements.product',
             'materialRequirements.stockUnit',
         ]);
 
-        return view('floor.job-card-slip', ['order' => $productionOrder]);
+        return view('floor.job-card-slip', [
+            'order' => $productionOrder,
+            'tpl' => app(SuperAdminDocumentTemplateResolver::class)
+                ->forCompany($productionOrder->company_id, 'production_jobcard'),
+        ]);
     }
 }

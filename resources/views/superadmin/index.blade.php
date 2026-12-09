@@ -123,6 +123,9 @@
                                         <a href="{{ route('superadmin.studio.show', $company) }}" class="btn-secondary">
                                             Software Studio
                                         </a>
+                                        <a href="{{ route('superadmin.templates.show', $company) }}" class="btn-secondary">
+                                            Print Templates
+                                        </a>
                                         <a href="{{ route('superadmin.show', $company) }}" class="btn-secondary">
                                             Configure
                                         </a>
