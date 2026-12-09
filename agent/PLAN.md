@@ -1,6 +1,6 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.42 — Phases 0–16 DONE; **Phase 17 (Super-Admin Software Studio: Extra Menus, Branding, Custom Fields & Widgets)** queued next.
+> **Status:** PLAN v1.43 — Phases 0–16 DONE; **Phase 17 (Super-Admin Software Studio)** and **Phase 18 (Operational Bills, Receipts & 4-Preset Printable UI)** on the extended roadmap.
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
 
@@ -396,12 +396,26 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - **Strict Security & Anti-Leak Boundary:** All builder routes live under `/superadmin/companies/{company}/studio/*` behind **`EnsureSuperAdmin`** (`403` for `admin`, `manager`, `operator`, `viewer`). Menu URLs are validated to block `javascript:` XSS schemes, and company users never see Super-Admin builder controls or `x_*` internals.
 - **Tests:** non-`super-admin` (`admin` incl.) `403` on `/superadmin/.../studio/*`; custom menu added for Company A renders in Company A's sidebar (respecting optional permission) and never in Company B's; `javascript:` URLs rejected; branding & custom fields isolate per company and validate typed/required values; studio mutations write immutable `x_control_audits` rows.
 
+### PHASE 18 — Operational Bills, Receipts & 4-Preset Printable UI (Extra)
+- **In simple words:** Gives every goods receipt (GRN), dispatch bill/challan, purchase order slip, and production job card a clean, modern printable design — and lets **Developer Super-Admin** switch between **4 ready-made layouts** and easy visibility toggles in 1 click without touching code.
+- **Schema (`x_document_templates` in `textilerp`, `UsesSuperAdminConnection`):**
+  - `company_id` (restrict), `doc_type` (`grn_receipt | dispatch_bill | purchase_slip | production_jobcard | all`), `template_preset` (`classic_a4 | modern_minimal_saas | thermal_80mm | detailed_traceability`), `paper_size` (`A4 | A5 | 80mm`), `accent_color` (hex), `show_qr_barcode` (bool), `show_signature_box` (bool), `show_batch_lot` (bool), `show_gst_header_fields` (bool), `header_note`, `footer_terms`, `updated_by`.
+- **Four Selectable UI Designs (Operational & Quantity-Only):**
+  1. **Classic A4 Challan (`classic_a4`):** Top-left company logo & mill address, top-right bold document title + grey metadata card, side-by-side Party & Ship-To block, bordered quantity/weight/unit table, Authorized Signatory box.
+  2. **Modern Minimal SaaS Bill (`modern_minimal_saas`):** High-whitespace 12-column card layout, soft accent header bar, pill status badges, alternating row shading, clean aligned numeric columns, and crisp footer notes.
+  3. **Compact 80mm Shop-Floor Thermal Slip (`thermal_80mm`):** Monospace-friendly narrow roll width (`80mm`), centered mill header, dashed (`---`) section dividers, stacked SKU/qty lines, and high-contrast QR/barcode footer for gate/floor printers.
+  4. **Detailed Audit & Traceability Receipt (`detailed_traceability`):** Full A4 sheet including linked PO/GRN/Inspection/Batch/Roll numbers, QA hold verdict summary, and sign-off trail.
+- **Super-Admin Split-Screen Live Customizer (`/superadmin/companies/{company}/templates`):**
+  - Left panel: 4 visual preset cards + easy toggle switches (*Paper Size*, *Show QR/Barcode*, *Show Signature Box*, *Show Batch/Lot*, *Accent Colour*).
+  - Right panel: live scaled WYSIWYG preview updating before save, plus `@media print` CSS (`page-break-inside: avoid`, stripped sidebar/topbar chrome).
+- **Tests:** non-`super-admin` (`admin` incl.) `403` on `/superadmin/.../templates`; switching preset/toggles for Company A updates Company A's GRN/Dispatch/PO print views immediately without affecting Company B; `thermal_80mm` and `classic_a4` render distinct layout classes cleanly; quantity-only invariant preserved (zero accounting/tax ledger columns).
+
 ---
 
 ## 5. DATABASE STRATEGY
 - Incremental migrations per phase; soft-delete only on masters (never on ledger rows).
 - Money-free (finance excluded) but decimal(20,6) for quantities; timestamps everywhere; `company_id` + `branch_id` scoping columns from day 1.
-- Super-Admin control-plane & Software Studio tables live in the shared database (`textilerp`) under the **`x_` prefix** (`x_business_profiles`, `x_module_toggles`, `x_tenant_limits`, `x_rule_overrides`, `x_control_audits`, plus Phase 17 `x_custom_menus`, `x_tenant_branding`, `x_custom_fields`, `x_custom_field_values`, `x_dashboard_widgets`) for atomic transactions, real FKs to `companies`, and SQLite test parity, behind `config('superadmin.connection')` (`null` default).
+- Super-Admin control-plane & Software Studio tables live in the shared database (`textilerp`) under the **`x_` prefix** (`x_business_profiles`, `x_module_toggles`, `x_tenant_limits`, `x_rule_overrides`, `x_control_audits`, plus Phase 17 `x_custom_menus`, `x_tenant_branding`, `x_custom_fields`, `x_custom_field_values`, `x_dashboard_widgets`, and Phase 18 `x_document_templates`) for atomic transactions, real FKs to `companies`, and SQLite test parity, behind `config('superadmin.connection')` (`null` default).
 - Seeders: roles/permissions, unit catalogue (weight/length/area/volume/count/textile/packaging), demo masters for UI testing.
 - Named indexes on: product code, SKU, barcode, document no., date + location dims.
 
@@ -445,6 +459,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 | Onboarding / Traceability | setup checklist tracks real DB state; end-to-end yarn→dispatch trace scoped & bounded |
 | Super-Admin Control | non-`super-admin` (`admin` incl.) `403` on `/superadmin/*`; quota/module-toggle/freeze guards enforced; `x_*` changes isolated per company & immutably audited |
 | Software Studio (P17) | non-`super-admin` `403` on `/superadmin/.../studio/*`; custom menus scoped per company & XSS URLs blocked; branding & custom fields validated & tenant-isolated |
+| Bills & Receipts UI (P18) | non-`super-admin` `403` on `/superadmin/.../templates`; 4 presets switch cleanly per company (`classic_a4`, `modern_minimal_saas`, `thermal_80mm`, `detailed_traceability`); quantity-only invariant preserved |
 
 ---
 
@@ -502,3 +517,4 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - `2026-12-09` PLAN v1.37 — **Phase 12 COMPLETE (Hardening & UAT — 12.1 → 12.4)**: (1) **12.1** added `uploads` (30/min) and `exports` (20/min) `RateLimiter`s in `AppServiceProvider` + `routes/web.php`, added `SecurityHardeningTest` (3 tests: every non-public route has `auth`, rate limiters attached, Phase 11 cross-company/user isolation); (2) **12.2** ran `EXPLAIN` on MariaDB hot queries (`stock_balances`, `stock_movements`, `production_stage_balances`, `audit_logs`, `approval_requests`) confirming composite indexes; (3) **12.3** created `agent/RUNBOOK.md` and closed `TESTPLAN.md` §5 row 12 ✅; (4) **12.4** ran `.\agent\general-check.ps1` + MariaDB `migrate:fresh --seed` ×2, committed & pushed per Rule R9. Next: Phase 13 (Human-First UI) / Phases 14–16.
 - `2026-12-09` PLAN v1.38 — **Phase 13 COMPLETE (Human-First Plain-Language UI — 13.1 → 13.4)**: added `<x-status-stepper>`, `<x-next-action>`, and `<x-help-tip>` components (`resources/views/components/`), wired them into all 5 core flow `show` views (PO, GRN, Quality Inspection, Production Order, Sales Order), added `HumanFirstUiTest` (2 tests), updated `TESTPLAN.md` §5 row 13 ✅, and verified via `.\agent\general-check.ps1`. Next: Phase 14 (Quick-Access Shop-Floor Console).
 - `2026-12-09` PLAN v1.42 — **Added Phase 17: Super-Admin Software Studio (Dynamic Extra Menus, Branding, Custom Fields & Widgets).** Modeled after e-commerce store customization, lets **Developer Super-Admin** (`/superadmin/companies/{company}/studio/*`, strictly `EnsureSuperAdmin`) build per-company dynamic sidebar menus/sub-menus (`x_custom_menus`), white-label brand name/logo/colours (`x_tenant_branding`), dynamic custom form fields (`x_custom_fields` + `x_custom_field_values`), and custom dashboard banners/widgets (`x_dashboard_widgets`) while Company Admins use the customized ERP with zero Super-Admin builder leaks. Synchronized `README.md`, `STATUS.md`, and `TESTPLAN.md`.
+- `2026-12-09` PLAN v1.43 — **Added Phase 18: Operational Bills, Receipts & 4-Preset Printable UI (`x_document_templates`).** Adds 4 Super-Admin-selectable printable document designs (`classic_a4`, `modern_minimal_saas`, `thermal_80mm`, `detailed_traceability`) with easy toggle switches (Paper Size, QR/Barcode, Signature Box, Batch/Lot, Accent Colour) and split-screen WYSIWYG live previewer for GRNs, Dispatch Bills, PO Slips, and Job Cards while staying strictly quantity-only. Synchronized `README.md`, `STATUS.md`, and `TESTPLAN.md`.
