@@ -7,7 +7,7 @@ Every `git commit` in this repository **must** use a phase-wise dotted scope in 
 ```
 
 - **Allowed `<type>` values**: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `style`, `perf`, `build`, `ci`.
-- **Required scope**: `phase-<N>.<point>` (or `phase-<N>.<point>.<subpoint>`), matching the phase and task ID in `agent/STATUS.md` (e.g., `phase-9.2`, `phase-10.1`, `phase-0.1`).
+- **Required scope**: `phase-<N>.<point>` (or `phase-<N>.<point>.<subpoint>`), matching the phase and task ID in `agent/STATUS.md` (e.g., `phase-9.2`, `phase-10.1`, `phase-0.1`), **OR** `project-setup` / `extra-work` for non-phase side work (rules, project setup, general tooling/checks).
 - **Examples**:
   - `feat(phase-9.2): add manufacturing order UI and stages screens`
   - `test(phase-9.2): add ProductionUiTest and authz matrix pin`
