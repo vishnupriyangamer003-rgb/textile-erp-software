@@ -2,8 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Models\ApprovalRequest;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\DocumentSequence;
 use App\Models\Formula;
 use App\Models\FormulaType;
 use App\Models\Godown;
@@ -32,6 +34,8 @@ use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Bom\BomService;
+use App\Support\Controls\ApprovalService;
+use App\Support\Controls\NotificationService;
 use App\Support\Formula\FormulaService;
 use App\Support\Inventory\PackageStockBridge;
 use App\Support\Inventory\StockPostingService;
@@ -118,6 +122,7 @@ class DemoDataSeeder extends Seeder
         $this->seedSales($company);
         $this->seedProduction($company);
         $this->seedRoutesAndWip($company);
+        $this->seedControlsAndReports($company);
     }
 
     /**
@@ -980,6 +985,73 @@ class DemoDataSeeder extends Seeder
         }
 
         $this->command?->info('Routes & WIP (doc §12): POP-ROUT (5 stages) bound to MO-000002 (40 m WEAV, 58 m good + 2 m rejected at DYE).');
+    }
+
+    /**
+     * Phase 11 Controls & Reports story (doc §13): document sequences for core
+     * modules, one pending approval request on PO-000002, and a QA-hold alert
+     * notification so the Approvals queue, Settings, and Notifications screens
+     * open with live data.
+     */
+    private function seedControlsAndReports(Company $company): void
+    {
+        $sequences = [
+            ['document_type' => 'purchase_order', 'prefix' => 'PO-', 'next_number' => 3],
+            ['document_type' => 'goods_receipt', 'prefix' => 'GRN-', 'next_number' => 2],
+            ['document_type' => 'sales_order', 'prefix' => 'SO-', 'next_number' => 2],
+            ['document_type' => 'production_order', 'prefix' => 'MO-', 'next_number' => 3],
+            ['document_type' => 'inspection', 'prefix' => 'INS-', 'next_number' => 3],
+        ];
+
+        foreach ($sequences as $seq) {
+            DocumentSequence::updateOrCreate(
+                ['company_id' => $company->id, 'document_type' => $seq['document_type']],
+                ['prefix' => $seq['prefix'], 'next_number' => $seq['next_number'], 'padding' => 6, 'is_active' => true],
+            );
+        }
+
+        if (ApprovalRequest::query()->where('company_id', $company->id)->exists()) {
+            return;
+        }
+
+        $root = User::query()->where('username', RootUserSeeder::USERNAME)->first()
+            ?? User::query()->orderBy('id')->first();
+        $po2 = PurchaseOrder::query()->where('company_id', $company->id)->where('po_number', 'PO-000002')->first();
+
+        if ($root === null || $po2 === null) {
+            return;
+        }
+
+        $previousUser = Auth::user();
+        Auth::setUser($root);
+
+        try {
+            app(ApprovalService::class)->submit(
+                $po2,
+                'purchase',
+                'Sign-off for PO-000002 (120 m OXF1 + 50 kg COM40)',
+                $root,
+                'Awaiting final dispatch/receiving clearance.',
+            );
+
+            app(NotificationService::class)->notify(
+                $company->id,
+                $root->id,
+                'quality_hold',
+                'QA hold remaining: 2 kg COM40 on GRN-000001',
+                'Visit Quality → Hold workbench to release, rework, or reject the remaining 2 kg.',
+                null,
+                ['grn_number' => 'GRN-000001'],
+            );
+        } finally {
+            if ($previousUser !== null) {
+                Auth::setUser($previousUser);
+            } else {
+                Auth::forgetGuards();
+            }
+        }
+
+        $this->command?->info('Controls (doc §13): 5 document sequences, 1 pending approval (APR-000001), and QA hold alert notification seeded.');
     }
 
     /**

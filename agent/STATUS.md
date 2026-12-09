@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–9 ✅ COMPLETE · Phase 10 (Routes & WIP, M10) ✅ COMPLETE (10.1 → 10.7) · Phase 11 (Reports, dashboards, approvals, notifications, M11/M12) next** |
-| Code written | Phase 1–10 complete + `agent/general-check.ps1` (Rule R8) |
-| Tests | **511 passed / 9,816 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
+| Phase | **0–10 ✅ COMPLETE · Phase 11 (Reports, dashboards, approvals, notifications, M11/M12) ✅ COMPLETE (11.1 → 11.5) · Phase 12 (Hardening & UAT) next** |
+| Code written | Phase 1–11 complete + `agent/general-check.ps1` (Rule R8) |
+| Tests | **519 passed / 10,064 assertions**, Pint clean, `npm run build` green, all migrations `Ran` (`.\agent\general-check.ps1`) |
 | Blockers | none |
 | Last updated | 2026-12-09 |
 
 ## WHERE I STOPPED
-**Phase 0–10 ✅ COMPLETE · Phase 10 (Routes & WIP, M10 — 10.1 → 10.7) closed. Next: Phase 11 (Reports, dashboards, approvals, notifications).**
+**Phase 0–11 ✅ COMPLETE · Phase 11 (Reports, dashboards, approvals, notifications — 11.1 → 11.5) closed. Next: Phase 12 (Hardening & UAT).**
 
 ### Phase 7 — Formula engine & BOM (M7) — ✅ COMPLETE (this checkpoint)
 - **7.1 schema:** 12 migrations `2026_12_08_100000…100011` — `formula_types`, `formulas`, `formula_versions`,
@@ -268,8 +268,8 @@
   assert a DB-default-backed value off a freshly created model.
 
 ## NEXT ACTION (for whoever resumes)
-1. **Phase 11 — Reports, dashboards, approvals, notifications (M11/M12)** (PLAN §Phase 11): 10 report groups + 5 KPI dashboards, server-side `.erp-table` grids, queued PDF/Excel exports, approval workflows, notifications, document sequences, and centralized `attachments` management.
-2. **Phase 10 is closed:** `10.1` (`ce09c4a`), `10.2` (`d035f48`), `10.3` (`ec0d637`), `10.4` (`a7c9e02`), `10.5` (`803697b`), `10.6` (`DemoDataSeeder::seedRoutesAndWip()` + `DemoDataSeederTest` + `TESTPLAN.md`), `10.7` (`.\agent\general-check.ps1` + MariaDB `migrate:fresh --seed` ×2 + `PLAN.md` v1.34 + `STATUS.md` close).
+1. **Phase 12 — Hardening & UAT** (PLAN §Phase 12): security pass (authz on every endpoint, mass assignment, upload/attach-drop, CSRF, rate limits), performance (indexes + `EXPLAIN` on hot queries), `agent/RUNBOOK.md`, browser smoke tests, and full manual UAT against `doc/*` §15 + §2.1 UX clarity checks.
+2. **Phase 11 is closed:** **11.1** 4 migrations + 4 models + `DocumentSequenceService`/`ApprovalService`/`NotificationService` (`ControlsSchemaAndServiceTest` 3), **11.2** `ReportService` (10 reports + 5 KPI dashboards) + `ReportExportService`/`ExportReportJob` (`ReportServiceTest` 2), **11.3–11.4** Controls & Reports UI + 16 routes + live sidebar links + `AuthzMatrixTest` pins (`approvals` 4 / `audit` 1 / `settings` 4 / `reports` 4) + `ShellTest` + `ControlsAndReportsUiTest` (3), **11.5** `DemoDataSeeder::seedControlsAndReports()` + docs close (**519 passed / 10,064 assertions**, Pint clean, `npm run build` green, MariaDB `migrate:fresh --seed` ×2).
 
 ---
 
@@ -333,7 +333,11 @@
 | 10.5 | 10 | Routes & WIP — rejections, rework loop, assignment | ⬜ pending | `wip.rejections.store` + `dispose` (rework back to good at a chosen stage / scrap), assignment form, stage-ageing column, rejected/rework/scrap kept out of good WIP |
 | 10.6 | 10 | Routes & WIP — demo story + full test matrix | ⬜ pending | `DemoDataSeeder::seedRoutesAndWip()` (`POP-ROUT` bound to `MO-000001`, partial move, rejection + rework back), `WipUiTest`, TESTPLAN §4 `wip` row + §5 row 10 → ✅, PLAN changelog |
 | 10.7 | 10 | Phase 10 close: suite + Pint + build + DB refresh + smoke | ⬜ pending | full suite green (465 existing must stay green), `migrate:fresh --seed` ×2 idempotent, Apache smoke 200 on `/wip`, `/wip/routes`, `/wip/orders/{id}`, `STATUS.md` handoff (R5) |
-| 11.x | 11 | Reports + approvals + notifications | ⬜ pending | |
+| 11.1 | 11 | Controls schema + services (`DocumentSequenceService`, `ApprovalService`, `NotificationService`) | ✅ | *(this commit)* 4 migrations (`document_sequences`, `approval_requests`, `export_jobs`, `erp_notifications`), 4 `CompanyScoped` models, `config/audit.php` (+2), `ControlsSchemaAndServiceTest` (3) |
+| 11.2 | 11 | Reports + queued exports (`ReportService`, `ReportExportService`, `ExportReportJob`) | ✅ | *(this commit)* 10 report groups + 5 KPI dashboards reconciling to ledgers, idempotent CSV/printable-PDF queued export, `ReportServiceTest` (2) |
+| 11.3 | 11 | Controls UI (`approvals`, `audit`, `settings`, `notifications`) + live nav + authz pins | ✅ | *(this commit)* `ApprovalController`, `AuditLogController`, `SettingsController`, `NotificationController`, views, live sidebar links, `AuthzMatrixTest` (`approvals` 4, `audit` 1, `settings` 4), `ShellTest` |
+| 11.4 | 11 | Reports & KPI dashboards UI + `reports` authz pin | ✅ | *(this commit)* `ReportController`, `resources/views/reports/*`, `AuthzMatrixTest` `reports` 4, `ControlsAndReportsUiTest` (3) |
+| 11.5 | 11 | `DemoDataSeeder::seedControlsAndReports()` + Phase 11 close | ✅ | *(this commit)* 5 sequences + `APR-000001` + QA hold notification, `DemoDataSeederTest`, `PLAN.md` v1.35, `TESTPLAN.md`, `.\agent\general-check.ps1` **519 passed / 10,064 assertions**, MariaDB `migrate:fresh --seed` ×2 |
 | 12.x | 12 | Hardening, UAT, runbook | ⬜ pending | |
 | 13.x | 13 | Human-First Plain-Language UI & Self-Explanatory Screens | ⬜ pending | Plain-language workflow map, next-action banners, inline tooltips & zero-jargon messages |
 | 14.x | 14 | Quick-Access Shop-Floor Console (Global Search, QR/Barcode & Floor Mode) | ⬜ pending | `Ctrl+K` universal search, printable roll/job slips & touch-friendly quick floor actions |
@@ -407,6 +411,7 @@ doc/                 # requirement docs (READ ONLY): client overview pdf/pptx,
 ## SESSION LOG (newest first)
 | Date | Agent | Work | Commit |
 |------|-------|------|--------|
+| 2026-12-09 | Antigravity | **Phase 11 COMPLETE (11.1 → 11.5)**: implemented Controls (`document_sequences`, `approval_requests`, `export_jobs`, `erp_notifications`, `DocumentSequenceService`, `ApprovalService`, `NotificationService`), Reports (`ReportService` 10 reports + 5 KPI dashboards, `ReportExportService`, `ExportReportJob`), UI/routes/live sidebar nav (`approvals.*`, `audit.*`, `settings.*`, `reports.*`, `notifications.*`), `AuthzMatrixTest` pins, `DemoDataSeeder::seedControlsAndReports()`, `PLAN.md` v1.35, `TESTPLAN.md`, `STATUS.md`; verified `.\agent\general-check.ps1` **519 passed / 10,064 assertions**, Pint **`ALL GREEN`**, `npm run build` green, MariaDB `migrate:fresh --seed` ×2 idempotent | *(this commit)* |
 | 2026-12-09 | Antigravity | **Phase 10 COMPLETE (10.6–10.7 close)**: added `DemoDataSeeder::seedRoutesAndWip()` (`POP-ROUT` 5-stage route + `MO-000002` partial transfer, rework loop, open rejection), updated `DemoDataSeederTest` (14 tests) + `TESTPLAN.md` (`wip` + §5 row 9–10 ✅) + `PLAN.md` v1.34 + `STATUS.md`; verified `.\agent\general-check.ps1` **ALL GREEN** and MariaDB `migrate:fresh --seed` ×2 idempotent | *(this commit)* |
 | 2026-12-09 | Antigravity | **Rule R8 + `agent/general-check.ps1` + Phase 10 DB migration fix**: added binding pre-handoff/pre-close health check rule (**R8**) in `agent/PLAN.md` v1.33 and `.agents/rules/general-check-rule.md`; created `agent/general-check.ps1` (checking git status, `node_modules` / `npm ls` / `npm run build`, MariaDB reachability + `migrate:status`, `route:list`, Pint, and PHPUnit); fixed >64-char MariaDB FK identifier (`pos_depends_on_stage_fk`) in `2026_12_09_400003_add_route_snapshot_to_production_order_stages_table.php` and ran all 9 pending Phase 10 migrations (`DONE`); verified `.\agent\general-check.ps1` **ALL GREEN (510 passed / 9,807 assertions, Pint clean, Vite build 66 modules)** | *(uncommitted)* |
 | 2026-12-09 | MiMo | **Phase 10 work plan written up in detail (`PLAN.md` v1.32, docs only — no code):** expanded the 4-line "PHASE 10 — Routes & WIP" outline into an executable plan — §10.0 what already exists (`production_stages`, `production_order_stages`, `ProductionOrderService` hooks, `StockPostingService` pattern, seeded `wip.view/create/update`, nav placeholder + `wip` accent), 7 locked decisions **D1–D7** (own WIP ledger vs the address-keyed `stock_balances`; one unit per order; `start()` posts `planned_quantity` at stage 1; stage completion moves the remainder; output consumes WIP with a reason-stamped excess top-up so doc §11.3 1000→1200 is not broken; route edits never rewrite an in-flight order; single `wip.*` namespace with no new permissions), 9 migrations `2026_12_09_400000…400008` column-by-column, invariants **I1–I6** + the MySQL NULL-in-unique-index gotcha, `app/Support/Wip/{RouteResolver,WipPostingService,WipException}` + the 4 Phase 9 hooks (flagged R1, no-op when an order has no WIP rows), **18 `wip.*` routes** with an ability map, screen/selector rules, 6 test files, task breakdown **10.1 → 10.7** with commit subjects and a DoD; `STATUS.md` CURRENT STATE / WHERE I STOPPED / NEXT ACTION / TASK BOARD (10.1–10.7 rows) / SESSION LOG synced (**465 tests / 8,176 assertions untouched, Pint clean, build green**) | *(this commit)* |

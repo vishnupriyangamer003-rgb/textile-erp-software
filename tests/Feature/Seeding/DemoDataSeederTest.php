@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Seeding;
 
+use App\Models\ApprovalRequest;
 use App\Models\AuditLog;
 use App\Models\BomHeader;
 use App\Models\BomVersion;
 use App\Models\Company;
+use App\Models\DocumentSequence;
+use App\Models\ErpNotification;
 use App\Models\Formula;
 use App\Models\FormulaVersion;
 use App\Models\Godown;
@@ -504,6 +507,9 @@ class DemoDataSeederTest extends TestCase
             'production_stage_balances' => ProductionStageBalance::count(),
             'production_stage_entries' => ProductionStageEntry::count(),
             'production_stage_rejections' => ProductionStageRejection::count(),
+            'document_sequences' => DocumentSequence::count(),
+            'approval_requests' => ApprovalRequest::count(),
+            'erp_notifications' => ErpNotification::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -543,6 +549,9 @@ class DemoDataSeederTest extends TestCase
             'production_stage_balances' => ProductionStageBalance::count(),
             'production_stage_entries' => ProductionStageEntry::count(),
             'production_stage_rejections' => ProductionStageRejection::count(),
+            'document_sequences' => DocumentSequence::count(),
+            'approval_requests' => ApprovalRequest::count(),
+            'erp_notifications' => ErpNotification::count(),
         ]);
     }
 
