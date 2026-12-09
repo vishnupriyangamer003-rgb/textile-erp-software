@@ -16,6 +16,10 @@ use App\Models\FormulaVersion;
 use App\Models\GoodsReceiptItem;
 use App\Models\GoodsReceiptPackage;
 use App\Models\InventoryPackage;
+use App\Models\ProductionStageBalance;
+use App\Models\ProductionStageEntry;
+use App\Models\ProductionStageRejection;
+use App\Models\ProductionStageTransfer;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
 use App\Models\PurchaseOrderItem;
@@ -130,6 +134,11 @@ class UnitController extends Controller
                 ->orWhere('stock_unit_id', $unit->id)->count(),
             'dispatch line' => DispatchItem::where('unit_id', $unit->id)
                 ->orWhere('stock_unit_id', $unit->id)->count(),
+            // PLAN Phase 10 — WIP keeps the order's stock unit (decision D2)
+            'WIP entry' => ProductionStageEntry::where('unit_id', $unit->id)->count(),
+            'WIP balance' => ProductionStageBalance::where('unit_id', $unit->id)->count(),
+            'stage transfer' => ProductionStageTransfer::where('unit_id', $unit->id)->count(),
+            'stage rejection' => ProductionStageRejection::where('unit_id', $unit->id)->count(),
         ];
 
         $usedIn = collect($references)

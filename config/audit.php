@@ -40,7 +40,12 @@ use App\Models\ProductionOrderSalesOrderLink;
 use App\Models\ProductionOrderStage;
 use App\Models\ProductionOutput;
 use App\Models\ProductionOutputAllocation;
+use App\Models\ProductionRoute;
+use App\Models\ProductionRouteStage;
 use App\Models\ProductionStage;
+use App\Models\ProductionStageAssignment;
+use App\Models\ProductionStageRejection;
+use App\Models\ProductionStageTransfer;
 use App\Models\ProductType;
 use App\Models\ProductUnitConversion;
 use App\Models\ProductUnitSetting;
@@ -138,6 +143,14 @@ return [
         ProductionOutputAllocation::class,
         ProductionStage::class,
         ProductionOrderStage::class,
+        // Phase 10 - routes & WIP (ProductionStageEntry is the append-only
+        // ledger and ProductionStageBalance is derived, exactly like
+        // stock_movements / stock_balances: both deliberately excluded)
+        ProductionRoute::class,
+        ProductionRouteStage::class,
+        ProductionStageAssignment::class,
+        ProductionStageTransfer::class,
+        ProductionStageRejection::class,
     ],
 
     /*
@@ -220,5 +233,10 @@ return [
         ProductionOutputAllocation::class => 'production_output_allocation',
         ProductionStage::class => 'production_stage',
         ProductionOrderStage::class => 'production_order_stage',
+        ProductionRoute::class => 'production_route',
+        ProductionRouteStage::class => 'production_route_stage',
+        ProductionStageAssignment::class => 'production_stage_assignment',
+        ProductionStageTransfer::class => 'production_stage_transfer',
+        ProductionStageRejection::class => 'production_stage_rejection',
     ],
 ];

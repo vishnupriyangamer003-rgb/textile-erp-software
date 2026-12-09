@@ -69,6 +69,16 @@ class ProductionStageController extends Controller
     {
         $this->denyUnlessInScope($productionStage);
 
+        // PLAN Phase 10: a stage that a route sequences or that holds WIP
+        // history is RESTRICTed by the FKs — refuse with a readable message
+        // instead of letting the constraint turn into a 500.
+        if ($productionStage->hasChildren()) {
+            return back()->with(
+                'error',
+                "Cannot delete \"{$productionStage->name}\" — a route or WIP history still references it. Deactivate it instead.",
+            );
+        }
+
         $name = $productionStage->name;
         $productionStage->delete();
 

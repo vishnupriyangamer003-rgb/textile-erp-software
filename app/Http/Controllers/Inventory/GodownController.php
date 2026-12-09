@@ -9,6 +9,7 @@ use App\Models\DispatchItem;
 use App\Models\Godown;
 use App\Models\GoodsReceiptAllocation;
 use App\Models\Location;
+use App\Models\ProductionStageEntry;
 use App\Models\SalesAllocation;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
@@ -106,9 +107,12 @@ class GodownController extends Controller
         $allocations = GoodsReceiptAllocation::where('godown_id', $godown->id)->count();
         $salesAllocations = SalesAllocation::where('godown_id', $godown->id)->count();
         $dispatchItems = DispatchItem::where('godown_id', $godown->id)->count();
+        // PLAN Phase 10 — WIP entries remember where the material physically
+        // sat (doc 12.2: godown/location stay distinct from stage/department).
+        $wipEntries = ProductionStageEntry::where('godown_id', $godown->id)->count();
 
-        if ($balances > 0 || $movements > 0 || $allocations > 0 || $salesAllocations > 0 || $dispatchItems > 0) {
-            return back()->with('error', "{$godown->code} already has stock, receipt, or sales history ({$balances} balance(s), {$movements} movement(s), {$allocations} GRN allocation(s), {$salesAllocations} sales allocation(s), {$dispatchItems} dispatch line(s)) — deactivate it instead.");
+        if ($balances > 0 || $movements > 0 || $allocations > 0 || $salesAllocations > 0 || $dispatchItems > 0 || $wipEntries > 0) {
+            return back()->with('error', "{$godown->code} already has stock, receipt, sales, or WIP history ({$balances} balance(s), {$movements} movement(s), {$allocations} GRN allocation(s), {$salesAllocations} sales allocation(s), {$dispatchItems} dispatch line(s), {$wipEntries} WIP entr(y/ies)) — deactivate it instead.");
         }
 
         $godown->delete();
@@ -150,10 +154,11 @@ class GodownController extends Controller
             + StockMovement::where('location_id', $location->id)->count()
             + GoodsReceiptAllocation::where('location_id', $location->id)->count()
             + SalesAllocation::where('location_id', $location->id)->count()
-            + DispatchItem::where('location_id', $location->id)->count();
+            + DispatchItem::where('location_id', $location->id)->count()
+            + ProductionStageEntry::where('location_id', $location->id)->count();
 
         if ($used > 0) {
-            return back()->with('error', "{$location->code} still holds stock, receipt, or sales history — deactivate it instead.");
+            return back()->with('error', "{$location->code} still holds stock, receipt, sales, or WIP history — deactivate it instead.");
         }
 
         $location->delete();

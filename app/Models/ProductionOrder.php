@@ -59,6 +59,9 @@ class ProductionOrder extends Model
         'received_scrap_quantity',
         'bom_version_id',
         'department_id',
+        'production_route_id',
+        'production_route_code',
+        'production_route_name',
         'started_at',
         'completed_at',
         'cancelled_at',
@@ -82,6 +85,7 @@ class ProductionOrder extends Model
             'received_scrap_quantity' => 'float',
             'bom_version_id' => 'integer',
             'department_id' => 'integer',
+            'production_route_id' => 'integer',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
@@ -174,6 +178,52 @@ class ProductionOrder extends Model
     public function stages(): HasMany
     {
         return $this->hasMany(ProductionOrderStage::class, 'production_order_id');
+    }
+
+    /**
+     * The route this order was BUILT from. `production_route_code` /
+     * `production_route_name` are copies taken at creation, so the label
+     * survives a later route rename or deletion (PLAN Phase 10 decision D6).
+     */
+    public function route(): BelongsTo
+    {
+        return $this->belongsTo(ProductionRoute::class, 'production_route_id');
+    }
+
+    /** Append-only WIP ledger rows for this order (PLAN Phase 10). */
+    public function wipEntries(): HasMany
+    {
+        return $this->hasMany(ProductionStageEntry::class, 'production_order_id');
+    }
+
+    /** Derived WIP balances per stage × department. */
+    public function wipBalances(): HasMany
+    {
+        return $this->hasMany(ProductionStageBalance::class, 'production_order_id');
+    }
+
+    /** Stage movement events (both signed legs point back here). */
+    public function stageTransfers(): HasMany
+    {
+        return $this->hasMany(ProductionStageTransfer::class, 'production_order_id');
+    }
+
+    /** Live work assignments for this order's stages. */
+    public function stageAssignments(): HasMany
+    {
+        return $this->hasMany(ProductionStageAssignment::class, 'production_order_id');
+    }
+
+    /** Rejected / reworked / scrapped lots recorded on this order. */
+    public function stageRejections(): HasMany
+    {
+        return $this->hasMany(ProductionStageRejection::class, 'production_order_id');
+    }
+
+    /** True once Phase 10 has put a batch on the floor for this order. */
+    public function hasWip(): bool
+    {
+        return $this->wipEntries()->exists();
     }
 
     /** Job cards / spec sheets dragged onto the order (PLAN 2.1 attach & drop). */

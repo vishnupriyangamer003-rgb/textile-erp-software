@@ -48,4 +48,58 @@ class ProductionStage extends Model
     {
         return $this->hasMany(ProductionOrderStage::class, 'production_stage_id');
     }
+
+    /** Route rows that place this stage in a sequence (PLAN Phase 10). */
+    public function routeStages(): HasMany
+    {
+        return $this->hasMany(ProductionRouteStage::class, 'production_stage_id');
+    }
+
+    /** WIP ledger rows booked against this stage. */
+    public function wipEntries(): HasMany
+    {
+        return $this->hasMany(ProductionStageEntry::class, 'production_stage_id');
+    }
+
+    /** Derived WIP balances held at this stage. */
+    public function wipBalances(): HasMany
+    {
+        return $this->hasMany(ProductionStageBalance::class, 'production_stage_id');
+    }
+
+    public function outgoingTransfers(): HasMany
+    {
+        return $this->hasMany(ProductionStageTransfer::class, 'source_stage_id');
+    }
+
+    public function incomingTransfers(): HasMany
+    {
+        return $this->hasMany(ProductionStageTransfer::class, 'destination_stage_id');
+    }
+
+    public function stageRejections(): HasMany
+    {
+        return $this->hasMany(ProductionStageRejection::class, 'production_stage_id');
+    }
+
+    /**
+     * Delete guard: a stage that a route still sequences, or that holds WIP
+     * history, must be deactivated instead of deleted (PLAN Phase 10).
+     *
+     * Order snapshots are NOT counted — `production_order_stages` is
+     * `nullOnDelete`, so orders that already copied this stage keep their
+     * snapshot exactly as the flash message promises.
+     */
+    public function hasChildren(): bool
+    {
+        if ($this->routeStages()->exists() || $this->wipBalances()->exists()) {
+            return true;
+        }
+
+        if ($this->wipEntries()->exists() || $this->stageRejections()->exists()) {
+            return true;
+        }
+
+        return $this->outgoingTransfers()->exists() || $this->incomingTransfers()->exists();
+    }
 }

@@ -87,8 +87,35 @@ class Department extends Model
         return $companyId === null ? $query->whereRaw('1 = 0') : $query->where('company_id', $companyId);
     }
 
+    /**
+     * Delete guard (PLAN Phase 10): sections, plus any WIP the department is
+     * booked against. `production_stage_entries`, `production_stage_balances`,
+     * `production_stage_transfers` and `production_stage_rejections` all hold
+     * `department_id` as RESTRICT — the department is one of the three
+     * distinct WIP dimensions (doc 12.2) and must never be deleted out from
+     * under its balances.
+     */
     public function hasChildren(): bool
     {
-        return $this->sections()->exists();
+        if ($this->sections()->exists()) {
+            return true;
+        }
+
+        if (ProductionStageBalance::query()->where('department_id', $this->id)->exists()) {
+            return true;
+        }
+
+        if (ProductionStageEntry::query()->where('department_id', $this->id)->exists()) {
+            return true;
+        }
+
+        if (ProductionStageRejection::query()->where('department_id', $this->id)->exists()) {
+            return true;
+        }
+
+        return ProductionStageTransfer::query()
+            ->where('source_department_id', $this->id)
+            ->orWhere('destination_department_id', $this->id)
+            ->exists();
     }
 }
