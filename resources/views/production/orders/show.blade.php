@@ -23,6 +23,7 @@
         subtitle="Direct manufacturing ledger: stages, issued/returned/consumed/wastage materials, and good output allocation."
     >
         <x-slot name="actions">
+            <a href="{{ route('production.orders.slip', $order) }}" target="_blank" class="btn-secondary">Print job card</a>
             <a href="{{ route('production.orders.index') }}" class="btn-secondary">Back to list</a>
 
             @can('production.update')
