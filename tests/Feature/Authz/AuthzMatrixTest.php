@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Authz;
 
+use App\Models\ApprovalRequest;
 use App\Models\Attachment;
 use App\Models\BomHeader;
 use App\Models\BomVersion;
@@ -12,6 +13,8 @@ use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Dispatch;
 use App\Models\DispatchItem;
+use App\Models\DocumentSequence;
+use App\Models\ExportJob;
 use App\Models\Formula;
 use App\Models\FormulaType;
 use App\Models\FormulaVersion;
@@ -88,6 +91,10 @@ class AuthzMatrixTest extends TestCase
         'sales' => 23,        // orders (11) + allocations (3) + requirements (3) + dispatches (6)
         'production' => 21,   // orders (8) + materials (4) + outputs (1) + stages (4) + attachments (3) + stages.complete (1)
         'wip' => 18,         // board (2) + routes (10) + movements (3) + rejections (2) + assignment (1)
+        'approvals' => 4,    // index + approve + reject + cancel
+        'audit' => 1,        // index
+        'settings' => 4,     // roles + sequences.update + attachments.restore + attachments.destroy
+        'reports' => 4,      // index + show + export + exports.download
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -113,6 +120,10 @@ class AuthzMatrixTest extends TestCase
         'sales' => ['sales.approve', 'sales.create', 'sales.delete', 'sales.update', 'sales.view'],
         'production' => ['production.create', 'production.delete', 'production.update', 'production.view'],
         'wip' => ['wip.create', 'wip.update', 'wip.view'],
+        'approvals' => ['approvals.approve', 'approvals.view'],
+        'audit' => ['audit.view'],
+        'settings' => ['settings.update', 'settings.view'],
+        'reports' => ['reports.export', 'reports.view'],
     ];
 
     private Company $company;
@@ -198,6 +209,12 @@ class AuthzMatrixTest extends TestCase
     private ProductionStageEntry $productionEntry;
 
     private ProductionStageRejection $productionRejection;
+
+    private ApprovalRequest $approvalRequest;
+
+    private DocumentSequence $documentSequence;
+
+    private ExportJob $exportJob;
 
     protected function setUp(): void
     {
@@ -636,6 +653,39 @@ class AuthzMatrixTest extends TestCase
             'reason' => 'Holes in the cloth',
             'decided_at' => now(),
         ]);
+
+        // Phase 11 — controls & reports fixtures
+        $requester = User::factory()->create(['company_id' => $this->company->id]);
+        $this->approvalRequest = ApprovalRequest::create([
+            'company_id' => $this->company->id,
+            'request_number' => 'APR-000001',
+            'module' => 'purchase',
+            'approvable_type' => 'purchase_order',
+            'approvable_id' => $this->purchaseOrder->id,
+            'title' => 'Approve PO-000001',
+            'status' => ApprovalRequest::STATUS_PENDING,
+            'requested_by' => $requester->id,
+            'requested_at' => now(),
+        ]);
+
+        $this->documentSequence = DocumentSequence::create([
+            'company_id' => $this->company->id,
+            'document_type' => 'purchase_order',
+            'prefix' => 'PO-',
+            'next_number' => 2,
+            'padding' => 6,
+            'is_active' => true,
+        ]);
+
+        $this->exportJob = ExportJob::create([
+            'company_id' => $this->company->id,
+            'user_id' => $requester->id,
+            'report_key' => 'stock_balance',
+            'format' => 'csv',
+            'idempotency_key' => sha1('matrix-export'),
+            'status' => ExportJob::STATUS_QUEUED,
+            'disk' => 'local',
+        ]);
     }
 
     /** @return Collection<int, RoutingRoute> */
@@ -697,6 +747,11 @@ class AuthzMatrixTest extends TestCase
             'production_route' => $this->productionRoute->id,
             'production_route_stage' => $this->productionRouteStage->id,
             'production_stage_rejection' => $this->productionRejection->id,
+            'approval' => $this->approvalRequest->id,
+            'sequence' => $this->documentSequence->id,
+            'attachmentId' => $this->attachment->id,
+            'reportKey' => 'stock_balance',
+            'export_job' => $this->exportJob->id,
         ];
 
         $name = (string) $route->getName();

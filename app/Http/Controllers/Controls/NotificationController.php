@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers\Controls;
+
+use App\Http\Controllers\Controller;
+use App\Models\ErpNotification;
+use App\Support\Controls\ControlsException;
+use App\Support\Controls\NotificationService;
+use App\Support\CurrentCompany;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class NotificationController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $companyId = app(CurrentCompany::class)->id();
+
+        $notifications = $companyId === null
+            ? collect()
+            : ErpNotification::query()
+                ->forCompany($companyId)
+                ->where('user_id', $request->user()->id)
+                ->latest('id')
+                ->paginate(25);
+
+        return view('controls.notifications.index', [
+            'notifications' => $notifications,
+        ]);
+    }
+
+    public function markRead(Request $request, ErpNotification $notification): RedirectResponse
+    {
+        try {
+            app(NotificationService::class)->markRead($notification, $request->user());
+        } catch (ControlsException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Notification marked as read.');
+    }
+
+    public function markAllRead(Request $request): RedirectResponse
+    {
+        $companyId = app(CurrentCompany::class)->id();
+        if ($companyId !== null) {
+            app(NotificationService::class)->markAllRead($companyId, $request->user());
+        }
+
+        return back()->with('success', 'All notifications marked as read.');
+    }
+}

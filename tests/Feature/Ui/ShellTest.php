@@ -100,14 +100,12 @@ class ShellTest extends TestCase
         $response = $this->actingAs($user)->get('/dashboard');
 
         $response->assertOk();
-        $response->assertSee('Coming soon');
-        $response->assertSee('nav-item is-disabled');
-        $response->assertSee('Phase 11');           // unbuilt approvals / reports roadmap badges (Phase 10 WIP & routes is live)
-        // Unbuilt modules are rendered as a disabled <span title="Planned for …">, never an <a>.
-        $this->assertMatchesRegularExpression(
-            '/<span class="nav-item is-disabled" title="Planned for/',
-            $response->getContent(),
-        );
+        $response->assertDontSee('Coming soon');
+        $response->assertDontSee('nav-item is-disabled');
+        $response->assertSee('Approvals queue');
+        $response->assertSee('Reports');
+        $response->assertSee('Audit log');
+        $response->assertSee('Roles &amp; permissions', false);
     }
 
     public function test_every_navigation_entry_carries_a_permission_key(): void

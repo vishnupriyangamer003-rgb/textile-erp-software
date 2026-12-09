@@ -17,7 +17,7 @@ return [
         'label' => 'Overview',
         'items' => [
             ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'grid', 'permission' => null],
-            ['label' => 'Approvals queue', 'route' => null, 'icon' => 'check', 'permission' => 'approvals.approve', 'phase' => 'Phase 11'],
+            ['label' => 'Approvals queue', 'route' => 'approvals.index', 'active' => 'approvals.*', 'icon' => 'check', 'permission' => 'approvals.approve', 'accent' => 'purchase'],
         ],
     ],
     [
@@ -50,15 +50,15 @@ return [
     [
         'label' => 'Insight & control',
         'items' => [
-            ['label' => 'Reports', 'route' => null, 'icon' => 'chart', 'permission' => 'reports.view', 'accent' => 'sales', 'phase' => 'Phase 11'],
-            ['label' => 'Audit log', 'route' => null, 'icon' => 'history', 'permission' => 'audit.view', 'phase' => 'Phase 11'],
+            ['label' => 'Reports', 'route' => 'reports.index', 'active' => 'reports.*', 'icon' => 'chart', 'permission' => 'reports.view', 'accent' => 'sales'],
+            ['label' => 'Audit log', 'route' => 'audit.index', 'active' => 'audit.*', 'icon' => 'history', 'permission' => 'audit.view', 'accent' => 'purchase'],
         ],
     ],
     [
         'label' => 'Administration',
         'items' => [
             ['label' => 'Profile', 'route' => 'profile.edit', 'icon' => 'user', 'permission' => null],
-            ['label' => 'Roles & permissions', 'route' => null, 'icon' => 'key', 'permission' => 'settings.view', 'phase' => 'Phase 11'],
+            ['label' => 'Roles & permissions', 'route' => 'settings.roles', 'active' => 'settings.*', 'icon' => 'key', 'permission' => 'settings.view', 'accent' => 'purchase'],
         ],
     ],
 ];

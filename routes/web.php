@@ -3,6 +3,10 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Bom\BomAttachmentController;
 use App\Http\Controllers\Bom\BomController;
+use App\Http\Controllers\Controls\ApprovalController;
+use App\Http\Controllers\Controls\AuditLogController;
+use App\Http\Controllers\Controls\NotificationController;
+use App\Http\Controllers\Controls\SettingsController;
 use App\Http\Controllers\Formula\FormulaController;
 use App\Http\Controllers\Inventory\GodownController;
 use App\Http\Controllers\Inventory\ReservationController;
@@ -29,6 +33,7 @@ use App\Http\Controllers\Quality\HoldController;
 use App\Http\Controllers\Quality\InspectionController;
 use App\Http\Controllers\Quality\QualityAttachmentController;
 use App\Http\Controllers\Quality\QualityStandardController;
+use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\Sales\DispatchController;
 use App\Http\Controllers\Sales\SalesAllocationController;
 use App\Http\Controllers\Sales\SalesOrderController;
@@ -520,6 +525,57 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('orders/{production_order}/assignments', [WipAssignmentController::class, 'store'])->name('assignments.store');
             Route::post('rejections/{production_stage_rejection}/dispose', [WipRejectionController::class, 'dispose'])->name('rejections.dispose');
         });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Controls & Reports (PLAN Phase 11, M11/M12)
+    |--------------------------------------------------------------------------
+    */
+    Route::prefix('approvals')->name('approvals.')->group(function () {
+        Route::middleware('permission:approvals.view')->group(function () {
+            Route::get('/', [ApprovalController::class, 'index'])->name('index');
+        });
+
+        Route::middleware('permission:approvals.approve')->group(function () {
+            Route::post('{approval}/approve', [ApprovalController::class, 'approve'])->name('approve');
+            Route::post('{approval}/reject', [ApprovalController::class, 'reject'])->name('reject');
+            Route::post('{approval}/cancel', [ApprovalController::class, 'cancel'])->name('cancel');
+        });
+    });
+
+    Route::prefix('audit')->name('audit.')->middleware('permission:audit.view')->group(function () {
+        Route::get('/', [AuditLogController::class, 'index'])->name('index');
+    });
+
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::middleware('permission:settings.view')->group(function () {
+            Route::get('roles', [SettingsController::class, 'roles'])->name('roles');
+        });
+
+        Route::middleware('permission:settings.update')->group(function () {
+            Route::put('sequences/{sequence}', [SettingsController::class, 'updateSequence'])->name('sequences.update');
+            Route::post('attachments/{attachmentId}/restore', [SettingsController::class, 'restoreAttachment'])->name('attachments.restore');
+            Route::delete('attachments/{attachment}', [SettingsController::class, 'destroyAttachment'])->name('attachments.destroy');
+        });
+    });
+
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::middleware('permission:reports.view')->group(function () {
+            Route::get('/', [ReportController::class, 'index'])->name('index');
+            Route::get('{reportKey}', [ReportController::class, 'show'])->name('show');
+        });
+
+        Route::middleware('permission:reports.export')->group(function () {
+            Route::post('{reportKey}/export', [ReportController::class, 'export'])->name('export');
+            Route::get('exports/{export_job}/download', [ReportController::class, 'download'])->name('exports.download');
+        });
+    });
+
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('{notification}/read', [NotificationController::class, 'markRead'])->name('read');
+        Route::post('read-all', [NotificationController::class, 'markAllRead'])->name('read_all');
     });
 });
 
