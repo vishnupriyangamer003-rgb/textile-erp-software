@@ -11,7 +11,9 @@ use App\Models\Product;
 use App\Models\ProductionOrder;
 use App\Models\ProductionRoute;
 use App\Models\ProductionStage;
+use App\Models\ProductionStageAssignment;
 use App\Models\ProductionStageBalance;
+use App\Models\ProductionStageRejection;
 use App\Models\ProductType;
 use App\Models\Unit;
 use App\Models\User;
@@ -330,8 +332,214 @@ class WipUiTest extends TestCase
                 'reason' => 'foreign',
             ])->assertForbidden();
 
-        // Nothing leaked into the ledger.
-        $this->assertEqualsWithDelta(50.0, $this->totalGood($order), 0.000001);
+        // A locally recorded rejection gives the dispose endpoint a fixture.
+        $rejection = $this->wip->reject(
+            $order->fresh(),
+            $order->stages()->whereKey($stageIds[0])->firstOrFail(),
+            1,
+            'Foreign probe',
+        );
+
+        $this->withSession(['current_company_id' => $otherCompany->id])
+            ->actingAs($foreign)->post("/wip/orders/{$order->id}/rejections", [
+                'stage_id' => $stageIds[0],
+                'disposition' => 'reject',
+                'quantity' => 1,
+                'reason' => 'foreign',
+            ])->assertForbidden();
+
+        $this->withSession(['current_company_id' => $otherCompany->id])
+            ->actingAs($foreign)->post("/wip/orders/{$order->id}/assignments", [
+                'stage_id' => $stageIds[0],
+                'status' => 'in_progress',
+            ])->assertForbidden();
+
+        $this->withSession(['current_company_id' => $otherCompany->id])
+            ->actingAs($foreign)->post("/wip/rejections/{$rejection->id}/dispose", [
+                'action' => 'confirm_scrap',
+            ])->assertForbidden();
+
+        // Nothing leaked into the ledger beyond the local probe above.
+        $this->assertEqualsWithDelta(49.0, $this->totalGood($order), 0.000001);
+        $this->assertSame(0, ProductionStageAssignment::query()->count());
+        $this->wip->assertInvariants();
+    }
+
+    public function test_rejection_rework_loop_scrap_and_assignment_story_over_http(): void
+    {
+        $order = $this->startedOrder(50);
+        $stages = $order->stages()->orderBy('sort_order')->get();
+        $weave = $stages[0];
+        $dye = $stages[1];
+        $showUrl = "/wip/orders/{$order->id}";
+
+        // The screen carries the quality workbench, the stage-ageing
+        // column and the doc §12.4 promise in plain words.
+        $show = $this->actingAs($this->admin)->get($showUrl);
+        $show->assertOk();
+        $show->assertSee('Record a rejection / rework / scrap');
+        $show->assertSee('independently from good WIP');
+        $show->assertSee('Ageing (days)');
+        $show->assertSee('Hand a stage to a team');
+        $show->assertSee('Nobody named yet');
+        // No rejection rows yet — the history card stays hidden.
+        $show->assertDontSee('Rejections on this order');
+
+        // A viewer may read but never record or dispose.
+        $this->actingAs($this->viewer)->get($showUrl)
+            ->assertOk()
+            ->assertDontSee('Record a rejection / rework / scrap');
+
+        // Reason is mandatory: no reason, no rejection.
+        $this->actingAs($this->admin)->from($showUrl)->post("{$showUrl}/rejections", [
+            'stage_id' => $weave->id,
+            'disposition' => 'reject',
+            'quantity' => 5,
+        ])->assertSessionHasErrors('reason');
+
+        // reject: 5 leaves good WIP into the rejected bucket (doc §12.4).
+        $this->actingAs($this->admin)->from($showUrl)->post("{$showUrl}/rejections", [
+            'stage_id' => $weave->id,
+            'disposition' => 'reject',
+            'quantity' => 5,
+            'reason' => 'Selvedge damage found at the frame',
+        ])->assertRedirect($showUrl)->assertSessionHas('success');
+
+        $this->assertEqualsWithDelta(45.0, $this->goodAt($order, $weave->production_stage_id), 0.000001);
+        $this->assertEqualsWithDelta(5.0, $this->bucketAt($order, $weave->production_stage_id, 'rejected'), 0.000001);
+
+        // rework: 8 into the rework bucket — still NOT good WIP.
+        $this->actingAs($this->admin)->from($showUrl)->post("{$showUrl}/rejections", [
+            'stage_id' => $weave->id,
+            'disposition' => 'rework',
+            'quantity' => 8,
+            'reason' => 'Uneven shade',
+        ])->assertRedirect($showUrl)->assertSessionHas('success');
+
+        $this->assertEqualsWithDelta(37.0, $this->goodAt($order, $weave->production_stage_id), 0.000001);
+        $this->assertEqualsWithDelta(8.0, $this->bucketAt($order, $weave->production_stage_id, 'rework'), 0.000001);
+
+        // The history card is live now, with the reasons on it.
+        $show = $this->actingAs($this->admin)->get($showUrl);
+        $show->assertSee('Rejections on this order');
+        $show->assertSee('Selvedge damage found at the frame');
+        $show->assertSee('Uneven shade');
+
+        // Disposal needs its action; rework needs a target stage.
+        $rejectRow = ProductionStageRejection::query()
+            ->where('production_order_id', $order->id)
+            ->where('disposition', ProductionStageRejection::DISPOSITION_REJECT)
+            ->firstOrFail();
+        $reworkRow = ProductionStageRejection::query()
+            ->where('production_order_id', $order->id)
+            ->where('disposition', ProductionStageRejection::DISPOSITION_REWORK)
+            ->firstOrFail();
+
+        $this->actingAs($this->admin)->from($showUrl)
+            ->post("/wip/rejections/{$reworkRow->id}/dispose", ['action' => 'rework_back'])
+            ->assertSessionHasErrors('target_stage_id');
+
+        // A rejected lot has no next step — refused in plain words.
+        $this->actingAs($this->admin)->from($showUrl)
+            ->post("/wip/rejections/{$rejectRow->id}/dispose", [
+                'action' => 'rework_back',
+                'target_stage_id' => $dye->id,
+            ])
+            ->assertRedirect($showUrl)
+            ->assertSessionHas('error');
+        $this->assertEqualsWithDelta(8.0, $this->bucketAt($order, $weave->production_stage_id, 'rework'), 0.000001);
+
+        // The rework loop: 8 rework at Weaving → good at Dyeing (D4's
+        // chosen stage), two linked legs, invariants intact.
+        $this->actingAs($this->admin)->from($showUrl)
+            ->post("/wip/rejections/{$reworkRow->id}/dispose", [
+                'action' => 'rework_back',
+                'target_stage_id' => $dye->id,
+            ])
+            ->assertRedirect($showUrl)
+            ->assertSessionHas('success');
+
+        $this->assertEqualsWithDelta(0.0, $this->bucketAt($order, $weave->production_stage_id, 'rework'), 0.000001);
+        $this->assertEqualsWithDelta(8.0, $this->goodAt($order, $dye->production_stage_id), 0.000001);
+        $this->wip->assertInvariants();
+
+        // Sending it back twice would double-count — refused, nothing written.
+        $this->actingAs($this->admin)->from($showUrl)
+            ->post("/wip/rejections/{$reworkRow->id}/dispose", [
+                'action' => 'rework_back',
+                'target_stage_id' => $dye->id,
+            ])
+            ->assertSessionHas('error');
+        $this->assertEqualsWithDelta(8.0, $this->goodAt($order, $dye->production_stage_id), 0.000001);
+
+        // scrap: recorded out of good, then CONFIRMED off the floor.
+        $this->actingAs($this->admin)->from($showUrl)->post("{$showUrl}/rejections", [
+            'stage_id' => $weave->id,
+            'disposition' => 'scrap',
+            'quantity' => 6,
+            'reason' => 'Hole in the cloth',
+        ])->assertRedirect($showUrl)->assertSessionHas('success');
+        $this->assertEqualsWithDelta(31.0, $this->goodAt($order, $weave->production_stage_id), 0.000001);
+        $this->assertEqualsWithDelta(6.0, $this->bucketAt($order, $weave->production_stage_id, 'scrap'), 0.000001);
+
+        $scrapRow = ProductionStageRejection::query()
+            ->where('production_order_id', $order->id)
+            ->where('disposition', ProductionStageRejection::DISPOSITION_SCRAP)
+            ->firstOrFail();
+
+        $this->actingAs($this->admin)->from($showUrl)
+            ->post("/wip/rejections/{$scrapRow->id}/dispose", ['action' => 'confirm_scrap'])
+            ->assertRedirect($showUrl)
+            ->assertSessionHas('success');
+
+        $this->assertEqualsWithDelta(0.0, $this->bucketAt($order, $weave->production_stage_id, 'scrap'), 0.000001);
+        $this->assertEqualsWithDelta(31.0, $this->goodAt($order, $weave->production_stage_id), 0.000001);
+        $this->wip->assertInvariants(); // conservation survives the write-off
+
+        // Assignment: one LIVE row per stage, re-handover updates it.
+        $this->actingAs($this->admin)->from($showUrl)->post("{$showUrl}/assignments", [
+            'stage_id' => $weave->id,
+            'status' => 'in_progress',
+            'department_id' => $this->dyeing->id,
+            'assigned_to' => $this->operator->id,
+            'notes' => 'Shift B, frame 3',
+        ])->assertRedirect($showUrl)->assertSessionHas('success');
+
+        $this->assertSame(1, ProductionStageAssignment::query()->count());
+        $assignment = ProductionStageAssignment::query()->firstOrFail();
+        $this->assertSame(ProductionStageAssignment::STATUS_IN_PROGRESS, $assignment->status);
+        $this->assertSame($this->operator->id, (int) $assignment->assigned_to);
+
+        // Unknown status and a stage from ANOTHER order are refused.
+        $this->actingAs($this->admin)->from($showUrl)->post("{$showUrl}/assignments", [
+            'stage_id' => $weave->id,
+            'status' => 'on_fire',
+        ])->assertSessionHasErrors('status');
+
+        $otherOrder = $this->startedOrder(10);
+        $foreignStageId = $otherOrder->stages()->firstOrFail()->id;
+        $this->actingAs($this->admin)->from($showUrl)->post("{$showUrl}/assignments", [
+            'stage_id' => $foreignStageId,
+            'status' => 'pending',
+        ])->assertSessionHasErrors('stage_id');
+        $this->assertSame(1, ProductionStageAssignment::query()->count());
+
+        // Re-handing the same stage updates the single row.
+        $this->actingAs($this->admin)->from($showUrl)->post("{$showUrl}/assignments", [
+            'stage_id' => $weave->id,
+            'status' => 'completed',
+        ])->assertRedirect($showUrl)->assertSessionHas('success');
+
+        $this->assertSame(1, ProductionStageAssignment::query()->count());
+        $this->assertSame(
+            ProductionStageAssignment::STATUS_COMPLETED,
+            ProductionStageAssignment::query()->firstOrFail()->status,
+        );
+
+        $show = $this->actingAs($this->admin)->get($showUrl);
+        $show->assertSee('Hand a stage to a team');
+        $show->assertSee('completed'); // the live assignment table
+
         $this->wip->assertInvariants();
     }
 
@@ -364,10 +572,15 @@ class WipUiTest extends TestCase
 
     private function goodAt(ProductionOrder $order, ?int $productionStageId): float
     {
+        return $this->bucketAt($order, $productionStageId, 'good');
+    }
+
+    private function bucketAt(ProductionOrder $order, ?int $productionStageId, string $bucket): float
+    {
         return round((float) ProductionStageBalance::query()
             ->where('production_order_id', $order->id)
             ->where('production_stage_id', $productionStageId)
-            ->sum('good_quantity'), 6);
+            ->sum("{$bucket}_quantity"), 6);
     }
 
     private function totalGood(ProductionOrder $order): float

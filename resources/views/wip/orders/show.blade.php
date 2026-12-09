@@ -41,6 +41,7 @@
                         <th class="text-right">Rejected</th>
                         <th class="text-right">Scrap</th>
                         <th class="text-right">Positions</th>
+                        <th class="text-right">Ageing (days)</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -53,6 +54,7 @@
                             <td class="text-right num">{{ $stage['rejected'] }}</td>
                             <td class="text-right num">{{ $stage['scrap'] }}</td>
                             <td class="text-right num">{{ $stage['positions'] }}</td>
+                            <td class="text-right num">{{ $stage['ageing_days'] }}</td>
                         </tr>
                     @endforeach
                     </tbody>
@@ -374,6 +376,186 @@
                     </form>
                 </x-card>
             @endcan
+
+                {{-- Quality decision: the quantity leaves good WIP into its
+                     own bucket — tracked INDEPENDENTLY from good WIP
+                     (doc §12.4), never folded into the good column. --}}
+                @can('wip.create')
+                    <x-card title="Record a rejection / rework / scrap"
+                            subtitle="Rejected, reworked and scrapped lots are tracked independently from good WIP (doc §12.4) — every decision gets its own row, its own bucket and a mandatory reason.">
+                        <form method="post" action="{{ route('wip.rejections.store', $order) }}" class="space-y-4">
+                            @csrf
+
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label for="rejection_stage_id" class="field-label">Stage <span class="text-rose-500">*</span></label>
+                                    <select id="rejection_stage_id" name="stage_id" class="field" required>
+                                        <option value="">Choose a stage…</option>
+                                        @foreach ($stageOptions as $stageOption)
+                                            <option value="{{ $stageOption->id }}" @selected((string) old('stage_id') === (string) $stageOption->id)>
+                                                {{ $stageOption->sort_order }} — {{ $stageOption->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <x-input-error :messages="$errors->get('stage_id')" class="mt-1" />
+                                </div>
+
+                                <div>
+                                    <label for="rejection_disposition" class="field-label">Decision <span class="text-rose-500">*</span></label>
+                                    <select id="rejection_disposition" name="disposition" class="field" required>
+                                        <option value="reject" @selected(old('disposition', 'reject') === 'reject')>reject — stays out of production</option>
+                                        <option value="rework" @selected(old('disposition') === 'rework')>rework — may go back on the floor</option>
+                                        <option value="scrap" @selected(old('disposition') === 'scrap')>scrap — leaves for good</option>
+                                    </select>
+                                    <x-input-error :messages="$errors->get('disposition')" class="mt-1" />
+                                </div>
+
+                                <div>
+                                    <label for="rejection_quantity" class="field-label">Quantity <span class="text-rose-500">*</span></label>
+                                    <input id="rejection_quantity" name="quantity" type="number" step="any" min="0"
+                                           required value="{{ old('quantity') }}" class="field" placeholder="5">
+                                    <x-input-error :messages="$errors->get('quantity')" class="mt-1" />
+                                </div>
+
+                                <div>
+                                    <label for="rejection_inspection_id" class="field-label">Linked inspection (optional)</label>
+                                    <select id="rejection_inspection_id" name="inspection_id" class="field">
+                                        <option value="">No inspection linked</option>
+                                        @foreach ($inspections as $inspection)
+                                            <option value="{{ $inspection->id }}" @selected((string) old('inspection_id') === (string) $inspection->id)>
+                                                {{ $inspection->inspection_number }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <x-input-error :messages="$errors->get('inspection_id')" class="mt-1" />
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <label for="rejection_reason" class="field-label">Reason <span class="text-rose-500">*</span></label>
+                                    <input id="rejection_reason" name="reason" type="text" maxlength="500"
+                                           required value="{{ old('reason') }}" class="field" placeholder="Selvedge damage found at the frame">
+                                    <x-input-error :messages="$errors->get('reason')" class="mt-1" />
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <label for="rejection_notes" class="field-label">Note (optional)</label>
+                                    <input id="rejection_notes" name="notes" type="text" maxlength="500"
+                                           value="{{ old('notes') }}" class="field" placeholder="Roll 4412, defect photo attached above">
+                                    <x-input-error :messages="$errors->get('notes')" class="mt-1" />
+                                </div>
+                            </div>
+
+                            <div class="border-t border-surface-line pt-4">
+                                <button type="submit" class="btn-primary">Record decision</button>
+                                <p class="mt-2 text-xs text-surface-soft">
+                                    The quantity leaves good WIP immediately — no balance is ever edited,
+                                    a new immutable ledger row explains the change.
+                                </p>
+                            </div>
+                        </form>
+                    </x-card>
+                @endcan
+
+                {{-- One live assignment per order stage (doc 12.2). --}}
+                @can('wip.update')
+                    <x-card title="Hand a stage to a team"
+                            subtitle="One live assignment per order stage: pending → in progress → blocked → completed.">
+                        @if ($assignments !== [])
+                            <div class="mb-4 overflow-x-auto">
+                                <table class="erp-table">
+                                    <thead>
+                                    <tr>
+                                        <th>Stage</th>
+                                        <th>Team</th>
+                                        <th>Who</th>
+                                        <th>Status</th>
+                                        <th>Set</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach ($assignments as $assignment)
+                                        <tr>
+                                            <td class="font-semibold">{{ $assignment['stage'] }}</td>
+                                            <td class="text-surface-soft">{{ $assignment['department'] ?? "Stage's team" }}</td>
+                                            <td>{{ $assignment['assignee'] ?? '—' }}</td>
+                                            <td><span class="pill {{ $assignment['status_pill'] }}">{{ str_replace('_', ' ', $assignment['status']) }}</span></td>
+                                            <td class="text-surface-soft">{{ $assignment['assigned_at'] ?? '—' }}</td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+
+                        <form method="post" action="{{ route('wip.assignments.store', $order) }}" class="space-y-4">
+                            @csrf
+
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label for="assignment_stage_id" class="field-label">Stage <span class="text-rose-500">*</span></label>
+                                    <select id="assignment_stage_id" name="stage_id" class="field" required>
+                                        <option value="">Choose a stage…</option>
+                                        @foreach ($stageOptions as $stageOption)
+                                            <option value="{{ $stageOption->id }}" @selected((string) old('stage_id') === (string) $stageOption->id)>
+                                                {{ $stageOption->sort_order }} — {{ $stageOption->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <x-input-error :messages="$errors->get('stage_id')" class="mt-1" />
+                                </div>
+
+                                <div>
+                                    <label for="assignment_status" class="field-label">Status <span class="text-rose-500">*</span></label>
+                                    <select id="assignment_status" name="status" class="field" required>
+                                        <option value="pending" @selected(old('status', 'pending') === 'pending')>pending — waiting to start</option>
+                                        <option value="in_progress" @selected(old('status') === 'in_progress')>in progress — being worked</option>
+                                        <option value="blocked" @selected(old('status') === 'blocked')>blocked — stuck, needs help</option>
+                                        <option value="completed" @selected(old('status') === 'completed')>completed — done</option>
+                                    </select>
+                                    <x-input-error :messages="$errors->get('status')" class="mt-1" />
+                                </div>
+
+                                <div>
+                                    <label for="assignment_department_id" class="field-label">Team</label>
+                                    <select id="assignment_department_id" name="department_id" class="field">
+                                        <option value="">Stage's team (default)</option>
+                                        @foreach ($departments as $department)
+                                            <option value="{{ $department->id }}" @selected((string) old('department_id') === (string) $department->id)>
+                                                {{ $department->code }} — {{ $department->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <x-input-error :messages="$errors->get('department_id')" class="mt-1" />
+                                </div>
+
+                                <div>
+                                    <label for="assignment_assigned_to" class="field-label">Who</label>
+                                    <select id="assignment_assigned_to" name="assigned_to" class="field">
+                                        <option value="">Nobody named yet</option>
+                                        @foreach ($users as $user)
+                                            <option value="{{ $user->id }}" @selected((string) old('assigned_to') === (string) $user->id)>
+                                                {{ $user->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <x-input-error :messages="$errors->get('assigned_to')" class="mt-1" />
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <label for="assignment_notes" class="field-label">Note (optional)</label>
+                                    <input id="assignment_notes" name="notes" type="text" maxlength="500"
+                                           value="{{ old('notes') }}" class="field" placeholder="Shift B, frame 3">
+                                    <x-input-error :messages="$errors->get('notes')" class="mt-1" />
+                                </div>
+                            </div>
+
+                            <div class="border-t border-surface-line pt-4">
+                                <button type="submit" class="btn-primary">Save handover</button>
+                                <p class="mt-2 text-xs text-surface-soft">Saving again on the same stage updates the one live assignment — never a second row.</p>
+                            </div>
+                        </form>
+                    </x-card>
+                @endcan
         </div>
 
         {{-- Stage inspection / rework notes: same attach-drop pattern as the
@@ -389,6 +571,101 @@
             :can-upload="auth()->user()?->can('production.update') ?? false"
             :can-delete="auth()->user()?->can('production.update') ?? false"
         />
+    @endif
+
+    {{-- Quality history: visible even after the order closes — a rejection
+         row is part of the story, never a temp state (doc §12.4). --}}
+    @if ($rejections !== [])
+        <div class="mt-6">
+            <x-card title="Rejections on this order" :pad="false"
+                    subtitle="Every rejected, reworked or scrapped lot with the reason that produced it — tracked independently from good WIP.">
+                <div class="overflow-x-auto">
+                    <table class="erp-table">
+                        <thead>
+                        <tr>
+                            <th>Stage</th>
+                            <th>Decision</th>
+                            <th class="text-right">Quantity</th>
+                            <th>Reason</th>
+                            <th>Decided by</th>
+                            <th>Next step</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @php
+                            $positionIndex = [];
+                            foreach ($balances as $position) {
+                                $positionIndex[($position['stage_id'] ?? 'x').':'.($position['department_id'] ?? 'x')] = $position;
+                            }
+                        @endphp
+                        @foreach ($rejections as $rejection)
+                            @php
+                                $held = $positionIndex[($rejection['stage_id'] ?? 'x').':'.($rejection['department_id'] ?? 'x')] ?? null;
+                                $available = $held[(string) $rejection['disposition']] ?? 0;
+                            @endphp
+                            <tr>
+                                <td class="font-semibold">
+                                    {{ $rejection['stage'] }}
+                                    @if ($rejection['department'] !== null)
+                                        <span class="text-surface-soft">/ {{ $rejection['department'] }}</span>
+                                    @endif
+                                </td>
+                                <td><span class="pill {{ $rejection['disposition_pill'] }}">{{ $rejection['disposition'] }}</span></td>
+                                <td class="text-right num">{{ $rejection['quantity'] }}</td>
+                                <td>
+                                    {{ $rejection['reason'] }}
+                                    @if ($rejection['notes'] !== null)
+                                        <span class="block text-xs text-surface-soft">{{ $rejection['notes'] }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-surface-soft">
+                                    {{ $rejection['decided_by'] ?? '—' }}
+                                    @if ($rejection['decided_at'] !== null)
+                                        <span class="block text-xs">{{ $rejection['decided_at'] }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($rejection['disposition'] === 'reject')
+                                        <span class="text-xs text-surface-soft">Stays out of production — kept visible for the quality story.</span>
+                                    @elseif (! $isOpen)
+                                        <span class="text-xs text-surface-soft">Closed with the order.</span>
+                                    @elseif (! auth()->user()?->can('wip.update'))
+                                        <span class="text-xs text-surface-soft">
+                                            {{ $rejection['disposition'] === 'rework' ? 'Rework waiting to go back on the floor.' : 'Scrap waiting to be confirmed.' }}
+                                        </span>
+                                    @elseif ($available <= 0)
+                                        <span class="text-xs text-surface-soft">
+                                            {{ $rejection['disposition'] === 'rework' ? 'Nothing left to send back.' : 'Nothing left to confirm.' }}
+                                        </span>
+                                    @else
+                                        <form method="post" action="{{ route('wip.rejections.dispose', $rejection['id']) }}"
+                                              class="flex flex-wrap items-center gap-2">
+                                            @csrf
+                                            @if ($rejection['disposition'] === 'rework')
+                                                <input type="hidden" name="action" value="rework_back">
+                                                <select name="target_stage_id" class="field w-auto" required>
+                                                    <option value="">Send back to…</option>
+                                                    @foreach ($stageOptions as $stageOption)
+                                                        <option value="{{ $stageOption->id }}">
+                                                            {{ $stageOption->sort_order }} — {{ $stageOption->name }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                                <button type="submit" class="btn-primary">Send back to good</button>
+                                            @else
+                                                <input type="hidden" name="action" value="confirm_scrap">
+                                                <button type="submit" class="btn-primary">Confirm scrap</button>
+                                            @endif
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </x-card>
+        </div>
     @endif
 
     @if ($isOpen || $hasWip)

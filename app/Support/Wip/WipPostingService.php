@@ -347,6 +347,160 @@ class WipPostingService
     }
 
     /**
+     * The rework loop behind `wip.rejections.dispose` (PLAN Phase 10,
+     * §10.4): send a reworked lot BACK onto the floor. The quantity
+     * leaves the `rework` bucket where the rejection recorded it and
+     * lands in `good` at a chosen stage — two linked legs in ONE
+     * transaction, the whole lot at once (one rejection row = one
+     * decision). A position that no longer holds the lot is refused
+     * BEFORE anything is written, so invariants I1/I2 stay true.
+     *
+     * @param  array<string, mixed>  $attributes  department_id (target
+     *                                            team override), reason,
+     *                                            notes, user_id
+     * @return list<ProductionStageEntry> [out of rework, into good]
+     *
+     * @throws WipException
+     */
+    public function sendReworkBack(
+        ProductionOrder $order,
+        ProductionStageRejection $rejection,
+        ProductionOrderStage $targetStage,
+        array $attributes = [],
+    ): array {
+        $this->assertRejectionOfOrder($order, $rejection);
+
+        if ($rejection->disposition !== ProductionStageRejection::DISPOSITION_REWORK) {
+            throw new WipException(sprintf(
+                'Only a reworked lot can go back onto the floor — this one was recorded as %s.',
+                $rejection->disposition,
+            ));
+        }
+
+        $this->assertStageBelongsToOrder($order, $targetStage);
+
+        $quantity = $this->magnitude($rejection->quantity, 'Sending rework back');
+        $reason = $this->nullableTrimmed($attributes['reason'] ?? null) ?? 'Rework passed — back on the floor';
+        $notes = $this->nullableTrimmed($attributes['notes'] ?? null);
+
+        $sourceStageId = $this->intOrNull($rejection->production_stage_id);
+        $sourceDepartmentId = $this->intOrNull($rejection->department_id);
+        $destinationStageId = $this->stageIdOf($targetStage);
+        $destinationDepartmentId = $this->departmentOf($targetStage, $attributes);
+        $sourceOrderStageId = $this->rejectionOrderStageId($order, $rejection);
+
+        return DB::transaction(function () use ($order, $targetStage, $quantity, $reason, $notes, $sourceStageId, $sourceDepartmentId, $destinationStageId, $destinationDepartmentId, $sourceOrderStageId, $attributes): array {
+            // Lock both sides in a deterministic order (same rule as transfer()).
+            $pairs = [[$sourceStageId, $sourceDepartmentId], [$destinationStageId, $destinationDepartmentId]];
+            usort($pairs, static fn (array $a, array $b): int => [$a[0] ?? -1, $a[1] ?? -1] <=> [$b[0] ?? -1, $b[1] ?? -1]);
+
+            $locks = [];
+            foreach ($pairs as [$stageId, $departmentId]) {
+                $key = $this->positionKey($stageId, $departmentId);
+                $locks[$key] ??= $this->lockBalance($order, $stageId, $departmentId);
+            }
+
+            $source = $locks[$this->positionKey($sourceStageId, $sourceDepartmentId)];
+            $destination = $locks[$this->positionKey($destinationStageId, $destinationDepartmentId)];
+
+            $available = $this->bucketValue($source, ProductionStageEntry::BUCKET_REWORK);
+
+            if ($available - $quantity < -self::EPSILON) {
+                throw new WipException(sprintf(
+                    'Cannot send %s back: only %s rework WIP left at %s.',
+                    $this->fmt($quantity),
+                    $this->fmt($available),
+                    $this->positionLabel($order, $sourceStageId, $sourceDepartmentId),
+                ));
+            }
+
+            // Leg 1 — out of the rework bucket where it was recorded.
+            $outbound = $this->writeEntry($order, $sourceStageId, $sourceDepartmentId, $sourceOrderStageId, [
+                'type' => ProductionStageEntry::TYPE_REWORK,
+                'bucket' => ProductionStageEntry::BUCKET_REWORK,
+                'quantity' => -$quantity,
+                'reason' => $reason,
+                'notes' => $notes,
+            ], $attributes);
+
+            $this->applyDelta($source, ProductionStageEntry::BUCKET_REWORK, -$quantity);
+
+            // Leg 2 — into good WIP at the chosen stage, linked to leg 1.
+            $inbound = $this->writeEntry($order, $destinationStageId, $destinationDepartmentId, (int) $targetStage->id, [
+                'type' => ProductionStageEntry::TYPE_REWORK,
+                'bucket' => ProductionStageEntry::BUCKET_GOOD,
+                'quantity' => $quantity,
+                'related_entry_id' => $outbound->id,
+                'reason' => $reason,
+                'notes' => $notes,
+            ], $attributes);
+
+            $this->applyDelta($destination, ProductionStageEntry::BUCKET_GOOD, $quantity);
+
+            return [$outbound, $inbound];
+        });
+    }
+
+    /**
+     * Confirm a scrap decision behind `wip.rejections.dispose` (§10.4):
+     * the lot already left good WIP when it was recorded; confirming takes
+     * it OFF the floor for good — one `scrap` leg out of the `scrap`
+     * bucket. Conservation holds (Σ entries still equals Σ balances) and
+     * the refusal comes before anything is written when the position no
+     * longer holds the lot.
+     *
+     * @param  array<string, mixed>  $attributes  reason, notes, user_id
+     * @return list<ProductionStageEntry>
+     *
+     * @throws WipException
+     */
+    public function confirmScrap(ProductionOrder $order, ProductionStageRejection $rejection, array $attributes = []): array
+    {
+        $this->assertRejectionOfOrder($order, $rejection);
+
+        if ($rejection->disposition !== ProductionStageRejection::DISPOSITION_SCRAP) {
+            throw new WipException(sprintf(
+                'Only a scrapped lot can be confirmed — this one was recorded as %s.',
+                $rejection->disposition,
+            ));
+        }
+
+        $quantity = $this->magnitude($rejection->quantity, 'Confirming scrap');
+        $reason = $this->nullableTrimmed($attributes['reason'] ?? null) ?? 'Scrap confirmed — left the floor';
+        $notes = $this->nullableTrimmed($attributes['notes'] ?? null);
+
+        $stageId = $this->intOrNull($rejection->production_stage_id);
+        $departmentId = $this->intOrNull($rejection->department_id);
+        $orderStageId = $this->rejectionOrderStageId($order, $rejection);
+
+        return DB::transaction(function () use ($order, $quantity, $reason, $notes, $stageId, $departmentId, $orderStageId, $attributes): array {
+            $balance = $this->lockBalance($order, $stageId, $departmentId);
+            $available = $this->bucketValue($balance, ProductionStageEntry::BUCKET_SCRAP);
+
+            if ($available - $quantity < -self::EPSILON) {
+                throw new WipException(sprintf(
+                    'Cannot confirm %s: only %s scrapped WIP left at %s.',
+                    $this->fmt($quantity),
+                    $this->fmt($available),
+                    $this->positionLabel($order, $stageId, $departmentId),
+                ));
+            }
+
+            $leg = $this->writeEntry($order, $stageId, $departmentId, $orderStageId, [
+                'type' => ProductionStageEntry::TYPE_SCRAP,
+                'bucket' => ProductionStageEntry::BUCKET_SCRAP,
+                'quantity' => -$quantity,
+                'reason' => $reason,
+                'notes' => $notes,
+            ], $attributes);
+
+            $this->applyDelta($balance, ProductionStageEntry::BUCKET_SCRAP, -$quantity);
+
+            return [$leg];
+        });
+    }
+
+    /**
      * Output consumes WIP (decision D5): each output bucket draws down the
      * matching bucket across the order, source stage first. A good
      * shortfall is covered by an automatic `inward` top-up stamped
@@ -1142,6 +1296,31 @@ class WipPostingService
         if ((int) $stage->production_order_id !== (int) $order->id) {
             throw new WipException('That stage row belongs to a different production order.');
         }
+    }
+
+    private function assertRejectionOfOrder(ProductionOrder $order, ProductionStageRejection $rejection): void
+    {
+        if ((int) $rejection->production_order_id !== (int) $order->id) {
+            throw new WipException('That rejection belongs to a different production order.');
+        }
+    }
+
+    /**
+     * The order-stage row a rejection was recorded against — a back-link
+     * only (the rejection stores the production stage, not the order row).
+     */
+    private function rejectionOrderStageId(ProductionOrder $order, ProductionStageRejection $rejection): ?int
+    {
+        $stageId = $this->intOrNull($rejection->production_stage_id);
+        $query = $order->stages();
+
+        if ($stageId === null) {
+            $query->whereNull('production_stage_id');
+        } else {
+            $query->where('production_stage_id', $stageId);
+        }
+
+        return $this->intOrNull($query->orderBy('id')->value('id'));
     }
 
     private function stageIdOf(ProductionOrderStage $stage): ?int

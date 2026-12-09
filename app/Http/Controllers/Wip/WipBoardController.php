@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Wip;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Godown;
+use App\Models\Inspection;
 use App\Models\ProductionOrder;
 use App\Models\ProductionStage;
+use App\Models\ProductionStageAssignment;
 use App\Models\ProductionStageBalance;
 use App\Models\ProductionStageEntry;
+use App\Models\ProductionStageRejection;
+use App\Models\User;
 use App\Support\CurrentCompany;
 use App\Support\Wip\WipPostingService;
 use Illuminate\Support\Carbon;
@@ -126,8 +130,20 @@ class WipBoardController extends Controller
 
         $balances = $wip->stageBalances($productionOrder);
 
+        // Per-POSITION ageing: days since the oldest ledger row at each
+        // (stage, department) — never the order-wide number repeated.
+        $oldestByPosition = ProductionStageEntry::query()
+            ->where('production_order_id', $productionOrder->id)
+            ->groupBy('production_stage_id', 'department_id')
+            ->selectRaw('production_stage_id, department_id, MIN(created_at) as oldest')
+            ->get()
+            ->keyBy(fn (ProductionStageEntry $row): string => $this->positionKey(
+                $row->production_stage_id !== null ? (int) $row->production_stage_id : null,
+                $row->department_id !== null ? (int) $row->department_id : null,
+            ));
+
         $positions = $balances
-            ->map(function (ProductionStageBalance $balance) use ($stageNames, $departmentNames, $ageingDays): array {
+            ->map(function (ProductionStageBalance $balance) use ($stageNames, $departmentNames, $oldestByPosition): array {
                 $stageId = $balance->production_stage_id !== null ? (int) $balance->production_stage_id : null;
                 $departmentId = $balance->department_id !== null ? (int) $balance->department_id : null;
 
@@ -144,7 +160,9 @@ class WipBoardController extends Controller
                     'rework' => round((float) $balance->rework_quantity, WipPostingService::PRECISION),
                     'rejected' => round((float) $balance->rejected_quantity, WipPostingService::PRECISION),
                     'scrap' => round((float) $balance->scrap_quantity, WipPostingService::PRECISION),
-                    'ageing_days' => $ageingDays,
+                    'ageing_days' => $this->daysSince(
+                        $oldestByPosition->get($this->positionKey($stageId, $departmentId))?->oldest,
+                    ),
                 ];
             })
             ->values();
@@ -167,9 +185,75 @@ class WipBoardController extends Controller
             ->orderBy('id')
             ->get();
 
+        // STAGE-ageing column: days WIP has sat at each stage of THIS
+        // order (0 once the stage holds nothing).
+        $summary = $wip->stageSummary($productionOrder);
+        $stageRows = $stageOptions->keyBy('id');
+
+        foreach ($summary as $index => $row) {
+            $stageRow = $stageRows->get($row['production_order_stage_id']);
+            $summary[$index]['ageing_days'] = $stageRow !== null
+                ? $wip->ageingDays($productionOrder, $stageRow)
+                : 0;
+        }
+
+        $rejections = $productionOrder->stageRejections()
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (ProductionStageRejection $rejection) use ($stageNames, $departmentNames): array {
+                $stageId = $rejection->production_stage_id !== null ? (int) $rejection->production_stage_id : null;
+                $departmentId = $rejection->department_id !== null ? (int) $rejection->department_id : null;
+
+                return [
+                    'id' => (int) $rejection->id,
+                    'disposition' => (string) $rejection->disposition,
+                    'disposition_pill' => match ($rejection->disposition) {
+                        ProductionStageRejection::DISPOSITION_REJECT => 'pill-danger',
+                        ProductionStageRejection::DISPOSITION_REWORK => 'pill-warning',
+                        default => 'pill-neutral',
+                    },
+                    'quantity' => round((float) $rejection->quantity, WipPostingService::PRECISION),
+                    'stage' => $stageId === null
+                        ? 'Production (default stage)'
+                        : (string) ($stageNames[$stageId] ?? "Stage #{$stageId}"),
+                    'department' => $departmentId === null
+                        ? null
+                        : (string) ($departmentNames[$departmentId] ?? "Department #{$departmentId}"),
+                    'stage_id' => $stageId,
+                    'department_id' => $departmentId,
+                    'reason' => (string) $rejection->reason,
+                    'notes' => $rejection->notes,
+                    'decided_by' => $rejection->decider?->name,
+                    'decided_at' => $rejection->decided_at?->format('d M Y, H:i'),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $assignments = $productionOrder->stageAssignments()
+            ->with(['orderStage', 'department', 'assignee'])
+            ->orderBy('id')
+            ->get()
+            ->map(fn (ProductionStageAssignment $assignment): array => [
+                'stage' => (string) ($assignment->orderStage?->name ?? 'Stage'),
+                'department' => $assignment->department?->name,
+                'assignee' => $assignment->assignee?->name,
+                'status' => (string) $assignment->status,
+                'status_pill' => match ($assignment->status) {
+                    ProductionStageAssignment::STATUS_IN_PROGRESS => 'pill-info',
+                    ProductionStageAssignment::STATUS_BLOCKED => 'pill-danger',
+                    ProductionStageAssignment::STATUS_COMPLETED => 'pill-success',
+                    default => 'pill-neutral',
+                },
+                'notes' => $assignment->notes,
+                'assigned_at' => $assignment->assigned_at?->format('d M Y, H:i'),
+            ])
+            ->values()
+            ->all();
+
         return view('wip.orders.show', [
             'order' => $productionOrder,
-            'summary' => $wip->stageSummary($productionOrder),
+            'summary' => $summary,
             'balances' => $positions,
             'ageingDays' => $ageingDays,
             'hasWip' => $productionOrder->hasWip(),
@@ -193,7 +277,25 @@ class WipBoardController extends Controller
                 ->get(),
             'attachments' => $productionOrder->attachments()->latest()->get(),
             'positionsJson' => $positionsJson,
+            'rejections' => $rejections,
+            'assignments' => $assignments,
+            'users' => User::query()
+                ->where('company_id', $productionOrder->company_id)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'inspections' => Inspection::query()
+                ->where('company_id', $productionOrder->company_id)
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get(['id', 'inspection_number']),
         ]);
+    }
+
+    private function daysSince(mixed $oldest): int
+    {
+        return $oldest === null
+            ? 0
+            : max(0, Carbon::parse($oldest)->copy()->startOfDay()->diffInDays(now()->startOfDay(), true));
     }
 
     private function positionKey(?int $stageId, ?int $departmentId): string
