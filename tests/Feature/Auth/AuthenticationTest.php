@@ -56,16 +56,14 @@ class AuthenticationTest extends TestCase
     {
         $this->get('/login')
             ->assertOk()
-            ->assertDontSee('Quick Access Logins (Local Dev)');
+            ->assertDontSee('Mill Logins (Local Dev)');
 
         app()->detectEnvironment(static fn () => 'local');
 
         $this->get('/login')
             ->assertOk()
-            ->assertSee('Quick Access Logins (Local Dev)')
-            ->assertSee('Developer Super-Admin')
+            ->assertSee('Mill Logins (Local Dev)')
             ->assertSee('Company Admin')
-            ->assertSee('superadmin')
-            ->assertSee('admin');
+            ->assertSee('Developer? /super-admin');
     }
 }

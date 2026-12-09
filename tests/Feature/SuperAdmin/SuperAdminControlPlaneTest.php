@@ -287,4 +287,38 @@ class SuperAdminControlPlaneTest extends TestCase
         $this->assertSame(1, Godown::forCompany($this->companyA->id)->count());
         $this->assertSame(1, Product::forCompany($this->companyA->id)->count());
     }
+
+    public function test_developer_super_admin_login_portal_and_company_branch_filter(): void
+    {
+        $this->get('/super-admin')
+            ->assertOk()
+            ->assertSee('Developer Sign In')
+            ->assertSee('assets/lottie/orbit.json', false)
+            ->assertSee('assets/gif/weave.gif', false);
+
+        // Regular Company Admin is rejected from /super-admin login portal.
+        $this->post('/super-admin', [
+            'email' => $this->companyAdmin->email,
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Developer Super-Admin signs in and lands on /superadmin Control Plane.
+        $this->post('/super-admin', [
+            'email' => $this->superAdmin->email,
+            'password' => 'password',
+        ])->assertRedirect('/superadmin');
+        $this->assertAuthenticatedAs($this->superAdmin);
+
+        // Filter /superadmin by Branch and Business Mode.
+        $branchA = Branch::create(['company_id' => $this->companyA->id, 'code' => 'UNIT-A', 'name' => 'Tiruppur Unit']);
+        Branch::create(['company_id' => $this->companyB->id, 'code' => 'UNIT-B', 'name' => 'Erode Unit']);
+
+        $this->actingAs($this->superAdmin)
+            ->get("/superadmin?branch_id={$branchA->id}")
+            ->assertOk()
+            ->assertSee('Alpha Textiles')
+            ->assertSee('UNIT-A')
+            ->assertDontSee('Beta Spinning');
+    }
 }

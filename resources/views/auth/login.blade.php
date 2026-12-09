@@ -109,10 +109,10 @@
     @if (app()->isLocal())
         @php
             $demoAccounts = [
-                ['label' => 'Developer Super-Admin', 'badge' => 'super-admin', 'user' => 'superadmin', 'pass' => 'password', 'tone' => 'bg-brand-600/10 text-brand-700 dark:text-brand-300'],
                 ['label' => 'Company Admin', 'badge' => 'admin', 'user' => 'admin', 'pass' => 'password', 'tone' => 'bg-violet-500/10 text-violet-700 dark:text-violet-300'],
                 ['label' => 'Mill Manager', 'badge' => 'manager', 'user' => 'manager', 'pass' => 'password', 'tone' => 'bg-teal-500/10 text-teal-700 dark:text-teal-300'],
                 ['label' => 'Line Operator', 'badge' => 'operator', 'user' => 'operator', 'pass' => 'password', 'tone' => 'bg-amber-500/10 text-amber-700 dark:text-amber-300'],
+                ['label' => 'Viewer (Read-Only)', 'badge' => 'viewer', 'user' => 'viewer', 'pass' => 'password', 'tone' => 'bg-surface-muted text-surface-soft'],
             ];
         @endphp
 
@@ -126,8 +126,10 @@
                  }
              }">
             <div class="mb-2 flex items-center justify-between">
-                <span class="font-bold uppercase tracking-wider text-surface-soft">Quick Access Logins (Local Dev)</span>
-                <span class="text-[10px] text-surface-soft">1-click fill</span>
+                <span class="font-bold uppercase tracking-wider text-surface-soft">Mill Logins (Local Dev)</span>
+                <a href="{{ route('superadmin.login') }}" class="text-[11px] font-semibold text-brand-600 hover:underline dark:text-brand-400">
+                    Developer? /super-admin →
+                </a>
             </div>
 
             <div class="space-y-1.5">

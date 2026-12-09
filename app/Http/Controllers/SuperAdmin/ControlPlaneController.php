@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\SuperAdmin\XBusinessProfile;
 use App\Models\SuperAdmin\XControlAudit;
@@ -21,25 +22,67 @@ class ControlPlaneController extends Controller
         private readonly SuperAdminControlService $service,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $companies = Company::query()->orderBy('name')->get()->map(function (Company $company): array {
-            $controls = $this->resolver->forCompany($company->id);
-            $enabledCount = collect($controls['modules'])->where('is_enabled', true)->count();
-            $totalModules = count($controls['modules']);
+        $search = trim((string) $request->query('q', ''));
+        $modeFilter = trim((string) $request->query('business_mode', ''));
+        $statusFilter = trim((string) $request->query('operational_status', ''));
+        $branchId = $request->integer('branch_id') ?: null;
 
-            return [
-                'company' => $company,
-                'controls' => $controls,
-                'enabled_modules' => $enabledCount,
-                'total_modules' => $totalModules,
-            ];
-        });
+        $companies = Company::query()
+            ->with(['branches' => fn ($q) => $q->orderBy('code')])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhereHas('branches', fn ($b) => $b
+                            ->where('name', 'like', "%{$search}%")
+                            ->orWhere('code', 'like', "%{$search}%"));
+                });
+            })
+            ->when($branchId !== null, fn ($query) => $query->whereHas('branches', fn ($b) => $b->where('id', $branchId)))
+            ->orderBy('name')
+            ->get()
+            ->map(function (Company $company): array {
+                $controls = $this->resolver->forCompany($company->id);
+                $enabledCount = collect($controls['modules'])->where('is_enabled', true)->count();
+                $totalModules = count($controls['modules']);
+
+                return [
+                    'company' => $company,
+                    'controls' => $controls,
+                    'enabled_modules' => $enabledCount,
+                    'total_modules' => $totalModules,
+                ];
+            })
+            ->filter(function (array $row) use ($modeFilter, $statusFilter): bool {
+                if ($modeFilter !== '' && $row['controls']['business_mode'] !== $modeFilter) {
+                    return false;
+                }
+                if ($statusFilter !== '' && $row['controls']['operational_status'] !== $statusFilter) {
+                    return false;
+                }
+
+                return true;
+            })
+            ->values();
+
+        $allBranches = Branch::query()
+            ->with('company:id,code,name')
+            ->orderBy('code')
+            ->get(['id', 'company_id', 'code', 'name']);
 
         return view('superadmin.index', [
             'companies' => $companies,
+            'allBranches' => $allBranches,
             'businessModes' => config('superadmin.business_modes', []),
             'statuses' => config('superadmin.operational_statuses', []),
+            'filters' => [
+                'q' => $search,
+                'business_mode' => $modeFilter,
+                'operational_status' => $statusFilter,
+                'branch_id' => $branchId,
+            ],
         ]);
     }
 

@@ -2,10 +2,62 @@
     <x-page-header
         title="Super-Admin Control Plane"
         subtitle="Customize business modes (B2B/Mill/Job-Work), module kill-switches, tenant limits, and formal rule overrides per company (stored in x_* control tables)."
-    />
+    >
+        <x-slot name="actions">
+            <a href="{{ route('dashboard') }}" class="btn-secondary">Open Main ERP</a>
+        </x-slot>
+    </x-page-header>
+
+    {{-- Companies & Branches Category Filter --}}
+    <x-card class="mb-5">
+        <form method="GET" action="{{ route('superadmin.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div>
+                <label class="label" for="sa_q">Search Company / Branch</label>
+                <input id="sa_q" name="q" type="search" value="{{ $filters['q'] }}"
+                       placeholder="Name or code…" class="field">
+            </div>
+
+            <div>
+                <label class="label" for="sa_branch_id">Filter by Branch</label>
+                <select id="sa_branch_id" name="branch_id" class="field">
+                    <option value="">All branches</option>
+                    @foreach ($allBranches as $branch)
+                        <option value="{{ $branch->id }}" @selected($filters['branch_id'] === $branch->id)>
+                            {{ $branch->code }} — {{ $branch->name }} ({{ $branch->company?->code }})
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="label" for="sa_mode">Business Mode</label>
+                <select id="sa_mode" name="business_mode" class="field">
+                    <option value="">All modes</option>
+                    @foreach ($businessModes as $key => $label)
+                        <option value="{{ $key }}" @selected($filters['business_mode'] === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="label" for="sa_status">Status</label>
+                <select id="sa_status" name="operational_status" class="field">
+                    <option value="">All statuses</option>
+                    @foreach ($statuses as $key => $label)
+                        <option value="{{ $key }}" @selected($filters['operational_status'] === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="flex items-end gap-2">
+                <button type="submit" class="btn-primary flex-1 justify-center">Filter</button>
+                <a href="{{ route('superadmin.index') }}" class="btn-secondary">Clear</a>
+            </div>
+        </form>
+    </x-card>
 
     @if ($companies->isEmpty())
-        <x-empty title="No companies yet" description="Create a company in Organisation first, then configure its Super-Admin controls here." icon="shield" />
+        <x-empty title="No matching companies" description="Try clearing your branch/mode filters or create a company in Organisation first." icon="shield" />
     @else
         <div class="erp-card overflow-hidden">
             <div class="overflow-x-auto">
@@ -13,6 +65,7 @@
                     <thead>
                         <tr>
                             <th>Company</th>
+                            <th>Branches</th>
                             <th>Business Mode</th>
                             <th>Status</th>
                             <th>Active Modules</th>
@@ -32,6 +85,19 @@
                                 <td>
                                     <div class="font-semibold text-surface-ink">{{ $company->name }}</div>
                                     <div class="text-xs text-surface-soft">{{ $company->code }}</div>
+                                </td>
+                                <td>
+                                    @if ($company->branches->isEmpty())
+                                        <span class="text-xs text-surface-soft">No branches</span>
+                                    @else
+                                        <div class="flex flex-wrap gap-1">
+                                            @foreach ($company->branches as $branch)
+                                                <span class="pill pill-neutral" title="{{ $branch->name }}">
+                                                    {{ $branch->code }} · {{ $branch->name }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </td>
                                 <td>
                                     <span class="pill pill-info">{{ $businessModes[$mode] ?? $mode }}</span>
