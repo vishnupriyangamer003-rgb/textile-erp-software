@@ -38,6 +38,8 @@ use App\Http\Controllers\Sales\DispatchController;
 use App\Http\Controllers\Sales\SalesAllocationController;
 use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
+use App\Http\Controllers\Ui\FloorConsoleController;
+use App\Http\Controllers\Ui\GlobalSearchController;
 use App\Http\Controllers\Units\PackageController;
 use App\Http\Controllers\Units\UnitController;
 use App\Http\Controllers\Wip\WipAssignmentController;
@@ -140,6 +142,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('permission:units.view')->group(function () {
             Route::get('/', [PackageController::class, 'index'])->name('index');
             Route::get('create', [PackageController::class, 'create'])->name('create');
+            Route::get('{package}/slip', [FloorConsoleController::class, 'packageSlip'])->name('slip');
             Route::get('{package}', [PackageController::class, 'show'])->name('show');
         });
 
@@ -457,6 +460,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::middleware('permission:production.view')->group(function () {
             Route::get('orders', [ProductionOrderController::class, 'index'])->name('orders.index');
+            Route::get('orders/{production_order}/slip', [FloorConsoleController::class, 'jobCardSlip'])->name('orders.slip');
             Route::get('orders/{production_order}', [ProductionOrderController::class, 'show'])->name('orders.show');
             Route::get('stages', [ProductionStageController::class, 'index'])->name('stages.index');
             Route::get('attachments/{attachment}/download', [ProductionAttachmentController::class, 'download'])->name('attachments.download');
@@ -584,6 +588,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [NotificationController::class, 'index'])->name('index');
         Route::post('{notification}/read', [NotificationController::class, 'markRead'])->name('read');
         Route::post('read-all', [NotificationController::class, 'markAllRead'])->name('read_all');
+    });
+
+    Route::get('search', GlobalSearchController::class)->name('search');
+
+    Route::prefix('floor')->name('floor.')->group(function () {
+        Route::get('/', [FloorConsoleController::class, 'index'])->name('index');
+        Route::get('lookup', [FloorConsoleController::class, 'lookup'])->name('lookup');
     });
 });
 

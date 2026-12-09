@@ -17,6 +17,7 @@ return [
         'label' => 'Overview',
         'items' => [
             ['label' => 'Dashboard', 'route' => 'dashboard', 'icon' => 'grid', 'permission' => null],
+            ['label' => 'Shop floor', 'route' => 'floor.index', 'active' => 'floor.*', 'icon' => 'layers', 'permission' => null],
             ['label' => 'Approvals queue', 'route' => 'approvals.index', 'active' => 'approvals.*', 'icon' => 'check', 'permission' => 'approvals.approve', 'accent' => 'purchase'],
         ],
     ],
