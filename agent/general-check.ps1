@@ -6,7 +6,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 
-$php = 'D:\xampp\php\php.exe'
+. "$PSScriptRoot\env.ps1"   # auto-locate PHP (PATH → XAMPP → registry)
+
+$php = Get-PhpExe
+if (-not $php) { $php = 'D:\xampp\php\php.exe' }  # falls through to the "FAIL: PHP not found" check below
 $failures = @()
 
 function Step-Header([string]$title) {
