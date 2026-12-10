@@ -62,6 +62,9 @@ use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
 use App\Models\SalesProductionRequirement;
 use App\Models\Section;
+use App\Models\Staff;
+use App\Models\StaffExpense;
+use App\Models\StaffSalary;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\UnitCategory;
@@ -156,6 +159,10 @@ return [
         // Phase 11 - controls (ExportJob & ErpNotification are operational logs)
         DocumentSequence::class,
         ApprovalRequest::class,
+        // Phase 22 - staff, payroll and HR expenses
+        Staff::class,
+        StaffSalary::class,
+        StaffExpense::class,
     ],
 
     /*
@@ -245,5 +252,8 @@ return [
         ProductionStageRejection::class => 'production_stage_rejection',
         DocumentSequence::class => 'document_sequence',
         ApprovalRequest::class => 'approval_request',
+        Staff::class => 'staff',
+        StaffSalary::class => 'staff_salary',
+        StaffExpense::class => 'staff_expense',
     ],
 ];

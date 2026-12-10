@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\CompanyScoped;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A person working at the mill (PLAN Phase 22).
+ *
+ * Company-scoped like every master: a tenant only ever sees its own staff.
+ * `user_id` is an OPTIONAL link to a software login — floor workers without
+ * an account are still tracked, and linked staff can be given a role from
+ * the detail page (Phase 22.3). Staff with salary/expense history are
+ * deactivated instead of deleted, because the history must outlive them.
+ */
+class Staff extends Model
+{
+    use CompanyScoped;
+
+    protected $fillable = [
+        'company_id',
+        'user_id',
+        'code',
+        'name',
+        'phone',
+        'designation',
+        'join_date',
+        'is_active',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'company_id' => 'integer',
+            'user_id' => 'integer',
+            'join_date' => 'date',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /** The optional software login this person is linked to. */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function salaries(): HasMany
+    {
+        return $this->hasMany(StaffSalary::class);
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(StaffExpense::class);
+    }
+}
