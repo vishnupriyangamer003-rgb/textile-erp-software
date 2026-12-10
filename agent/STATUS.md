@@ -9,14 +9,20 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–18 ✅ COMPLETE · Phases 19–24 queued (`PLAN.md` v1.47)** |
-| Code written | Phase 1–18 complete (`config/superadmin.php`, 11 `x_*` migrations & `App\Models\SuperAdmin\*`, `SuperAdminControlResolver`/`SuperAdminStudioResolver`/`SuperAdminDocumentTemplateResolver`, `SuperAdminControlService`/`SuperAdminStudioService`/`SuperAdminDocumentTemplateService`, `EnsureSuperAdmin`, `EnforceTenantControls`, quota hooks, `/superadmin/*` console + Software Studio builder + Printable Document Studio) |
-| Tests | **551 passed / 10,849 assertions**, Pint clean, `npm run build` green, all 100 migrations `Ran` (`textilerp`) |
+| Phase | **0–19 ✅ COMPLETE · Phases 20–24 queued (`PLAN.md` v1.48)** |
+| Code written | Phase 1–19 complete (`config/superadmin.php`, 12 `x_*` migrations & `App\Models\SuperAdmin\*`, `TrashService` + `TrashController` + `trash:purge`, `SuperAdminControlResolver`/`SuperAdminStudioResolver`/`SuperAdminDocumentTemplateResolver`, `SuperAdminControlService`/`SuperAdminStudioService`/`SuperAdminDocumentTemplateService`, `EnsureSuperAdmin`, `EnforceTenantControls`, quota hooks, `/superadmin/*` console + Software Studio + Printable Document Studio + Trash Retention/Backups) |
+| Tests | **555 passed / 10,890 assertions**, Pint clean, `npm run build` green, all 101 migrations `Ran` (`textilerp`) |
 | Blockers | none |
 | Last updated | 2026-12-10 |
 
 ## WHERE I STOPPED
-**Phases 0–18 ✅ COMPLETE · Phases 19–24 planned in `PLAN.md` v1.47 (split into 6 focused phases: P19 Trash/Restore/Backup, P20 Per-Company DB & Cache Clear, P21 Menu Search & 3-Month Activity Log, P22 Staff Management, P23 Company CRUD Switch, P24 Human-Error Sweep & Ergonomics). Next: Phase 19 (`19.1`).**
+**Phases 0–19 ✅ COMPLETE · Phase 19 (Trash, Restore & Permanent JSON Backup Retention) closed this session — `TrashRestoreTest` (4 tests / 33 assertions) green, full suite 555/10,890, Pint clean, `npm run build` green, `2026_12_10_100000_create_x_retention_settings_table` `DONE` on `textilerp`. Next: Phase 20 (`20.1` — Manual Per-Company DB Config & One-Click Cache Clear).**
+
+### Phase 19 — Trash, Restore & Permanent JSON Backup Retention — ✅ COMPLETE (this checkpoint)
+- **Schema & Model:** `2026_12_10_100000_create_x_retention_settings_table` (`x_retention_settings`: `company_id` unique, `trash_days` default `30`, `updated_by`) + `App\Models\SuperAdmin\XRetentionSetting` behind `config('superadmin.connection')`.
+- **Service & Command:** `App\Services\TrashService` (lists soft-deleted `Supplier`, `Customer`, `PurchaseOrder`, `SalesOrder`, `Attachment` with `AuditLog` actor & expiry; `restore()`; `createBackup()` / `forceDeleteWithBackup()` keeping permanent JSON files under `trash-backups/{company}/{type}/` and aborting if missing; `purgeExpired()` writing `x_control_audits`) + `App\Console\Commands\PurgeExpiredTrash` (`trash:purge {--company=}`).
+- **UI & Routes:** `TrashController` (`trash.index`, `trash.restore`, `trash.force-delete` under `permission:settings.view`/`settings.update`), `resources/views/trash/index.blade.php`, Administration sidebar link `"Trash & restore"`, and Super-Admin retention/backup download UI in `ControlPlaneController` + `superadmin/show.blade.php`.
+- **Tests:** `TrashRestoreTest` (4 tests / 33 assertions) — soft-delete/restore, mandatory permanent JSON backup + download, `trash:purge` retention & missing-backup guard, cross-company `404` isolation & non-`super-admin` `403` gates. **Suite: 555 passed / 10,890 assertions, Pint clean, `npm run build` green.**
 
 ### Phase 18 — Operational Bills, Receipts & 4-Preset Printable UI — ✅ COMPLETE (this checkpoint)
 - **Schema:** migration `2026_12_09_800000_create_x_document_templates_table` — `x_document_templates` one row per `(company_id, doc_type)` (`xdt_company_doc_uniq`), `template_preset` (`classic_a4` / `modern_minimal_saas` / `thermal_80mm` / `detailed_traceability`), `paper_size` (A4/A5/80mm), `accent_color`, 4 boolean toggles (`show_qr_barcode`, `show_signature_box`, `show_batch_lot`, `show_gst_header_fields`), `header_note`, `footer_terms`; `App\Models\SuperAdmin\XDocumentTemplate` (`DOC_TYPES`/`PRESETS`/`PAPER_SIZES` constants) behind `config('superadmin.connection')`.
