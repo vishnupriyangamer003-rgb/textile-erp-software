@@ -9,14 +9,14 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–18 ✅ COMPLETE · Phase 19 queued (`PLAN.md` v1.46 — 19.1 → 19.10)** |
+| Phase | **0–18 ✅ COMPLETE · Phases 19–24 queued (`PLAN.md` v1.47)** |
 | Code written | Phase 1–18 complete (`config/superadmin.php`, 11 `x_*` migrations & `App\Models\SuperAdmin\*`, `SuperAdminControlResolver`/`SuperAdminStudioResolver`/`SuperAdminDocumentTemplateResolver`, `SuperAdminControlService`/`SuperAdminStudioService`/`SuperAdminDocumentTemplateService`, `EnsureSuperAdmin`, `EnforceTenantControls`, quota hooks, `/superadmin/*` console + Software Studio builder + Printable Document Studio) |
 | Tests | **551 passed / 10,849 assertions**, Pint clean, `npm run build` green, all 100 migrations `Ran` (`textilerp`) |
 | Blockers | none |
 | Last updated | 2026-12-10 |
 
 ## WHERE I STOPPED
-**Phases 0–18 ✅ COMPLETE · Phase 19 (Human-Scale Safety Net: Trash/Restore, Manual Per-Company DB, Super-Admin Cache Clear, Human-Error Sweep, Human-Easy Ergonomics, Menu Search, 3-Month Activity Log, Staff Management & Company CRUD On/Off Switch) planned in `PLAN.md` v1.46 (`19.1 → 19.10`) with `/grill-me` decisions locked. Next: 19.1 Trash, Restore & Safe Permanent Delete.**
+**Phases 0–18 ✅ COMPLETE · Phases 19–24 planned in `PLAN.md` v1.47 (split into 6 focused phases: P19 Trash/Restore/Backup, P20 Per-Company DB & Cache Clear, P21 Menu Search & 3-Month Activity Log, P22 Staff Management, P23 Company CRUD Switch, P24 Human-Error Sweep & Ergonomics). Next: Phase 19 (`19.1`).**
 
 ### Phase 18 — Operational Bills, Receipts & 4-Preset Printable UI — ✅ COMPLETE (this checkpoint)
 - **Schema:** migration `2026_12_09_800000_create_x_document_templates_table` — `x_document_templates` one row per `(company_id, doc_type)` (`xdt_company_doc_uniq`), `template_preset` (`classic_a4` / `modern_minimal_saas` / `thermal_80mm` / `detailed_traceability`), `paper_size` (A4/A5/80mm), `accent_color`, 4 boolean toggles (`show_qr_barcode`, `show_signature_box`, `show_batch_lot`, `show_gst_header_fields`), `header_note`, `footer_terms`; `App\Models\SuperAdmin\XDocumentTemplate` (`DOC_TYPES`/`PRESETS`/`PAPER_SIZES` constants) behind `config('superadmin.connection')`.

@@ -39,7 +39,7 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 
 ---
 
-## Current Module Status (Phases 0–18 Live · Phase 19 Planned)
+## Current Module Status (Phases 0–18 Live · Phases 19–24 Planned)
 
 | Phase | Module | Plain-English Meaning | Status |
 |---|---|---|---|
@@ -61,7 +61,12 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 | **16** | Super-Admin Control Plane (Extra) | Customize B2B/mill modes, formal rule/formula overrides, limits & module controls (`x_*` tables in `textilerp`) | ✅ Live |
 | **17** | Super-Admin Software Studio (Extra) | E-com-style custom extra sidebar menus, company branding/colours, custom form fields & dashboard widgets (`x_*`) | ✅ Live |
 | **18** | Bills & Receipts 4-Preset Print UI (Extra) | Super-Admin printable document studio: 4 design presets, paper/QR/signature/batch toggles & live WYSIWYG preview for GRNs, dispatch bills, PO slips & job cards (`x_document_templates`) | ✅ Live |
-| **19** | Human-Scale Safety Net (Extra) | Trash & Restore (with permanent JSON backups & retention), manual per-company DB config, Super-Admin cache clear, 3-month activity log, menu search, Staff Management (salary/role/expense), Company CRUD On/Off display-only switch & human-error test hardening | ⏳ Next |
+| **19** | Trash, Restore & Backup Retention (Extra) | Unified `/trash` restore + permanent JSON backups on disk + Super-Admin retention days (`x_retention_settings`) | ⏳ Next |
+| **20** | Per-Company DB & Cache Clear (Extra) | Manual separated DB config + safe Test Connection (`x_company_connections`) & Super-Admin one-click cache clear | ⏳ Planned |
+| **21** | Menu Search & 3-Month Activity Log (Extra) | Sidebar menu search for all logins + 3-month Super-Admin activity log with user/company/date filters & CSV | ⏳ Planned |
+| **22** | Staff Management (Extra) | Dedicated `Staff` module (`staff`, `staff_salaries`, `staff_expenses`), company-split button, role link & detail view | ⏳ Planned |
+| **23** | Company CRUD On/Off Switch (Extra) | Display/report-only mode (`allow_crud`) hiding Create/Edit/Delete buttons while keeping View/Reports/Print/Export active | ⏳ Planned |
+| **24** | Human-Error & Ergonomics Pass (Extra) | All-login human-error test sweep & fixes + screen-by-screen plain-English ergonomics polish | ⏳ Planned |
 
 ---
 
