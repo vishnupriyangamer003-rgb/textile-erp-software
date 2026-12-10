@@ -39,7 +39,7 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 
 ---
 
-## Current Module Status (Phases 0–19 Live · Phases 20–24 Planned)
+## Current Module Status (Phases 0–24 ✅ Live)
 
 | Phase | Module | Plain-English Meaning | Status |
 |---|---|---|---|
@@ -65,8 +65,8 @@ TextileERP connects your **Purchasing, Quality Testing, Store/Godowns, Formulas 
 | **20** | Per-Company DB & Cache Clear (Extra) | Manual separated DB config + safe Test Connection (`x_company_connections`) & Super-Admin one-click cache clear | ✅ Live |
 | **21** | Menu Search & 3-Month Activity Log (Extra) | Sidebar menu search for all logins + 3-month Super-Admin activity log with user/company/date filters & CSV | ✅ Live |
 | **22** | Staff Management (Extra) | Dedicated `Staff` module (`staff`, `staff_salaries`, `staff_expenses`), company-split button, role link & detail view | ✅ Live |
-| **23** | Company CRUD On/Off Switch (Extra) | Display/report-only mode (`allow_crud`) hiding Create/Edit/Delete buttons while keeping View/Reports/Print/Export active | ⏳ Next |
-| **24** | Human-Error & Ergonomics Pass (Extra) | All-login human-error test sweep & fixes + screen-by-screen plain-English ergonomics polish | ⏳ Planned |
+| **23** | Company CRUD On/Off Switch (Extra) | Display/report-only mode (`allow_crud`) hiding Create/Edit/Delete buttons while keeping View/Reports/Print/Export active | ✅ Live |
+| **24** | Human-Error & Ergonomics Pass (Extra) | All-login human-error test sweep & fixes + screen-by-screen plain-English ergonomics polish | ✅ Live |
 
 ---
 
