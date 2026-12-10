@@ -122,6 +122,7 @@ class ControlPlaneController extends Controller
         $validated = $request->validate([
             'business_mode' => ['required', 'string', Rule::in(XBusinessProfile::MODES)],
             'operational_status' => ['required', 'string', Rule::in(XBusinessProfile::STATUSES)],
+            'allow_crud' => ['sometimes', 'boolean'],
             'min_bulk_order_qty' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
             'reason' => ['required', 'string', 'max:500'],
@@ -133,6 +134,9 @@ class ControlPlaneController extends Controller
                 [
                     'business_mode' => $validated['business_mode'],
                     'operational_status' => $validated['operational_status'],
+                    // Absent = keep it on (safe default); the form always posts
+                    // a hidden 0 so an unchecked box really switches CRUD off.
+                    'allow_crud' => $request->boolean('allow_crud', true),
                     'min_bulk_order_qty' => $validated['min_bulk_order_qty'] ?? null,
                     'require_pack_only_dispatch' => $request->boolean('require_pack_only_dispatch'),
                     'require_partner_approval' => $request->boolean('require_partner_approval'),

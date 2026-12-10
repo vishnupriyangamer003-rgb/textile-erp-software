@@ -24,6 +24,7 @@ class SuperAdminControlResolver
      * @return array{
      *     business_mode: string,
      *     operational_status: string,
+     *     allow_crud: bool,
      *     min_bulk_order_qty: ?float,
      *     require_pack_only_dispatch: bool,
      *     require_partner_approval: bool,
@@ -69,6 +70,7 @@ class SuperAdminControlResolver
             return [
                 'business_mode' => $profile?->business_mode ?? $defaults['business_mode'],
                 'operational_status' => $profile?->operational_status ?? $defaults['operational_status'],
+                'allow_crud' => $profile === null ? $defaults['allow_crud'] : (bool) $profile->allow_crud,
                 'min_bulk_order_qty' => $profile?->min_bulk_order_qty !== null ? (float) $profile->min_bulk_order_qty : null,
                 'require_pack_only_dispatch' => (bool) ($profile?->require_pack_only_dispatch ?? false),
                 'require_partner_approval' => (bool) ($profile?->require_partner_approval ?? false),
@@ -102,6 +104,16 @@ class SuperAdminControlResolver
     public function operationalStatus(?int $companyId): string
     {
         return $this->forCompany($companyId)['operational_status'];
+    }
+
+    /**
+     * Phase 23 — display/report-only mode. True (the default) means the
+     * company may create, edit and delete; false hides those controls and
+     * blocks every non-GET write for its users.
+     */
+    public function isCrudAllowed(?int $companyId): bool
+    {
+        return $this->forCompany($companyId)['allow_crud'];
     }
 
     public function isModuleEnabled(?int $companyId, string $moduleKey): bool
@@ -165,6 +177,7 @@ class SuperAdminControlResolver
         return [
             'business_mode' => XBusinessProfile::MODE_STANDARD_MILL,
             'operational_status' => XBusinessProfile::STATUS_ACTIVE,
+            'allow_crud' => true,
             'min_bulk_order_qty' => null,
             'require_pack_only_dispatch' => false,
             'require_partner_approval' => false,

@@ -44,6 +44,7 @@ class XBusinessProfile extends Model
         'company_id',
         'business_mode',
         'operational_status',
+        'allow_crud',
         'min_bulk_order_qty',
         'require_pack_only_dispatch',
         'require_partner_approval',
@@ -56,6 +57,7 @@ class XBusinessProfile extends Model
     {
         return [
             'min_bulk_order_qty' => 'decimal:6',
+            'allow_crud' => 'boolean',
             'require_pack_only_dispatch' => 'boolean',
             'require_partner_approval' => 'boolean',
             'custom_labels' => 'array',

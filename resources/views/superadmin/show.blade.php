@@ -57,6 +57,22 @@
                     </label>
                 </div>
 
+                <div class="space-y-2 text-sm">
+                    <label class="flex items-start gap-2">
+                        {{-- hidden 0 first: an unchecked box must post allow_crud=0, not vanish from the request --}}
+                        <input type="hidden" name="allow_crud" value="0">
+                        <input type="checkbox" name="allow_crud" value="1"
+                               @checked(old('allow_crud', $controls['allow_crud'])) class="mt-0.5 rounded border-surface-line">
+                        <span>
+                            Allow Create / Edit / Delete (CRUD) for this company
+                            <span class="block text-xs text-surface-soft">
+                                Turn OFF for display-only mode: Create/Edit/Delete buttons disappear and writes are
+                                refused, while viewing, reports, printing and CSV/PDF export keep working.
+                            </span>
+                        </span>
+                    </label>
+                </div>
+
                 <div>
                     <label class="label" for="profile_reason">Change reason (required)</label>
                     <input id="profile_reason" name="reason" type="text" required placeholder="e.g. Enable B2B wholesale mode" class="field">

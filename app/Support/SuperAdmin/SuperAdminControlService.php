@@ -33,6 +33,7 @@ class SuperAdminControlService
             $before = $profile->exists ? $profile->only([
                 'business_mode',
                 'operational_status',
+                'allow_crud',
                 'min_bulk_order_qty',
                 'require_pack_only_dispatch',
                 'require_partner_approval',
@@ -42,6 +43,7 @@ class SuperAdminControlService
             $profile->fill([
                 'business_mode' => $data['business_mode'] ?? XBusinessProfile::MODE_STANDARD_MILL,
                 'operational_status' => $data['operational_status'] ?? XBusinessProfile::STATUS_ACTIVE,
+                'allow_crud' => (bool) ($data['allow_crud'] ?? true),
                 'min_bulk_order_qty' => $data['min_bulk_order_qty'] ?? null,
                 'require_pack_only_dispatch' => (bool) ($data['require_pack_only_dispatch'] ?? false),
                 'require_partner_approval' => (bool) ($data['require_partner_approval'] ?? false),
@@ -53,6 +55,7 @@ class SuperAdminControlService
             $this->recordAudit($company->id, $actor->id, 'business_profile', $before === null ? 'created' : 'updated', $before, $profile->only([
                 'business_mode',
                 'operational_status',
+                'allow_crud',
                 'min_bulk_order_qty',
                 'require_pack_only_dispatch',
                 'require_partner_approval',
