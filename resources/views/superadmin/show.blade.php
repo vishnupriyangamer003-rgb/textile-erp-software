@@ -212,6 +212,114 @@
                 <button type="submit" class="btn-primary">Save rule overrides</button>
             </form>
         </x-card>
+
+        {{-- 5. Per-Company Database Connection --}}
+        <x-card title="5. Per-Company Database Connection (x_company_connections)">
+            <div class="mb-4 space-y-2 text-sm">
+                @if ($connection === null)
+                    <span class="pill pill-neutral">Not configured — this company uses the default database</span>
+                @elseif ($connection->is_active)
+                    <span class="pill pill-success">Active — company data goes to <code>{{ $connection->database }}</code></span>
+                @else
+                    <span class="pill pill-warning">Saved but switched off — using the default database</span>
+                @endif
+
+                <p class="text-xs text-surface-soft">
+                    Manual setup only: create the database yourself first (see <code>agent/RUNBOOK.md</code> §4),
+                    enter its details below, save, then press <strong>Test connection</strong>. The software never
+                    creates, changes or drops a database.
+                </p>
+
+                @if ($connection !== null && $connection->last_tested_at !== null)
+                    <p class="text-xs text-surface-soft">
+                        Last test {{ $connection->last_tested_at->format('Y-m-d H:i') }} ·
+                        <span class="{{ $connection->last_test_status === \App\Models\SuperAdmin\XCompanyConnection::STATUS_OK ? 'text-emerald-600' : 'text-rose-600' }}">
+                            {{ $connection->last_test_status }}
+                        </span>
+                    </p>
+                    <p class="rounded-lg border border-surface-line p-2 text-xs text-surface-soft">{{ $connection->last_test_message }}</p>
+                @endif
+            </div>
+
+            @if ($errors->any())
+                <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700">
+                    <ul class="list-inside list-disc space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('superadmin.connection.update', $company) }}" class="space-y-4">
+                @csrf
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="label" for="conn_driver">Database type</label>
+                        <select id="conn_driver" name="driver" class="field">
+                            <option value="mysql" @selected(old('driver', $connection?->driver ?? 'mysql') === 'mysql')">MySQL / MariaDB (XAMPP)</option>
+                            <option value="mariadb" @selected(old('driver', $connection?->driver) === 'mariadb')">MariaDB (dedicated driver)</option>
+                            <option value="sqlite" @selected(old('driver', $connection?->driver) === 'sqlite')">SQLite file</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label" for="conn_port">Port</label>
+                        <input id="conn_port" name="port" type="number" min="1" max="65535"
+                               value="{{ old('port', $connection?->port ?? 3306) }}" class="field">
+                    </div>
+                    <div>
+                        <label class="label" for="conn_host">Host</label>
+                        <input id="conn_host" name="host" type="text" maxlength="191" placeholder="127.0.0.1"
+                               value="{{ old('host', $connection?->host ?? '127.0.0.1') }}" class="field">
+                    </div>
+                    <div>
+                        <label class="label" for="conn_database">Database name (file path for SQLite)</label>
+                        <input id="conn_database" name="database" type="text" maxlength="191" required
+                               placeholder="textile_erp_alpha" value="{{ old('database', $connection?->database) }}" class="field">
+                    </div>
+                    <div>
+                        <label class="label" for="conn_username">Username</label>
+                        <input id="conn_username" name="username" type="text" maxlength="64" placeholder="root"
+                               value="{{ old('username', $connection?->username) }}" class="field">
+                    </div>
+                    <div>
+                        <label class="label" for="conn_password">Password</label>
+                        <input id="conn_password" name="password" type="password" maxlength="500" autocomplete="new-password"
+                               placeholder="{{ $connection !== null && $connection->getRawOriginal('password') !== null
+                                   ? 'Leave blank to keep the saved password'
+                                   : 'Database password' }}" class="field">
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 text-sm">
+                    <input type="hidden" name="is_active" value="0">
+                    <input type="checkbox" name="is_active" value="1"
+                           @checked(old('is_active', $connection?->is_active ?? false)) class="rounded border-surface-line">
+                    <span>Use this database for {{ $company->name }} (switch off to fall back to the default database)</span>
+                </label>
+
+                <p class="text-xs text-surface-soft">
+                    Connection name: <code>{{ $connection?->connection_name ?? $connectionName }}</code> (assigned automatically).
+                </p>
+
+                <div>
+                    <label class="label" for="conn_reason">Change reason (required)</label>
+                    <input id="conn_reason" name="reason" type="text" required
+                           placeholder="e.g. Company Alpha moved to its own database" class="field">
+                </div>
+
+                <button type="submit" class="btn-primary">Save connection</button>
+            </form>
+
+            <form method="POST" action="{{ route('superadmin.connection.test', $company) }}" class="mt-3">
+                @csrf
+                <button type="submit" class="btn-secondary">Test connection</button>
+                <span class="ml-2 text-xs text-surface-soft">
+                    Read-only: runs <code>SELECT 1</code> and counts tables — it never creates, changes or drops anything.
+                </span>
+            </form>
+        </x-card>
     </div>
 
     {{-- Immutable x_control_audits trail --}}

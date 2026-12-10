@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\SuperAdmin\XBusinessProfile;
+use App\Models\SuperAdmin\XCompanyConnection;
 use App\Models\SuperAdmin\XControlAudit;
 use App\Models\SuperAdmin\XRetentionSetting;
 use App\Services\TrashService;
@@ -111,6 +112,8 @@ class ControlPlaneController extends Controller
             'toggleableModules' => config('superadmin.toggleable_modules', []),
             'retentionDays' => $this->trashService->retentionDays($company->id),
             'trashBackups' => $this->trashService->listBackups($company->id),
+            'connection' => XCompanyConnection::query()->where('company_id', $company->id)->first(),
+            'connectionName' => XCompanyConnection::nameFor((int) $company->id),
         ]);
     }
 

@@ -38,6 +38,7 @@ use App\Http\Controllers\Sales\DispatchController;
 use App\Http\Controllers\Sales\SalesAllocationController;
 use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
+use App\Http\Controllers\SuperAdmin\CompanyConnectionController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
 use App\Http\Controllers\SuperAdmin\StudioController;
 use App\Http\Controllers\SuperAdmin\TemplateController;
@@ -788,4 +789,9 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
         Route::get('companies/{company}/templates', [TemplateController::class, 'show'])->name('templates.show');
         Route::get('companies/{company}/templates/preview', [TemplateController::class, 'preview'])->name('templates.preview');
         Route::put('companies/{company}/templates', [TemplateController::class, 'update'])->name('templates.update');
+
+        // Phase 20 — manual per-company database config + read-only test.
+        Route::post('companies/{company}/connection', [CompanyConnectionController::class, 'update'])->name('connection.update');
+        Route::post('companies/{company}/connection/test', [CompanyConnectionController::class, 'test'])->name('connection.test');
+
     });
