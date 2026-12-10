@@ -38,6 +38,7 @@ use App\Http\Controllers\Sales\DispatchController;
 use App\Http\Controllers\Sales\SalesAllocationController;
 use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
+use App\Http\Controllers\SuperAdmin\ActivityController;
 use App\Http\Controllers\SuperAdmin\CompanyConnectionController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
 use App\Http\Controllers\SuperAdmin\MaintenanceController;
@@ -797,4 +798,7 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
 
         // Phase 20 — one-click cache clear (sessions and queues stay intact).
         Route::post('cache/clear', [MaintenanceController::class, 'clearCache'])->name('cache.clear');
+
+        // Phase 21 — 3-month Super-Admin activity diary (both audit trails).
+        Route::get('activity', [ActivityController::class, 'index'])->name('activity');
     });

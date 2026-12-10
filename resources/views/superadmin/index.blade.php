@@ -4,6 +4,7 @@
         subtitle="Customize business modes (B2B/Mill/Job-Work), module kill-switches, tenant limits, and formal rule overrides per company (stored in x_* control tables)."
     >
         <x-slot name="actions">
+            <a href="{{ route('superadmin.activity') }}" class="btn-secondary">Activity log</a>
             <a href="{{ route('dashboard') }}" class="btn-secondary">Open Main ERP</a>
         </x-slot>
     </x-page-header>
