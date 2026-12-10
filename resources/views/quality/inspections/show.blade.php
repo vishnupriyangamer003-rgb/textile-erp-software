@@ -97,7 +97,7 @@
                         description="This inspection has no standard attached, so nothing is being measured yet."
                         icon="ruler"
                     />
-                @else
+                @elseif (crudEnabled())
                     <form method="post" action="{{ route('quality.inspections.results.store', $inspection) }}">
                         @csrf
 
@@ -194,10 +194,15 @@
                             </div>
                         @endif
                     </form>
+                @else
+                    {{-- Phase 23 — display-only mode: readings stay visible, never re-entered. --}}
+                    <p class="px-4 py-3 text-sm text-surface-soft">
+                        Display-only mode — readings cannot be entered while Create/Edit/Delete are switched off.
+                    </p>
                 @endif
             </x-card>
 
-            @if ($isDraft)
+            @if ($isDraft && crudEnabled())
                 <x-card title="Sign off" class="mt-6">
                     <p class="mb-4 text-sm text-surface-soft">
                         The quantities must balance: <span class="font-mono">accepted + rejected + held = {{ $fmt($inspection->inspected_quantity) }}</span>

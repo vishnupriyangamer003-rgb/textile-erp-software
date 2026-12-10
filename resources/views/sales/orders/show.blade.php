@@ -25,7 +25,7 @@
     ];
 
     $isDraft = $so->status === 'draft';
-    $canDispatch = in_array($so->status, ['confirmed', 'partially_dispatched'], true);
+    $canDispatch = crudEnabled() && in_array($so->status, ['confirmed', 'partially_dispatched'], true);
 @endphp
 
 <x-app-layout :title="$so->so_number">

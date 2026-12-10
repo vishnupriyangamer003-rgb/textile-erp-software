@@ -28,6 +28,49 @@ class AppServiceProvider extends ServiceProvider
         // Default scope: no company (console, seeder, first run).
         // SetCurrentCompany overrides this with an instance for every web request.
         $this->app->bind(CurrentCompany::class, static fn () => CurrentCompany::none());
+
+        $this->registerCrudSwitchGate();
+    }
+
+    /**
+     * Phase 23 — display/report-only mode: while the ACTIVE company has
+     * `allow_crud = false`, every mutation ability is denied. That is what
+     * makes Create/Edit/Delete buttons and mutation forms disappear from the
+     * HTML app-wide (`@can` blocks and the sidebar both consult the Gate),
+     * instead of relying on each view remembering to check a flag.
+     *
+     * Registered in register(), NOT boot(): Spatie attaches its own
+     * Gate::before the first time the Gate resolves (during boot) and answers
+     * `true` for any permission the user already holds, which would
+     * short-circuit this check. Registering here puts this callback first;
+     * returning null leaves every other check — Spatie's permission lookup and
+     * the Super-Admin bypass — exactly as it was.
+     */
+    private function registerCrudSwitchGate(): void
+    {
+        Gate::before(static function (User $user, string $ability): ?bool {
+            if ($user->hasRole('super-admin')) {
+                return null;
+            }
+
+            if (! self::isMutationAbility($ability) || crudEnabled()) {
+                return null;
+            }
+
+            return false;
+        });
+    }
+
+    /** Abilities that create/change/remove data (reads and exports are not). */
+    private static function isMutationAbility(string $ability): bool
+    {
+        foreach (['.create', '.update', '.delete', '.adjust', '.approve'] as $suffix) {
+            if (str_ends_with($ability, $suffix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

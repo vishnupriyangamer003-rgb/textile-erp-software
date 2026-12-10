@@ -91,9 +91,13 @@
                     @if ($options->isEmpty())
                         <div class="px-5 py-4 text-sm text-surface-soft">
                             No completed inspection is linked to this lot yet —
-                            <a href="{{ route('quality.inspections.create', ['goods_receipt_item_id' => $line->id]) }}" class="text-brand-600 hover:underline dark:text-brand-400">
-                                open one for line {{ $line->line_no }}
-                            </a>.
+                            @if (crudEnabled())
+                                <a href="{{ route('quality.inspections.create', ['goods_receipt_item_id' => $line->id]) }}" class="text-brand-600 hover:underline dark:text-brand-400">
+                                    open one for line {{ $line->line_no }}
+                                </a>.
+                            @else
+                                an inspection must be opened first (display-only mode: Create is switched off).
+                            @endif
                             A disposition is refused without the inspection that decided the hold.
                         </div>
                     @else

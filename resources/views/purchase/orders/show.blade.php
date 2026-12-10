@@ -7,7 +7,7 @@
         default => 'pill-neutral',
     };
     $fmt = fn (float $value) => rtrim(rtrim(number_format($value, 6, '.', ''), '0'), '.');
-    $canReceive = in_array($po->status, ['approved', 'partially_received'], true);
+    $canReceive = crudEnabled() && in_array($po->status, ['approved', 'partially_received'], true);
 @endphp
 
 <x-app-layout :title="'PO '.$po->po_number">
