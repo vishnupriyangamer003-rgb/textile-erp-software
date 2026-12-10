@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -63,6 +64,19 @@ class LoginRequest extends FormRequest
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
+            ]);
+        }
+
+        $user = Auth::user();
+        if ($user instanceof User
+            && $user->company_id !== null
+            && ! $user->hasRole('super-admin')
+            && Company::query()->whereKey($user->company_id)->where('is_active', false)->exists()
+        ) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Your company account is currently inactive. Please contact the platform administrator.',
             ]);
         }
 

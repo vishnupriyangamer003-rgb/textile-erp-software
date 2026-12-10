@@ -1,13 +1,16 @@
 <?php
 
 use App\Http\Middleware\EnforceTenantControls;
+use App\Http\Middleware\PreventBackHistory;
 use App\Http\Middleware\ResolveTabAccount;
 use App\Http\Middleware\SetCurrentCompany;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,8 +26,26 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Resolves per-tab account (vault), active company scope, and Super-Admin tenant controls.
-        $middleware->web(append: [ResolveTabAccount::class, SetCurrentCompany::class, EnforceTenantControls::class]);
+        $middleware->web(append: [ResolveTabAccount::class, SetCurrentCompany::class, EnforceTenantControls::class, PreventBackHistory::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Phase 24.1 — stale CSRF token (419) turns into a friendly redirect with flash
+        // instead of a raw 419 Page Expired error page.
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($e->getStatusCode() !== 419) {
+                return null;
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Your session expired while the page was open. Please refresh and try again.',
+                ], 419);
+            }
+
+            $target = $request->user() ? url()->previous() : route('login');
+
+            return redirect()->to($target)
+                ->withInput($request->except(['password', 'password_confirmation', '_token']))
+                ->with('error', 'Your session expired while the page was open. Please try again.');
+        });
     })->create();
