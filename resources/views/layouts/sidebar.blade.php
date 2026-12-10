@@ -87,49 +87,119 @@
         </button>
     </div>
 
-    {{-- Navigation (already permission-filtered by AppLayout::navGroups()) --}}
-    <nav class="flex-1 overflow-y-auto px-3 pb-6 pt-2" aria-label="Main">
+    {{-- Navigation (already permission-filtered by AppLayout::navGroups()).
+
+         Menu search (PLAN Phase 21.1) runs entirely client-side over these
+         already-rendered, permission-gated items: it only hides and shows
+         what the server decided this user may see, so a hidden route can
+         never be revealed by searching for it. --}}
+    <nav class="flex-1 overflow-y-auto px-3 pb-6 pt-2" aria-label="Main"
+         x-data="{
+             q: '',
+             noMatch: false,
+             filter() {
+                 const root = document.getElementById('erp-sidebar');
+                 const term = this.q.trim().toLowerCase();
+                 const items = root.querySelectorAll('[data-menu-label]');
+                 let visible = 0;
+
+                 items.forEach((item) => {
+                     const hit = term === '' || item.dataset.menuLabel.toLowerCase().includes(term);
+                     item.style.display = hit ? '' : 'none';
+                     if (hit) visible += 1;
+                 });
+
+                 root.querySelectorAll('[data-menu-group]').forEach((group) => {
+                     const anyVisible = Array.from(group.querySelectorAll('[data-menu-label]'))
+                         .some((item) => item.style.display !== 'none');
+                     group.style.display = term === '' || anyVisible ? '' : 'none';
+                 });
+
+                 this.noMatch = term !== '' && visible === 0;
+             },
+             clear() {
+                 this.q = '';
+                 this.filter();
+             },
+         }"
+         @keydown.window="
+             if ($event.key === '/' && ! $event.metaKey && ! $event.ctrlKey && ! $event.altKey
+                 && ! ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+                 $event.preventDefault();
+                 $refs.menuSearch.focus();
+             }
+         "
+         @keydown.escape.window="if (document.activeElement === $refs.menuSearch) { clear(); }">
+
+        {{-- Filter box: `/` jumps here from anywhere, Escape clears it. --}}
+        <div class="relative mt-3 px-1">
+            <input x-ref="menuSearch" type="search" x-model="q" @input="filter()"
+                   placeholder="Search menus…  press / to focus"
+                   aria-label="Search menus"
+                   class="field w-full !pl-9 text-sm">
+            <x-icon name="search" :size="15"
+                    class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-surface-soft" />
+            <button type="button" x-show="q !== ''" x-cloak @click="clear()"
+                    aria-label="Clear menu search"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink">
+                <x-icon name="close" :size="14" />
+            </button>
+        </div>
+
+        <p x-show="noMatch" x-cloak class="px-3 pb-1 pt-2 text-xs text-surface-soft">
+            No menu matches '<span x-text="q"></span>'
+        </p>
+
         @foreach ($liveGroups as $group)
-            <div class="nav-group-label sidebar-label">{{ $group['label'] }}</div>
+            <div data-menu-group>
+                <div class="nav-group-label sidebar-label">{{ $group['label'] }}</div>
 
-            <div class="space-y-0.5">
-                @foreach ($group['items'] as $item)
-                    @php($isActive = request()->routeIs($item['active'] ?? $item['route']))
+                <div class="space-y-0.5">
+                    @foreach ($group['items'] as $item)
+                        @php($isActive = request()->routeIs($item['active'] ?? $item['route']))
 
-                    <a href="{{ route($item['route']) }}"
-                       title="{{ $item['label'] }}"
-                       @class(['nav-item', 'is-active' => $isActive])
-                       @if ($isActive) aria-current="page" @endif>
-                        <x-icon :name="$item['icon'] ?? 'grid'" :size="18" />
-                        <span class="sidebar-label truncate">{{ $item['label'] }}</span>
-                    </a>
-                @endforeach
+                        <a href="{{ route($item['route']) }}"
+                           title="{{ $item['label'] }}"
+                           data-menu-label="{{ $item['label'] }}"
+                           @class(['nav-item', 'is-active' => $isActive])
+                           @if ($isActive) aria-current="page" @endif>
+                            <x-icon :name="$item['icon'] ?? 'grid'" :size="18" />
+                            <span class="sidebar-label truncate">{{ $item['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
             </div>
         @endforeach
 
         @foreach ($customMenuGroups as $customGroupLabel => $customItems)
-            <div class="nav-group-label sidebar-label">{{ $customGroupLabel }}</div>
-            <div class="space-y-0.5">
-                @foreach ($customItems as $customItem)
-                    <a href="{{ $customItem['target_url'] }}"
-                       title="{{ $customItem['label'] }}"
-                       class="nav-item">
-                        <x-icon :name="$customItem['icon'] ?? 'grid'" :size="18" />
-                        <span class="sidebar-label truncate">{{ $customItem['label'] }}</span>
-                    </a>
-                @endforeach
+            <div data-menu-group>
+                <div class="nav-group-label sidebar-label">{{ $customGroupLabel }}</div>
+                <div class="space-y-0.5">
+                    @foreach ($customItems as $customItem)
+                        <a href="{{ $customItem['target_url'] }}"
+                           title="{{ $customItem['label'] }}"
+                           data-menu-label="{{ $customItem['label'] }}"
+                           class="nav-item">
+                            <x-icon :name="$customItem['icon'] ?? 'grid'" :size="18" />
+                            <span class="sidebar-label truncate">{{ $customItem['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
             </div>
         @endforeach
 
         @if (auth()->user()?->hasRole('super-admin'))
-            <div class="nav-group-label sidebar-label">Platform Control</div>
-            <div class="space-y-0.5">
-                <a href="{{ route('superadmin.index') }}"
-                   title="Super-Admin Control"
-                   @class(['nav-item', 'is-active' => request()->routeIs('superadmin.*')])>
-                    <x-icon name="shield" :size="18" />
-                    <span class="sidebar-label truncate">Super-Admin Control</span>
-                </a>
+            <div data-menu-group>
+                <div class="nav-group-label sidebar-label">Platform Control</div>
+                <div class="space-y-0.5">
+                    <a href="{{ route('superadmin.index') }}"
+                       title="Super-Admin Control"
+                       data-menu-label="Super-Admin Control"
+                       @class(['nav-item', 'is-active' => request()->routeIs('superadmin.*')])>
+                        <x-icon name="shield" :size="18" />
+                        <span class="sidebar-label truncate">Super-Admin Control</span>
+                    </a>
+                </div>
             </div>
         @endif
 
