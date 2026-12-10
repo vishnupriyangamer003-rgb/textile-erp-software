@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-10 — Phase 23 COMPLETE (Company CRUD On/Off Switch): 598 tests / 11,399 assertions,
-> Pint clean, `npm run build` green** (previous: Phase 22, 596 tests)
+> Last run: **2026-12-10 — Phase 24 COMPLETE (All Phases 0–24): 608 tests / 11,490 assertions,
+> Pint clean, `npm run build` green** (previous: Phase 23, 598 tests)
 
 ---
 
@@ -175,7 +175,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 21 | sidebar menu search for all logins (`MenuSearchTest` 5 tests: search box + `/` shortcut + clear + empty-state markup for every role, viewer/operator DOM contains only permitted items (hidden routes absent, `&`-escaped labels), Company A custom menu never in Company B's sidebar, Platform Control searchable only for `super-admin`) & 3-month Super-Admin activity log (`SuperAdminActivityLogTest` 8 tests: `403`/guest gates + index link, 90-day default with date widening for both trails, all filters compose, empty state, CSV carries exactly the filtered rows, plain-English before→after merge) — 13 tests / 109 assertions | ✅ |
 | 22 | staff management module (`staff`, `staff_salaries`, `staff_expenses`, optional login link, company-split button, `staff.*` pins, `StaffManagementTest` 19 tests / 132 assertions: schema columns + per-company code uniqueness + optional login link, `net` derivation ignoring hand-typed input, negative-money model guard, one salary row per person per month, audit rows, FK `restrictOnDelete`, sidebar gated on `staff.view`, viewer read-only / operator create / manager full CRUD / cross-company `403` everywhere, salary+expense validation over HTTP (duplicate month, negative deduction, zero amount), `staff.show` renders profile/salary/expense/role panels, role assignment refuses `super-admin` and needs a linked login, Super-Admin-only company split with `?scope=all` ignored for company users, delete-with-history deactivates over HTTP) | ✅ |
 | 23 | company CRUD On/Off display-only switch (`allow_crud` hides buttons & `403`s non-GET writes while View/Reports/Print/Export stay `200`, `CompanyCrudSwitchTest` 2 tests / 28 assertions) | ✅ |
-| 24 | human-error login & interaction test sweep (`HumanLoginMatrixTest`, `HumanInteractionTest`) + human-easy ergonomics pass | ⬜ |
+| 24 | human-error login & interaction test sweep (`HumanLoginMatrixTest` 5 tests + `HumanInteractionTest` 5 tests = 10 tests / 91 assertions: all 5 roles login, 5× wrong-password lockout, remember-me & session expiry redirect, deactivated-company refusal, `/super-admin` boundary, double-submit idempotency, whitespace trimming, friendly 419 CSRF redirect, `PreventBackHistory` `no-store`/`no-cache` headers, numeric paste validation, `data-confirm` guards) + human-easy ergonomics pass | ✅ |
 
 ---
 

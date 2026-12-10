@@ -1,6 +1,6 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.52 — Phases 0–23 DONE; **Phase 24** (Human-Error Sweep & Ergonomics) **PLANNED, ready to build.**
+> **Status:** PLAN v1.53 — **ALL PHASES 0–24 ✅ COMPLETE** (Core ERP, Hardening, Human-First UI, Shop-Floor Console, Onboarding & Traceability, Super-Admin Control Plane, Software Studio, Printable Document Studio, Trash & JSON Backup, Separated DB & Cache Clear, Menu Search & 3-Month Activity Log, Staff Management, Company CRUD Switch, and Human-Error Sweep & Ergonomics).
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
 
@@ -472,7 +472,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - **23.3 Tests & Close (`CompanyCrudSwitchTest`):**
   - CRUD OFF removes mutation buttons/forms from HTML while index/reports/print/export return `200`; direct `POST`/`PUT`/`PATCH`/`DELETE` returns `403`; Company B remains unaffected; only Super-Admin can toggle `allow_crud`.
 
-### PHASE 24 — Human-Error Test Sweep & Human-Easy Ergonomics Pass (Extra · Owner Reqs 4 & 5) — PLANNED (24.1 → 24.3)
+### PHASE 24 — Human-Error Test Sweep & Human-Easy Ergonomics Pass (Extra · Owner Reqs 4 & 5) — ✅ DONE (24.1 → 24.3)
 - **In simple words:** Test every login and form the way a real person makes mistakes — wrong passwords, double-clicks, empty spaces, stale browser tabs, back-button after logout — fix every flaw found, and polish labels, defaults, and confirmations across key screens.
 - **24.1 Human-Error Login & Interaction Test Suites:**
   - `tests/Feature/HumanError/HumanLoginMatrixTest.php` (all 5 roles × login, 5× wrong-password lockout message, remember-me, session expiry redirect, deactivated-company refusal, `/super-admin` vs `/` boundaries).

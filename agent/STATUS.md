@@ -9,14 +9,19 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–23 ✅ COMPLETE · Phase 24 queued (`PLAN.md` v1.52)** |
-| Code written | Phase 1–23 complete (added `allow_crud` on `x_business_profiles`, `crudEnabled()` helper, `AppServiceProvider::registerCrudSwitchGate()`, `EnforceTenantControls` display-only write guard, `READ_ONLY_POST_ROUTES`, and `superadmin/show` switch) |
-| Tests | **598 passed / 11,399 assertions**, Pint clean, `npm run build` green, all 104 migrations `Ran` (`textilerp`) |
+| Phase | **0–24 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.53)** |
+| Code written | Phase 1–24 complete (`PreventBackHistory`, friendly 419 CSRF redirect in `bootstrap/app.php`, deactivated-company login guard in `LoginRequest`, display-only mode banner in `layouts/app.blade.php`, reports ergonomics) |
+| Tests | **608 passed / 11,490 assertions**, Pint clean, `npm run build` green, all 104 migrations `Ran` (`textilerp`) |
 | Blockers | none |
 | Last updated | 2026-12-10 |
 
 ## WHERE I STOPPED
-**Phases 0–23 ✅ COMPLETE · Phase 23 (Company CRUD On/Off Switch) closed this session — `CompanyCrudSwitchTest` (2 tests / 28 assertions) green, full suite 598/11,399, Pint clean, `npm run build` green, `2026_12_10_400000_add_allow_crud_to_x_business_profiles` `Ran` on `textilerp`. Next: Phase 24 (`24.1` — Human-Error Test Sweep & Ergonomics Pass).**
+**ALL PHASES 0–24 ✅ COMPLETE — `HumanLoginMatrixTest` + `HumanInteractionTest` (10 tests / 91 assertions) green, full suite 608/11,490, Pint clean, `npm run build` green, all 104 migrations `Ran` on `textilerp`.**
+
+### Phase 24 — Human-Error Test Sweep & Human-Easy Ergonomics Pass — ✅ COMPLETE (this checkpoint)
+- **24.1 human-error hardening & suites:** Added `PreventBackHistory` (`no-store, no-cache, must-revalidate, max-age=0` on authenticated non-download responses), friendly 419 `HttpExceptionInterface` CSRF-expired redirect in `bootstrap/app.php`, and deactivated-company login refusal for non-`super-admin` users in `LoginRequest`. Added `HumanLoginMatrixTest` (5) + `HumanInteractionTest` (5) — 10 tests / 91 assertions passing.
+- **24.2 ergonomics pass:** Added a clear **Display-only mode** banner in `resources/views/layouts/app.blade.php` when `! crudEnabled()` and refined plain-English guidance on `resources/views/reports/index.blade.php`.
+- **24.3 roadmap close:** `.\agent\general-check.ps1` **608 passed / 11,490 assertions**, Pint clean, `npm run build` green, `PLAN.md` v1.53, `TESTPLAN.md` row 24 ✅.
 
 ### Phase 23 — Company CRUD On/Off Switch: Display & Report-Only Mode — ✅ COMPLETE (this checkpoint)
 - **23.1 control flag & helper:** `2026_12_10_400000_add_allow_crud_to_x_business_profiles` (`allow_crud` boolean default `true`), `XBusinessProfile`, `SuperAdminControlResolver::isCrudAllowed()`, `SuperAdminControlService::updateBusinessProfile()` + `x_control_audits`, `ControlPlaneController::updateProfile()`, `app/helpers.php` (`crudEnabled()` autoloaded via `composer.json`), and toggle in `resources/views/superadmin/show.blade.php`.
