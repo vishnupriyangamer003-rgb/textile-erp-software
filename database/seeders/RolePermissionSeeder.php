@@ -36,6 +36,7 @@ class RolePermissionSeeder extends Seeder
         'approvals' => ['view', 'approve'],
         'audit' => ['view'],
         'settings' => ['view', 'update'],
+        'staff' => ['view', 'create', 'update', 'delete'],
     ];
 
     /** Roles in ascending authority order. */
@@ -54,6 +55,18 @@ class RolePermissionSeeder extends Seeder
         'super-admin' => ['view', 'create', 'update', 'delete', 'approve', 'export', 'adjust'],
     ];
 
+    /**
+     * Actions a role gets for ONE module only, beyond ROLE_ACTIONS
+     * (PLAN Phase 22: managers run day-to-day HR, so a manager may also
+     * delete staff rows — the only module where a manager gets `delete`;
+     * RbacTest still pins manager without purchase/masters delete).
+     *
+     * @var array<string, array<string, array<int, string>>>
+     */
+    private const ROLE_MODULE_EXTRA = [
+        'manager' => ['staff' => ['delete']],
+    ];
+
     public function run(): void
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -68,29 +81,19 @@ class RolePermissionSeeder extends Seeder
             }
         }
 
-        // 2. Roles, mapped from ROLE_ACTIONS (a role gets an action only if the module offers it)
+        // 2. Roles, mapped from ROLE_ACTIONS + ROLE_MODULE_EXTRA (a role gets
+        //    an action only if the module offers it)
         foreach (self::ROLES as $roleName) {
             $role = Role::updateOrCreate(['name' => $roleName, 'guard_name' => 'web']);
 
-            $allowed = self::ROLE_ACTIONS[$roleName];
-            $permissions = [];
-
-            foreach (self::MODULES as $module => $actions) {
-                foreach ($actions as $action) {
-                    if (in_array($action, $allowed, true)) {
-                        $permissions[] = "{$module}.{$action}";
-                    }
-                }
-            }
-
-            $role->syncPermissions($permissions);
+            $role->syncPermissions(self::permissionsFor($roleName));
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     /**
-     * All permission names, in a stable order (used by tests and the settings UI).
+     * Every permission name, in a stable order (used by tests and the settings UI).
      *
      * @return array<int, string>
      */
@@ -114,17 +117,31 @@ class RolePermissionSeeder extends Seeder
      */
     public static function permissionsForRole(string $role): array
     {
+        return self::permissionsFor($role);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function permissionsFor(string $role): array
+    {
         $allowed = self::ROLE_ACTIONS[$role];
-        $names = [];
+        $permissions = [];
 
         foreach (self::MODULES as $module => $actions) {
             foreach ($actions as $action) {
                 if (in_array($action, $allowed, true)) {
-                    $names[] = "{$module}.{$action}";
+                    $permissions[] = "{$module}.{$action}";
                 }
             }
         }
 
-        return $names;
+        foreach (self::ROLE_MODULE_EXTRA[$role] ?? [] as $module => $actions) {
+            foreach ($actions as $action) {
+                $permissions[] = "{$module}.{$action}";
+            }
+        }
+
+        return array_values(array_unique($permissions));
     }
 }

@@ -44,6 +44,7 @@ use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
 use App\Models\SalesProductionRequirement;
 use App\Models\Section;
+use App\Models\Staff;
 use App\Models\StockBalance;
 use App\Models\Supplier;
 use App\Models\Unit;
@@ -95,6 +96,7 @@ class AuthzMatrixTest extends TestCase
         'audit' => 1,        // index
         'settings' => 4,     // roles + sequences.update + attachments.restore + attachments.destroy
         'reports' => 4,      // index + show + export + exports.download
+        'staff' => 8,        // index/create/store/edit/update/destroy + salaries.store + expenses.store
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -124,6 +126,7 @@ class AuthzMatrixTest extends TestCase
         'audit' => ['audit.view'],
         'settings' => ['settings.update', 'settings.view'],
         'reports' => ['reports.export', 'reports.view'],
+        'staff' => ['staff.create', 'staff.delete', 'staff.update', 'staff.view'],
     ];
 
     private Company $company;
@@ -133,6 +136,8 @@ class AuthzMatrixTest extends TestCase
     private Department $department;
 
     private Section $section;
+
+    private Staff $staff;
 
     private Supplier $supplier;
 
@@ -246,6 +251,13 @@ class AuthzMatrixTest extends TestCase
             'company_id' => $this->company->id,
             'code' => 'CUS-1',
             'name' => 'Matrix Knits',
+        ]);
+        $this->staff = Staff::create([
+            'company_id' => $this->company->id,
+            'code' => 'STF-1',
+            'name' => 'Matrix Weaver',
+            'designation' => 'Weaver',
+            'is_active' => true,
         ]);
         $this->productType = ProductType::create([
             'company_id' => $this->company->id,
@@ -716,6 +728,7 @@ class AuthzMatrixTest extends TestCase
             'department' => $this->department->id,
             'section' => $this->section->id,
             'supplier' => $this->supplier->id,
+            'staff' => $this->staff->id,
             'customer' => $this->customer->id,
             'product_type' => $this->productType->id,
             'category' => $this->category->id,

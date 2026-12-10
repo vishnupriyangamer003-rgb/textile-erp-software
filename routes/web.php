@@ -38,6 +38,9 @@ use App\Http\Controllers\Sales\DispatchController;
 use App\Http\Controllers\Sales\SalesAllocationController;
 use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
+use App\Http\Controllers\Staff\StaffController;
+use App\Http\Controllers\Staff\StaffExpenseController;
+use App\Http\Controllers\Staff\StaffSalaryController;
 use App\Http\Controllers\SuperAdmin\ActivityController;
 use App\Http\Controllers\SuperAdmin\CompanyConnectionController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
@@ -586,6 +589,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::put('sequences/{sequence}', [SettingsController::class, 'updateSequence'])->name('sequences.update');
             Route::post('attachments/{attachmentId}/restore', [SettingsController::class, 'restoreAttachment'])->name('attachments.restore');
             Route::delete('attachments/{attachment}', [SettingsController::class, 'destroyAttachment'])->name('attachments.destroy');
+        });
+    });
+
+    // Phase 22 — Staff: people, payroll and HR expenses (company-scoped).
+    Route::prefix('staff')->name('staff.')->group(function () {
+        Route::middleware('permission:staff.view')->group(function () {
+            Route::get('/', [StaffController::class, 'index'])->name('index');
+        });
+
+        Route::middleware('permission:staff.create')->group(function () {
+            Route::get('create', [StaffController::class, 'create'])->name('create');
+            Route::post('/', [StaffController::class, 'store'])->name('store');
+            Route::post('{staff}/salaries', [StaffSalaryController::class, 'store'])->name('salaries.store');
+            Route::post('{staff}/expenses', [StaffExpenseController::class, 'store'])->name('expenses.store');
+        });
+
+        Route::middleware('permission:staff.update')->group(function () {
+            Route::get('{staff}/edit', [StaffController::class, 'edit'])->name('edit');
+            Route::put('{staff}', [StaffController::class, 'update'])->name('update');
+        });
+
+        Route::middleware('permission:staff.delete')->group(function () {
+            Route::delete('{staff}', [StaffController::class, 'destroy'])->name('destroy');
         });
     });
 

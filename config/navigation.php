@@ -61,6 +61,7 @@ return [
         'label' => 'Administration',
         'items' => [
             ['label' => 'Profile', 'route' => 'profile.edit', 'icon' => 'user', 'permission' => null],
+            ['label' => 'Staff', 'route' => 'staff.index', 'active' => 'staff.*', 'icon' => 'user', 'permission' => 'staff.view', 'accent' => 'purchase'],
             ['label' => 'Roles & permissions', 'route' => 'settings.roles', 'active' => 'settings.*', 'icon' => 'key', 'permission' => 'settings.view', 'accent' => 'purchase'],
             ['label' => 'Trash & restore', 'route' => 'trash.index', 'active' => 'trash.*', 'icon' => 'history', 'permission' => 'settings.view', 'accent' => 'purchase'],
         ],

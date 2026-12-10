@@ -230,6 +230,161 @@ class StaffManagementTest extends TestCase
         $this->assertDatabaseHas('staff', ['id' => $staff->id, 'is_active' => true]);
     }
 
+    // ------------------------------------------------- Phase 22.2 over HTTP
+
+    public function test_sidebar_offers_staff_only_to_logins_with_the_permission(): void
+    {
+        $viewer = User::factory()->create(['company_id' => $this->companyA->id]);
+        $viewer->assignRole('viewer');
+
+        $this->actingAs($viewer)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee(route('staff.index'), false);
+
+        // A login without any role holds no staff.view, so no link renders.
+        $bare = User::factory()->create(['company_id' => $this->companyA->id]);
+
+        $this->actingAs($bare)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertDontSee(route('staff.index'), false);
+    }
+
+    public function test_viewer_can_read_staff_but_never_write(): void
+    {
+        Staff::create($this->staffRow($this->companyA, 'STF-READ'));
+
+        $viewer = User::factory()->create(['company_id' => $this->companyA->id]);
+        $viewer->assignRole('viewer');
+
+        $this->actingAs($viewer)
+            ->get(route('staff.index'))
+            ->assertOk()
+            ->assertSee('STF-READ');
+
+        $this->actingAs($viewer)->get(route('staff.create'))->assertForbidden();
+        $this->actingAs($viewer)->post(route('staff.store'), ['code' => 'NOPE1', 'name' => 'Nope'])->assertForbidden();
+        $this->actingAs($viewer)->put(route('staff.update', Staff::first()), ['name' => 'X'])->assertForbidden();
+        $this->actingAs($viewer)->delete(route('staff.destroy', Staff::first()))->assertForbidden();
+    }
+
+    public function test_operator_creates_staff_but_only_delete_roles_can_remove_them(): void
+    {
+        $operator = User::factory()->create(['company_id' => $this->companyA->id]);
+        $operator->assignRole('operator');
+
+        $this->actingAs($operator)
+            ->post(route('staff.store'), ['code' => 'OP-WELDER', 'name' => 'Operator Added'])
+            ->assertRedirect(route('staff.index'));
+
+        $this->assertDatabaseHas('staff', ['code' => 'OP-WELDER', 'company_id' => $this->companyA->id]);
+
+        $created = Staff::where('code', 'OP-WELDER')->firstOrFail();
+
+        // operator has no staff.delete.
+        $this->actingAs($operator)->delete(route('staff.destroy', $created))->assertForbidden();
+
+        // manager holds staff.delete (ROLE_MODULE_EXTRA) — no history → hard delete.
+        $manager = User::factory()->create(['company_id' => $this->companyA->id]);
+        $manager->assignRole('manager');
+
+        $this->actingAs($manager)
+            ->delete(route('staff.destroy', $created))
+            ->assertRedirect(route('staff.index'));
+
+        $this->assertDatabaseMissing('staff', ['id' => $created->id]);
+    }
+
+    public function test_salary_and_expense_forms_validate_and_land_in_the_database(): void
+    {
+        $staff = Staff::create($this->staffRow($this->companyA, 'STF-PAY'));
+        $admin = $this->admin;
+
+        // Happy path: net is derived server-side.
+        $this->actingAs($admin)
+            ->post(route('staff.salaries.store', $staff), [
+                'period_ym' => '2026-12',
+                'basic' => 25000,
+                'allowances' => 2000,
+                'deductions' => 3000,
+                'paid_on' => now()->toDateString(),
+            ])
+            ->assertRedirect(route('staff.index'));
+
+        $this->assertDatabaseHas('staff_salaries', [
+            'staff_id' => $staff->id,
+            'period_ym' => '2026-12',
+            'net' => 24000,
+        ]);
+
+        // Double-click on the same month: friendly validation error, one row.
+        $this->actingAs($admin)
+            ->from(route('staff.index'))
+            ->post(route('staff.salaries.store', $staff), [
+                'period_ym' => '2026-12',
+                'basic' => 25000,
+            ])
+            ->assertRedirect(route('staff.index'))
+            ->assertSessionHasErrors('period_ym');
+
+        $this->assertSame(1, StaffSalary::count());
+
+        // Negative deductions are refused by validation too (model guard is the backstop).
+        $this->actingAs($admin)
+            ->post(route('staff.salaries.store', $staff), [
+                'period_ym' => '2027-01',
+                'basic' => 25000,
+                'deductions' => -500,
+            ])
+            ->assertSessionHasErrors('deductions');
+
+        $this->assertSame(1, StaffSalary::count());
+
+        // Expense: positive amount lands; zero does not.
+        $this->actingAs($admin)
+            ->post(route('staff.expenses.store', $staff), [
+                'spent_on' => now()->toDateString(),
+                'category' => 'canteen',
+                'amount' => 120.50,
+            ])
+            ->assertRedirect(route('staff.index'));
+
+        $this->assertDatabaseHas('staff_expenses', ['staff_id' => $staff->id, 'category' => 'canteen', 'amount' => 120.5]);
+
+        $this->actingAs($admin)
+            ->post(route('staff.expenses.store', $staff), [
+                'spent_on' => now()->toDateString(),
+                'category' => 'canteen',
+                'amount' => 0,
+            ])
+            ->assertSessionHasErrors('amount');
+
+        $this->assertSame(1, StaffExpense::count());
+    }
+
+    public function test_cross_company_staff_records_are_forbidden_everywhere(): void
+    {
+        $foreign = Staff::create($this->staffRow($this->companyB, 'STF-FOREIGN'));
+
+        $this->actingAs($this->admin)
+            ->get(route('staff.index'))
+            ->assertOk()
+            ->assertDontSee('STF-FOREIGN');
+
+        $this->actingAs($this->admin)->get(route('staff.edit', $foreign))->assertForbidden();
+        $this->actingAs($this->admin)->put(route('staff.update', $foreign), ['name' => 'Hijacked'])->assertForbidden();
+        $this->actingAs($this->admin)->delete(route('staff.destroy', $foreign))->assertForbidden();
+        $this->actingAs($this->admin)
+            ->post(route('staff.salaries.store', $foreign), ['period_ym' => '2026-12', 'basic' => 100])
+            ->assertForbidden();
+        $this->actingAs($this->admin)
+            ->post(route('staff.expenses.store', $foreign), ['spent_on' => now()->toDateString(), 'category' => 'x', 'amount' => 5])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('staff_salaries', ['staff_id' => $foreign->id]);
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>

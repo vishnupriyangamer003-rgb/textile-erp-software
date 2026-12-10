@@ -45,6 +45,14 @@ class StaffSalary extends Model
     protected static function booted(): void
     {
         static::saving(function (self $salary): void {
+            // An empty allowances/deductions box arrives as null: normalise
+            // to zero so the NOT NULL money columns always get a number.
+            foreach (['allowances', 'deductions'] as $field) {
+                if ($salary->getAttribute($field) === null) {
+                    $salary->setAttribute($field, 0);
+                }
+            }
+
             foreach (['basic', 'allowances', 'deductions'] as $field) {
                 if ((float) $salary->getAttribute($field) < 0) {
                     throw new InvalidArgumentException(
