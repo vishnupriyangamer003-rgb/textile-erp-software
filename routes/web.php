@@ -40,6 +40,7 @@ use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\SalesProductionRequirementController;
 use App\Http\Controllers\SuperAdmin\CompanyConnectionController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
+use App\Http\Controllers\SuperAdmin\MaintenanceController;
 use App\Http\Controllers\SuperAdmin\StudioController;
 use App\Http\Controllers\SuperAdmin\TemplateController;
 use App\Http\Controllers\TrashController;
@@ -794,4 +795,6 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
         Route::post('companies/{company}/connection', [CompanyConnectionController::class, 'update'])->name('connection.update');
         Route::post('companies/{company}/connection/test', [CompanyConnectionController::class, 'test'])->name('connection.test');
 
+        // Phase 20 — one-click cache clear (sessions and queues stay intact).
+        Route::post('cache/clear', [MaintenanceController::class, 'clearCache'])->name('cache.clear');
     });

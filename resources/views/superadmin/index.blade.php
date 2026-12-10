@@ -138,4 +138,23 @@
             </div>
         </div>
     @endif
+
+    {{-- One-click maintenance (PLAN Phase 20.2) --}}
+    <x-card title="Maintenance" class="mt-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="max-w-2xl">
+                <p class="text-sm font-semibold text-surface-ink">One-click cache clear</p>
+                <p class="text-xs text-surface-soft">
+                    If the software feels slow or a Super-Admin change looks stale, flush every cached setting:
+                    control rules, Software Studio menus and Print Templates are re-read from the database immediately.
+                    Your sign-in and every user session are kept — nothing is queued, deleted or logged out.
+                </p>
+            </div>
+            <form method="POST" action="{{ route('superadmin.cache.clear') }}"
+                  data-confirm="Clear all cached settings now? Every Super-Admin setting will be re-read from the database. You stay signed in.">
+                @csrf
+                <button type="submit" class="btn-secondary">Clear cache now</button>
+            </form>
+        </div>
+    </x-card>
 </x-app-layout>
