@@ -7,19 +7,25 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Models\SuperAdmin\XBusinessProfile;
 use App\Models\SuperAdmin\XControlAudit;
+use App\Models\SuperAdmin\XRetentionSetting;
+use App\Services\TrashService;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
 use App\Support\SuperAdmin\SuperAdminControlService;
 use App\Support\SuperAdmin\SuperAdminException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ControlPlaneController extends Controller
 {
     public function __construct(
         private readonly SuperAdminControlResolver $resolver,
         private readonly SuperAdminControlService $service,
+        private readonly TrashService $trashService,
     ) {}
 
     public function index(Request $request): View
@@ -103,6 +109,8 @@ class ControlPlaneController extends Controller
             'businessModes' => config('superadmin.business_modes', []),
             'statuses' => config('superadmin.operational_statuses', []),
             'toggleableModules' => config('superadmin.toggleable_modules', []),
+            'retentionDays' => $this->trashService->retentionDays($company->id),
+            'trashBackups' => $this->trashService->listBackups($company->id),
         ]);
     }
 
@@ -229,5 +237,53 @@ class ControlPlaneController extends Controller
 
         return redirect()->route('superadmin.show', $company)
             ->with('success', "Formal rule overrides updated for {$company->name}.");
+    }
+
+    public function updateRetention(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'trash_days' => [
+                'required',
+                'integer',
+                'min:'.XRetentionSetting::MIN_TRASH_DAYS,
+                'max:'.XRetentionSetting::MAX_TRASH_DAYS,
+            ],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->trashService->updateRetentionDays(
+                $company,
+                (int) $validated['trash_days'],
+                $request->user(),
+                $validated['reason'],
+                $request->ip(),
+            );
+        } catch (RuntimeException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('superadmin.show', $company)
+            ->with('success', "Trash retention set to {$validated['trash_days']} days for {$company->name}.");
+    }
+
+    public function downloadTrashBackup(Request $request, Company $company): StreamedResponse
+    {
+        $relative = ltrim((string) $request->query('file', ''), '/');
+        $prefix = TrashService::BACKUP_ROOT."/{$company->id}/";
+        $fullPath = $prefix.$relative;
+
+        abort_if(
+            $relative === '' || str_contains($relative, '..') || ! str_ends_with($relative, '.json'),
+            404,
+            'Backup file not found.'
+        );
+
+        $disk = Storage::disk(TrashService::BACKUP_DISK);
+        abort_unless($disk->exists($fullPath), 404, 'Backup file not found.');
+
+        return $disk->download($fullPath, basename($fullPath), [
+            'Content-Type' => 'application/json',
+        ]);
     }
 }

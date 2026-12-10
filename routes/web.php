@@ -41,6 +41,7 @@ use App\Http\Controllers\Sales\SalesProductionRequirementController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
 use App\Http\Controllers\SuperAdmin\StudioController;
 use App\Http\Controllers\SuperAdmin\TemplateController;
+use App\Http\Controllers\TrashController;
 use App\Http\Controllers\Ui\FloorConsoleController;
 use App\Http\Controllers\Ui\GlobalSearchController;
 use App\Http\Controllers\Ui\HandbookController;
@@ -585,6 +586,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
     });
 
+    Route::prefix('trash')->name('trash.')->group(function () {
+        Route::middleware('permission:settings.view')->group(function () {
+            Route::get('/', [TrashController::class, 'index'])->name('index');
+        });
+
+        Route::middleware('permission:settings.update')->group(function () {
+            Route::post('{type}/{id}/restore', [TrashController::class, 'restore'])->name('restore');
+            Route::delete('{type}/{id}', [TrashController::class, 'forceDelete'])->name('force-delete');
+        });
+    });
+
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::middleware('permission:reports.view')->group(function () {
             Route::get('/', [ReportController::class, 'index'])->name('index');
@@ -760,6 +772,8 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
         Route::put('companies/{company}/modules', [ControlPlaneController::class, 'updateModules'])->name('modules.update');
         Route::put('companies/{company}/limits', [ControlPlaneController::class, 'updateLimits'])->name('limits.update');
         Route::put('companies/{company}/rules', [ControlPlaneController::class, 'updateRules'])->name('rules.update');
+        Route::put('companies/{company}/retention', [ControlPlaneController::class, 'updateRetention'])->name('retention.update');
+        Route::get('companies/{company}/trash-backups/download', [ControlPlaneController::class, 'downloadTrashBackup'])->name('backups.download');
 
         Route::get('companies/{company}/studio', [StudioController::class, 'show'])->name('studio.show');
         Route::put('companies/{company}/studio/branding', [StudioController::class, 'updateBranding'])->name('studio.branding.update');

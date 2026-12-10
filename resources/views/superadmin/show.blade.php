@@ -245,4 +245,66 @@
             </div>
         @endif
     </x-card>
+
+    <x-card title="Trash Retention & Permanent JSON Backups" class="mb-6">
+        <div class="grid gap-6 lg:grid-cols-2">
+            <form method="POST" action="{{ route('superadmin.retention.update', $company) }}" class="space-y-4">
+                @csrf
+                @method('PUT')
+
+                <div>
+                    <label class="erp-label" for="trash_days">Trash retention duration (days)</label>
+                    <input id="trash_days" name="trash_days" type="number" min="1" max="3650" required
+                           value="{{ old('trash_days', $retentionDays) }}" class="erp-input">
+                    <p class="mt-1 text-xs text-surface-soft">
+                        Soft-deleted records older than this window with an existing JSON backup are eligible for <code>trash:purge</code>. JSON backup files are kept permanently on disk.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="erp-label" for="retention_reason">Reason for change</label>
+                    <input id="retention_reason" name="reason" type="text" required
+                           placeholder="e.g. Extend retention window to 60 days per mill policy"
+                           class="erp-input">
+                </div>
+
+                <button type="submit" class="btn btn-primary">Save retention policy</button>
+            </form>
+
+            <div>
+                <h3 class="mb-2 text-sm font-semibold text-surface-ink">Saved Permanent JSON Backups ({{ $trashBackups->count() }})</h3>
+                @if ($trashBackups->isEmpty())
+                    <p class="text-sm text-surface-soft">No permanent trash backups saved yet for this company.</p>
+                @else
+                    <div class="max-h-60 overflow-y-auto rounded-lg border border-surface-line">
+                        <table class="erp-table">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>File</th>
+                                    <th>Saved</th>
+                                    <th class="text-right">Download</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($trashBackups as $backup)
+                                    <tr>
+                                        <td><span class="pill pill-info">{{ $backup['type_label'] }}</span></td>
+                                        <td class="font-mono text-xs">{{ $backup['filename'] }}</td>
+                                        <td class="text-xs text-surface-soft">{{ $backup['last_modified'] }}</td>
+                                        <td class="text-right">
+                                            <a href="{{ route('superadmin.backups.download', [$company, 'file' => $backup['relative']]) }}"
+                                               class="btn btn-sm btn-secondary">
+                                                JSON
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </x-card>
 </x-app-layout>
