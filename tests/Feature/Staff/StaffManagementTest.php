@@ -530,6 +530,40 @@ class StaffManagementTest extends TestCase
         $this->assertDatabaseMissing('staff', ['id' => $fresh->id]);
     }
 
+    public function test_manager_holds_full_staff_crud(): void
+    {
+        $manager = User::factory()->create(['company_id' => $this->companyA->id]);
+        $manager->assignRole('manager');
+
+        // create
+        $this->actingAs($manager)
+            ->post(route('staff.store'), ['code' => 'MGR-ONE', 'name' => 'Manager Added'])
+            ->assertRedirect(route('staff.index'));
+
+        $staff = Staff::where('code', 'MGR-ONE')->firstOrFail();
+
+        // update (the form always posts the full record, code included)
+        $this->actingAs($manager)
+            ->put(route('staff.update', $staff), [
+                'code' => 'MGR-ONE',
+                'name' => 'Manager Renamed',
+                'designation' => 'Supervisor',
+            ])
+            ->assertRedirect(route('staff.index'));
+
+        $this->assertSame('Manager Renamed', $staff->fresh()->name);
+
+        // read
+        $this->actingAs($manager)->get(route('staff.show', $staff))->assertOk();
+
+        // delete (no history → hard delete; ROLE_MODULE_EXTRA grants manager staff.delete)
+        $this->actingAs($manager)
+            ->delete(route('staff.destroy', $staff))
+            ->assertRedirect(route('staff.index'));
+
+        $this->assertDatabaseMissing('staff', ['id' => $staff->id]);
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
