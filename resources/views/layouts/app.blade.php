@@ -251,6 +251,12 @@
             </noscript>
         @endif
 
+        @if (! crudEnabled())
+            <div class="mx-4 mt-4 rounded-xl border border-amber-300/70 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-200 lg:mx-6">
+                <strong>Display-only mode:</strong> Create, edit, and delete actions are turned off for this company. You can still view records, run reports, print slips, and export CSV/PDFs.
+            </div>
+        @endif
+
         {{-- Optional page header (backwards compatible with Breeze's $header slot) --}}
         @isset($header)
             <div class="border-b border-surface-line bg-surface-card">

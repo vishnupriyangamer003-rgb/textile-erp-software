@@ -1,7 +1,7 @@
 <x-app-layout title="Reports &amp; KPI dashboards">
     <x-page-header
         title="Reports &amp; KPI dashboards"
-        subtitle="Five live KPI dashboards and ten operational reports reconciling directly to the ledgers."
+        subtitle="Five live KPI cards and ten operational reports matching your stock and production ledgers — export to CSV or printable PDF anytime."
     />
 
     @if ($kpis !== [])
