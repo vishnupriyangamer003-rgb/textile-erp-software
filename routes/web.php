@@ -605,9 +605,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('{staff}/expenses', [StaffExpenseController::class, 'store'])->name('expenses.store');
         });
 
+        // Registered after `create` so /staff/create never binds as {staff}.
+        Route::middleware('permission:staff.view')->group(function () {
+            Route::get('{staff}', [StaffController::class, 'show'])->name('show');
+        });
+
         Route::middleware('permission:staff.update')->group(function () {
             Route::get('{staff}/edit', [StaffController::class, 'edit'])->name('edit');
             Route::put('{staff}', [StaffController::class, 'update'])->name('update');
+            Route::post('{staff}/role', [StaffController::class, 'assignRole'])->name('role.update');
         });
 
         Route::middleware('permission:staff.delete')->group(function () {

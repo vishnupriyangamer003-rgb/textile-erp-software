@@ -96,7 +96,7 @@ class AuthzMatrixTest extends TestCase
         'audit' => 1,        // index
         'settings' => 4,     // roles + sequences.update + attachments.restore + attachments.destroy
         'reports' => 4,      // index + show + export + exports.download
-        'staff' => 8,        // index/create/store/edit/update/destroy + salaries.store + expenses.store
+        'staff' => 10,       // index/create/store/edit/update/destroy/show/role.update + salaries.store + expenses.store
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */

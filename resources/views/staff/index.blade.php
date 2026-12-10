@@ -4,6 +4,20 @@
         subtitle="Everyone who works at the mill — profile, monthly payroll and day-to-day expenses. Company-scoped: you only see your own company's people."
     >
         <x-slot name="actions">
+            @if ($isSuperAdmin)
+                <div class="flex items-center gap-1 rounded-xl border border-surface-line bg-surface p-1"
+                     role="group" aria-label="Company scope">
+                    <a href="{{ route('staff.index') }}"
+                       @class(['btn-ghost px-3 py-1 text-xs font-semibold', 'bg-surface-raised shadow' => $scope === 'company'])">
+                        This company
+                    </a>
+                    <a href="{{ route('staff.index', ['scope' => 'all']) }}"
+                       @class(['btn-ghost px-3 py-1 text-xs font-semibold', 'bg-surface-raised shadow' => $scope === 'all'])">
+                        All companies
+                    </a>
+                </div>
+            @endif
+
             @can('staff.create')
                 <a href="{{ route('staff.create') }}"
                    data-modal-form
@@ -49,6 +63,9 @@
                     <tr>
                         <th>Code</th>
                         <th>Name</th>
+                        @if ($scope === 'all')
+                            <th>Company</th>
+                        @endif
                         <th>Designation</th>
                         <th>Phone</th>
                         <th>Login</th>
@@ -62,7 +79,14 @@
                     @foreach ($staff as $person)
                         <tr>
                             <td class="font-mono text-xs font-semibold text-surface-soft">{{ $person->code }}</td>
-                            <td class="font-semibold">{{ $person->name }}</td>
+                            <td class="font-semibold">
+                                <a href="{{ route('staff.show', $person) }}" class="hover:underline">
+                                    {{ $person->name }}
+                                </a>
+                            </td>
+                            @if ($scope === 'all')
+                                <td class="text-sm">{{ $person->company?->name ?? '—' }}</td>
+                            @endif
                             <td>{{ $person->designation ?? '—' }}</td>
                             <td class="text-sm">{{ $person->phone ?? '—' }}</td>
                             <td class="text-sm">

@@ -16,12 +16,15 @@ use InvalidArgumentException;
 use Tests\TestCase;
 
 /**
- * PLAN Phase 22.1 — staff schema & models.
+ * PLAN Phase 22 — staff management (22.1 schema & models, 22.2 module over
+ * HTTP, 22.3 detail page / role form / company split).
  *
  * Pins the three tables, company-scoped codes, the optional login link,
  * the derived `net` invariant (basic + allowances − deductions), the
  * negative-money guard, one salary row per person per month, audit-trail
- * coverage, and the RESTRICT that keeps pay history alive.
+ * coverage, the RESTRICT that keeps pay history alive, the permission
+ * matrix over HTTP, the role-assignment guard (never super-admin), the
+ * delete-becomes-deactivate rule and the Super-Admin-only company split.
  */
 class StaffManagementTest extends TestCase
 {
@@ -310,7 +313,7 @@ class StaffManagementTest extends TestCase
                 'deductions' => 3000,
                 'paid_on' => now()->toDateString(),
             ])
-            ->assertRedirect(route('staff.index'));
+            ->assertRedirect(route('staff.show', $staff));
 
         $this->assertDatabaseHas('staff_salaries', [
             'staff_id' => $staff->id,
@@ -348,7 +351,7 @@ class StaffManagementTest extends TestCase
                 'category' => 'canteen',
                 'amount' => 120.50,
             ])
-            ->assertRedirect(route('staff.index'));
+            ->assertRedirect(route('staff.show', $staff));
 
         $this->assertDatabaseHas('staff_expenses', ['staff_id' => $staff->id, 'category' => 'canteen', 'amount' => 120.5]);
 
@@ -383,6 +386,148 @@ class StaffManagementTest extends TestCase
             ->assertForbidden();
 
         $this->assertDatabaseMissing('staff_salaries', ['staff_id' => $foreign->id]);
+    }
+
+    // ------------------------------------------------- Phase 22.3 detail page
+
+    public function test_detail_page_shows_profile_salary_and_expense_history(): void
+    {
+        $login = User::factory()->create(['company_id' => $this->companyA->id]);
+        $login->assignRole('viewer');
+
+        $staff = Staff::create($this->staffRow($this->companyA, 'STF-SHOW', ['user_id' => $login->id]));
+
+        StaffSalary::create([
+            'staff_id' => $staff->id,
+            'period_ym' => '2026-11',
+            'basic' => 20000,
+            'allowances' => 1000,
+            'deductions' => 500,
+            'paid_on' => '2026-11-30',
+            'created_by' => $this->admin->id,
+        ]);
+
+        StaffExpense::create([
+            'staff_id' => $staff->id,
+            'spent_on' => '2026-11-12',
+            'category' => 'advance',
+            'amount' => 500,
+            'created_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('staff.show', $staff))
+            ->assertOk()
+            ->assertSee('STF-SHOW')
+            ->assertSee($staff->name)
+            ->assertSee('Salary history')
+            ->assertSee('2026-11')
+            ->assertSee('20,500.00')   // derived net of 20000 + 1000 − 500
+            ->assertSee('advance')
+            ->assertSee('Role assignment')
+            ->assertSee('Role: viewer');
+    }
+
+    public function test_a_linked_login_never_gains_super_admin_from_the_staff_screen(): void
+    {
+        $login = User::factory()->create(['company_id' => $this->companyA->id]);
+        $login->assignRole('viewer');
+
+        $staff = Staff::create($this->staffRow($this->companyA, 'STF-ROLE', ['user_id' => $login->id]));
+
+        // Super-Admin is not even offered as a choice.
+        $this->actingAs($this->admin)
+            ->get(route('staff.show', $staff))
+            ->assertOk()
+            ->assertDontSee('>super-admin<');
+
+        // Posting it anyway is a validation error, and the role never lands.
+        $this->actingAs($this->admin)
+            ->from(route('staff.show', $staff))
+            ->post(route('staff.role.update', $staff), ['role' => 'super-admin'])
+            ->assertRedirect(route('staff.show', $staff))
+            ->assertSessionHasErrors('role');
+
+        $this->assertSame('viewer', $login->fresh()->roles->first()?->name);
+
+        // The allowed path works: viewer → manager.
+        $this->actingAs($this->admin)
+            ->post(route('staff.role.update', $staff), ['role' => 'manager'])
+            ->assertRedirect(route('staff.show', $staff));
+
+        $this->assertSame('manager', $login->fresh()->roles->first()?->name);
+    }
+
+    public function test_role_assignment_needs_a_linked_login(): void
+    {
+        $staff = Staff::create($this->staffRow($this->companyA, 'STF-NOLOGIN'));
+
+        $this->actingAs($this->admin)
+            ->post(route('staff.role.update', $staff), ['role' => 'operator'])
+            ->assertSessionHas('error');
+
+        $this->assertNull($staff->fresh()->user_id);
+    }
+
+    public function test_only_super_admin_sees_every_companys_staff(): void
+    {
+        Staff::create($this->staffRow($this->companyA, 'OWN-PERSON'));
+        Staff::create($this->staffRow($this->companyB, 'FOREIGN-PERSON'));
+
+        $root = User::factory()->create(['company_id' => null]);
+        $root->assignRole('super-admin');
+
+        // Super-Admin: "All companies" widens the list, "This company" narrows it.
+        $this->actingAs($root)
+            ->get(route('staff.index', ['scope' => 'all']))
+            ->assertOk()
+            ->assertSee('OWN-PERSON')
+            ->assertSee('FOREIGN-PERSON')
+            ->assertSee('All companies');
+
+        $this->actingAs($root)
+            ->get(route('staff.index'))
+            ->assertOk()
+            ->assertSee('OWN-PERSON')
+            ->assertDontSee('FOREIGN-PERSON');
+
+        // A company user's ?scope=all is silently ignored — no widening.
+        $this->actingAs($this->admin)
+            ->get(route('staff.index', ['scope' => 'all']))
+            ->assertOk()
+            ->assertSee('OWN-PERSON')
+            ->assertDontSee('FOREIGN-PERSON')
+            ->assertDontSee('All companies');
+    }
+
+    public function test_deleting_a_person_with_history_deactivates_them_over_http(): void
+    {
+        $staff = Staff::create($this->staffRow($this->companyA, 'STF-KEEP'));
+
+        StaffSalary::create([
+            'staff_id' => $staff->id,
+            'period_ym' => '2026-12',
+            'basic' => 10000,
+            'created_by' => $this->admin->id,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->delete(route('staff.destroy', $staff))
+            ->assertSessionHas('success');
+
+        $row = $staff->fresh();
+
+        $this->assertFalse($row->is_active, 'History exists — the row must be switched off, not dropped.');
+        $this->assertSame(1, StaffSalary::where('staff_id', $staff->id)->count());
+
+        // A person with no history really is removable.
+        $fresh = Staff::create($this->staffRow($this->companyA, 'STF-GONE'));
+
+        $this->actingAs($this->admin)
+            ->delete(route('staff.destroy', $fresh))
+            ->assertRedirect(route('staff.index'));
+
+        $this->assertDatabaseMissing('staff', ['id' => $fresh->id]);
     }
 
     /**

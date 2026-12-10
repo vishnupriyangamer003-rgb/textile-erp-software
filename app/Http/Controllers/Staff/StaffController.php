@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\CurrentCompany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -30,19 +31,25 @@ class StaffController extends Controller
     {
         $term = $request->string('q')->toString();
 
+        // Company-split (PLAN 22.3): only a Super-Admin may widen the list to
+        // every company; a company user's ?scope=all is silently ignored.
+        $isSuperAdmin = (bool) $request->user()?->hasRole('super-admin');
+        $scope = $isSuperAdmin && $request->query('scope') === 'all' ? 'all' : 'company';
+
         $staff = Staff::query()
-            ->forCompany($this->scope()->id())
-            ->with('user')
+            ->when($scope === 'company', fn ($query) => $query->forCompany($this->scope()->id()))
+            ->with(['user', 'company'])
             ->withCount(['salaries', 'expenses'])
             ->when($term !== '', fn ($query) => $query->where(fn ($inner) => $inner
                 ->where('code', 'like', '%'.$term.'%')
                 ->orWhere('name', 'like', '%'.$term.'%')
                 ->orWhere('designation', 'like', '%'.$term.'%')
                 ->orWhere('phone', 'like', '%'.$term.'%')))
+            ->when($scope === 'all', fn ($query) => $query->orderBy('company_id'))
             ->orderBy('code')
             ->get();
 
-        return view('staff.index', compact('staff', 'term'));
+        return view('staff.index', compact('staff', 'term', 'scope', 'isSuperAdmin'));
     }
 
     public function create(): View|RedirectResponse
@@ -65,6 +72,58 @@ class StaffController extends Controller
         return redirect()
             ->route('staff.index')
             ->with('success', "{$staff->name} added to the staff list.");
+    }
+
+    /**
+     * Staff Detail page (PLAN 22.3): profile, optional role assignment for
+     * the linked login, salary history + entry form, expense table + form.
+     */
+    public function show(Staff $staff): View
+    {
+        $this->denyUnlessInScope($staff);
+
+        $staff->load([
+            'salaries' => fn ($query) => $query->orderByDesc('period_ym'),
+            'expenses' => fn ($query) => $query->orderByDesc('spent_on')->orderByDesc('id'),
+            'user.roles',
+            'company',
+        ]);
+
+        return view('staff.show', [
+            'staff' => $staff,
+            'currentRole' => $staff->user?->roles->first()?->name,
+            'roleOptions' => [
+                'viewer' => 'Viewer — read only',
+                'operator' => 'Operator — view, create, update',
+                'manager' => 'Manager — day-to-day management, incl. delete staff',
+                'admin' => 'Admin — full company access',
+            ],
+            'expenseCategories' => ['canteen', 'advance', 'travel', 'medical', 'festival', 'other'],
+        ]);
+    }
+
+    /**
+     * Assign THE role for the linked login (PLAN 22.3). Super-Admin is
+     * deliberately absent from the list — only the platform administrator
+     * on /superadmin may ever grant it.
+     */
+    public function assignRole(Request $request, Staff $staff): RedirectResponse
+    {
+        $this->denyUnlessInScope($staff);
+
+        if ($staff->user_id === null || $staff->user === null) {
+            return back()->with('error', "{$staff->name} has no software login linked — link one via Edit first, then assign a role.");
+        }
+
+        $validated = $request->validate([
+            'role' => ['required', 'string', Rule::in(['viewer', 'operator', 'manager', 'admin'])],
+        ], [
+            'role.in' => 'Choose viewer, operator, manager or admin. Super-Admin is granted only by the platform administrator.',
+        ]);
+
+        $staff->user->syncRoles([$validated['role']]);
+
+        return back()->with('success', "{$staff->user->name} is now {$validated['role']}.");
     }
 
     public function edit(Staff $staff): View|RedirectResponse

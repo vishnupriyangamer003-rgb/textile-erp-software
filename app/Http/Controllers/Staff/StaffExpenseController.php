@@ -25,7 +25,7 @@ class StaffExpenseController extends Controller
         ]);
 
         return redirect()
-            ->route('staff.index')
+            ->route('staff.show', $staff)
             ->with('success', "Expense recorded against {$staff->name}.");
     }
 

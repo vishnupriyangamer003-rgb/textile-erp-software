@@ -27,7 +27,7 @@ class StaffSalaryController extends Controller
         ]);
 
         return redirect()
-            ->route('staff.index')
+            ->route('staff.show', $staff)
             ->with('success', "Salary for {$staff->name} saved.");
     }
 
