@@ -1,6 +1,6 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.51 — Phases 0–22 DONE; **Phases 23–24** (Company CRUD Switch, Human-Error Sweep & Ergonomics) **PLANNED, ready to build.**
+> **Status:** PLAN v1.52 — Phases 0–23 DONE; **Phase 24** (Human-Error Sweep & Ergonomics) **PLANNED, ready to build.**
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
 
@@ -461,7 +461,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
 - **22.4 Tests & Close (`StaffManagementTest`):**
   - Role matrix (`viewer` read-only, `manager` CRUD, cross-company `403`); `net` salary math & negative-deduction guard; company-split isolation; role assignment guard; deactivate-vs-delete guard.
 
-### PHASE 23 — Company CRUD On/Off Switch: Display & Report-Only Mode (Extra · Owner Req 9) — PLANNED (23.1 → 23.3)
+### PHASE 23 — Company CRUD On/Off Switch: Display & Report-Only Mode (Extra · Owner Req 9) — ✅ DONE (23.1 → 23.3)
 - **In simple words:** Super-Admin can flip a switch to turn a company's Create/Edit/Delete buttons OFF. Everyone in that company (including Company Admin) can still view screens, run reports, print bills, and export CSV/PDFs — but all Create/Edit/Delete buttons disappear and writes are blocked until Super-Admin turns CRUD back ON.
 - **23.1 Control Flag & Global Blade Helper:**
   - Add `allow_crud` boolean (default `true`) to `x_business_profiles`, editable on `/superadmin/companies/{company}` and audited via `x_control_audits`.

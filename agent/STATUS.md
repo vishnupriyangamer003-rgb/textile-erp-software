@@ -9,14 +9,19 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–22 ✅ COMPLETE · Phases 23–24 queued (`PLAN.md` v1.51)** |
-| Code written | Phase 1–21 complete (`config/superadmin.php`, 13 `x_*` migrations & `App\Models\SuperAdmin\*`, `TrashService` + `TrashController` + `trash:purge`, `CompanyDatabase` + `CompanyConnectionService` + `MaintenanceService`, `SuperAdminActivityService` + `ActivityController`, `SuperAdminControlResolver`/`SuperAdminStudioResolver`/`SuperAdminDocumentTemplateResolver`, `SuperAdminControlService`/`SuperAdminStudioService`/`SuperAdminDocumentTemplateService`, `EnsureSuperAdmin`, `EnforceTenantControls`, quota hooks, sidebar menu search, `/superadmin/*` console + Software Studio + Printable Document Studio + Trash Retention/Backups + per-company DB card + cache clear + activity diary) |
-| Tests | **596 passed / 11,371 assertions**, Pint clean, `npm run build` green, all 103 migrations `Ran` (`textilerp`) |
+| Phase | **0–23 ✅ COMPLETE · Phase 24 queued (`PLAN.md` v1.52)** |
+| Code written | Phase 1–23 complete (added `allow_crud` on `x_business_profiles`, `crudEnabled()` helper, `AppServiceProvider::registerCrudSwitchGate()`, `EnforceTenantControls` display-only write guard, `READ_ONLY_POST_ROUTES`, and `superadmin/show` switch) |
+| Tests | **598 passed / 11,399 assertions**, Pint clean, `npm run build` green, all 104 migrations `Ran` (`textilerp`) |
 | Blockers | none |
 | Last updated | 2026-12-10 |
 
 ## WHERE I STOPPED
-**Phases 0–22 ✅ COMPLETE · Phase 22 (Staff Management) closed this session — `StaffManagementTest` (19 tests / 132 assertions) green, full suite 596/11,371, Pint clean, `npm run build` green, `2026_12_10_300000_create_staff_tables` `Ran` on `textilerp`. Next: Phase 23 (`23.1` — Company CRUD On/Off Switch, `allow_crud`).**
+**Phases 0–23 ✅ COMPLETE · Phase 23 (Company CRUD On/Off Switch) closed this session — `CompanyCrudSwitchTest` (2 tests / 28 assertions) green, full suite 598/11,399, Pint clean, `npm run build` green, `2026_12_10_400000_add_allow_crud_to_x_business_profiles` `Ran` on `textilerp`. Next: Phase 24 (`24.1` — Human-Error Test Sweep & Ergonomics Pass).**
+
+### Phase 23 — Company CRUD On/Off Switch: Display & Report-Only Mode — ✅ COMPLETE (this checkpoint)
+- **23.1 control flag & helper:** `2026_12_10_400000_add_allow_crud_to_x_business_profiles` (`allow_crud` boolean default `true`), `XBusinessProfile`, `SuperAdminControlResolver::isCrudAllowed()`, `SuperAdminControlService::updateBusinessProfile()` + `x_control_audits`, `ControlPlaneController::updateProfile()`, `app/helpers.php` (`crudEnabled()` autoloaded via `composer.json`), and toggle in `resources/views/superadmin/show.blade.php`.
+- **23.2 UI hiding & `403` enforcement:** `AppServiceProvider::registerCrudSwitchGate()` denies `.create`/`.update`/`.delete`/`.adjust`/`.approve` abilities when `! crudEnabled()` (for non-`super-admin`), hiding mutation buttons/forms app-wide, plus explicit `crudEnabled()` guards in `purchase/orders/show`, `quality/holds/index`, `quality/inspections/show`, and `sales/orders/show`. `EnforceTenantControls` returns `403` on non-GET writes while allowing `READ_ONLY_POST_ROUTES` (`reports.export`, `bom.explode`, `formulas.versions.preview`, `notifications.read*`, `organisation.switch-company`).
+- **23.3 tests & close:** `CompanyCrudSwitchTest` (2 tests / 28 assertions) + `.\agent\general-check.ps1` **598 passed / 11,399 assertions**, Pint clean, `npm run build` green.
 
 ### Phase 22 — Staff Management Module: Salary, Role & Expense — ✅ COMPLETE (this checkpoint)
 - **22.1 schema & models:** migration `2026_12_10_300000_create_staff_tables` (`staff` with nullable `user_id` optional login link + unique `(company_id, code)`; `staff_salaries` unique `(staff_id, period_ym)` with `decimal(14,2)` money — HR is exempt from the quantity-only rule; `staff_expenses`) with `restrictOnDelete()` FKs so pay history outlives the person. `Staff` (CompanyScoped, `user`/`salaries`/`expenses` relations), `StaffSalary` (**`net` recomputed in a `saving` hook** — a hand-typed `net` is ignored — plus a model-layer `InvalidArgumentException` refusing negative basic/allowances/deductions and normalising null allowances/deductions to 0), `StaffExpense`; all three registered in `config/audit.php` (auditable + morph_map `staff`/`staff_salary`/`staff_expense`).

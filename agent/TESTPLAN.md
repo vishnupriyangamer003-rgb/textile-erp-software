@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-10 — Phase 18 COMPLETE (Operational Bills, Receipts & 4-Preset Printable UI): 551 tests / 10,849 assertions,
-> Pint clean, `npm run build` green** (previous: Phase 17, 547 tests)
+> Last run: **2026-12-10 — Phase 23 COMPLETE (Company CRUD On/Off Switch): 598 tests / 11,399 assertions,
+> Pint clean, `npm run build` green** (previous: Phase 22, 596 tests)
 
 ---
 
@@ -174,7 +174,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 20 | manual per-company DB config + read-only Test Connection (`x_company_connections`, `CompanyConnectionTest` 6 tests: 403/guest gates, encrypted password never in audit/screen, per-company isolation + total default fallback, probe OK/failed without ever creating a DB, reason/driver validation) & Super-Admin one-click cache clear (`CacheClearTest` 3 tests: 403/guest gates with cache untouched, stale control/studio resolver snapshots refreshed, one `cache.cleared` audit row per company + sessions kept) — 9 tests / 95 assertions | ✅ |
 | 21 | sidebar menu search for all logins (`MenuSearchTest` 5 tests: search box + `/` shortcut + clear + empty-state markup for every role, viewer/operator DOM contains only permitted items (hidden routes absent, `&`-escaped labels), Company A custom menu never in Company B's sidebar, Platform Control searchable only for `super-admin`) & 3-month Super-Admin activity log (`SuperAdminActivityLogTest` 8 tests: `403`/guest gates + index link, 90-day default with date widening for both trails, all filters compose, empty state, CSV carries exactly the filtered rows, plain-English before→after merge) — 13 tests / 109 assertions | ✅ |
 | 22 | staff management module (`staff`, `staff_salaries`, `staff_expenses`, optional login link, company-split button, `staff.*` pins, `StaffManagementTest` 19 tests / 132 assertions: schema columns + per-company code uniqueness + optional login link, `net` derivation ignoring hand-typed input, negative-money model guard, one salary row per person per month, audit rows, FK `restrictOnDelete`, sidebar gated on `staff.view`, viewer read-only / operator create / manager full CRUD / cross-company `403` everywhere, salary+expense validation over HTTP (duplicate month, negative deduction, zero amount), `staff.show` renders profile/salary/expense/role panels, role assignment refuses `super-admin` and needs a linked login, Super-Admin-only company split with `?scope=all` ignored for company users, delete-with-history deactivates over HTTP) | ✅ |
-| 23 | company CRUD On/Off display-only switch (`allow_crud` hides buttons & `403`s non-GET writes while View/Reports/Print/Export stay `200`, `CompanyCrudSwitchTest`) | ⬜ |
+| 23 | company CRUD On/Off display-only switch (`allow_crud` hides buttons & `403`s non-GET writes while View/Reports/Print/Export stay `200`, `CompanyCrudSwitchTest` 2 tests / 28 assertions) | ✅ |
 | 24 | human-error login & interaction test sweep (`HumanLoginMatrixTest`, `HumanInteractionTest`) + human-easy ergonomics pass | ⬜ |
 
 ---
