@@ -41,7 +41,7 @@ class SoftwareStudioHubTest extends TestCase
         $response = $this->actingAs($this->superAdmin)->get(route('dashboard'));
 
         $response->assertOk();
-        $response->assertSee('Platform Control');
+        $response->assertSeeInOrder(['Platform Control', 'Companies', 'All Companies', 'Activity Log', 'Overview']);
         $response->assertDontSee('Super-Admin Control');
         $response->assertSee('Companies');
         $response->assertSee('All Companies');

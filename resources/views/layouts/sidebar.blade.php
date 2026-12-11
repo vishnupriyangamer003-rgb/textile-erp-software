@@ -150,46 +150,6 @@
             No menu matches '<span x-text="q"></span>'
         </p>
 
-        @foreach ($liveGroups as $group)
-            <div data-menu-group>
-                <div class="nav-group-label sidebar-label">{{ $group['label'] }}</div>
-
-                <div class="space-y-0.5">
-                    @foreach ($group['items'] as $item)
-                        @php
-                            $isActive = request()->routeIs($item['active'] ?? $item['route']);
-                        @endphp
-
-                        <a href="{{ route($item['route']) }}"
-                           title="{{ $item['label'] }}"
-                           data-menu-label="{{ $item['label'] }}"
-                           @class(['nav-item', 'is-active' => $isActive])
-                           @if ($isActive) aria-current="page" @endif>
-                            <x-icon :name="$item['icon'] ?? 'grid'" :size="18" />
-                            <span class="sidebar-label truncate">{{ $item['label'] }}</span>
-                        </a>
-                    @endforeach
-                </div>
-            </div>
-        @endforeach
-
-        @foreach ($customMenuGroups as $customGroupLabel => $customItems)
-            <div data-menu-group>
-                <div class="nav-group-label sidebar-label">{{ $customGroupLabel }}</div>
-                <div class="space-y-0.5">
-                    @foreach ($customItems as $customItem)
-                        <a href="{{ $customItem['target_url'] }}"
-                           title="{{ $customItem['label'] }}"
-                           data-menu-label="{{ $customItem['label'] }}"
-                           class="nav-item">
-                            <x-icon :name="$customItem['icon'] ?? 'grid'" :size="18" />
-                            <span class="sidebar-label truncate">{{ $customItem['label'] }}</span>
-                        </a>
-                    @endforeach
-                </div>
-            </div>
-        @endforeach
-
         @if (auth()->user()?->hasRole('super-admin'))
             @php
                 $navCompanies = \App\Models\Company::query()->orderBy('name')->get(['id', 'code', 'name']);
@@ -249,6 +209,46 @@
                 </div>
             </div>
         @endif
+
+        @foreach ($liveGroups as $group)
+            <div data-menu-group>
+                <div class="nav-group-label sidebar-label">{{ $group['label'] }}</div>
+
+                <div class="space-y-0.5">
+                    @foreach ($group['items'] as $item)
+                        @php
+                            $isActive = request()->routeIs($item['active'] ?? $item['route']);
+                        @endphp
+
+                        <a href="{{ route($item['route']) }}"
+                           title="{{ $item['label'] }}"
+                           data-menu-label="{{ $item['label'] }}"
+                           @class(['nav-item', 'is-active' => $isActive])
+                           @if ($isActive) aria-current="page" @endif>
+                            <x-icon :name="$item['icon'] ?? 'grid'" :size="18" />
+                            <span class="sidebar-label truncate">{{ $item['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
+
+        @foreach ($customMenuGroups as $customGroupLabel => $customItems)
+            <div data-menu-group>
+                <div class="nav-group-label sidebar-label">{{ $customGroupLabel }}</div>
+                <div class="space-y-0.5">
+                    @foreach ($customItems as $customItem)
+                        <a href="{{ $customItem['target_url'] }}"
+                           title="{{ $customItem['label'] }}"
+                           data-menu-label="{{ $customItem['label'] }}"
+                           class="nav-item">
+                            <x-icon :name="$customItem['icon'] ?? 'grid'" :size="18" />
+                            <span class="sidebar-label truncate">{{ $customItem['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
 
         @if ($upcomingItems->isNotEmpty())
             <div class="sidebar-upcoming mt-5 border-t border-surface-line/70 pt-3" x-data="{ showUpcoming: false }">
