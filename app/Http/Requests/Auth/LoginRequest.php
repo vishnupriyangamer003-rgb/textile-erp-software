@@ -68,6 +68,19 @@ class LoginRequest extends FormRequest
         }
 
         $user = Auth::user();
+
+        // Phase 25.4 — a blocked login (users.is_active = false, set by the
+        // Super-Admin "Company Logins & Access" centre) is refused AFTER the
+        // credentials matched, so the message is specific instead of the
+        // generic "email or password is incorrect".
+        if ($user instanceof User && ! (bool) $user->is_active) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'This login has been blocked by the platform administrator.',
+            ]);
+        }
+
         if ($user instanceof User
             && $user->company_id !== null
             && ! $user->hasRole('super-admin')
@@ -78,6 +91,13 @@ class LoginRequest extends FormRequest
             throw ValidationException::withMessages([
                 'email' => 'Your company account is currently inactive. Please contact the platform administrator.',
             ]);
+        }
+
+        // Phase 25.4 — "when did they last sign in", stamped on the login path
+        // itself. Additive and guarded: it never blocks the login, and `User`
+        // is not an audited model, so no audit row is written per sign-in.
+        if ($user instanceof User) {
+            $user->forceFill(['last_login_at' => now()])->save();
         }
 
         RateLimiter::clear($this->throttleKey());
