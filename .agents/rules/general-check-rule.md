@@ -6,12 +6,18 @@ Before closing any phase, committing a milestone handoff, or reporting work comp
 .\agent\general-check.ps1
 ```
 
-## Available Check Modes
-- **Full / New Feature / Phase Close (default):** `.\agent\general-check.ps1` (runs all 634+ PHPUnit tests).
-- **UI Short Test:** `.\agent\general-check.ps1 -Mode ui` (runs fast UI, sidebar/Studio, and linked UI switch tests).
-- **Changed + Linked Smart Test:** `.\agent\general-check.ps1 -Mode changed` (inspects changed files, runs tests for changed modules **plus** their linked/connected modules, and skips untouched modules).
-- **Task-Based Test:** `.\agent\general-check.ps1 -Task superadmin` or `-Task staff,inventory` (runs tests for the named task(s) plus their linked/connected modules).
-- **Quick Sanity (no PHPUnit):** `.\agent\general-check.ps1 -Quick` (Git, NPM/Vite, DB/Migrations/Seeder, `route:list`, Pint).
+## Available Check Modes (Short & Full)
+- **Smoke (`-Mode smoke`):** Ultra-fast core boot, login, RBAC, shell, and unit converter check (~10s).
+- **UI (`-Mode ui`):** Fast UI, sidebar/Studio hub, menu search, human-interaction, and CRUD switch tests.
+- **Security (`-Mode security`):** Auth, RBAC, AuthzMatrix, security hardening, session vault, and user login controls.
+- **Admin (`-Mode admin`):** Super-Admin Studio/Control Plane/Templates, Staff Management, Trash Restore, and linked menu/session tests.
+- **Stock (`-Mode stock`):** Units, Inventory, Purchase, Quality, and Sales supply-chain tests.
+- **Mill (`-Mode mill`):** Masters, Formulas, BOM, Production, WIP, and Reports floor tests.
+- **DB (`-Mode db`):** Schema and Seeder integrity tests across all modules (fast check after migrations/seeders).
+- **Changed + Linked (`-Mode changed`):** Inspects changed files, runs tests for changed modules **plus** their linked/connected modules, and skips untouched modules.
+- **Task-Based (`-Task <name>`):** e.g. `-Task superadmin` or `-Task staff,inventory` — runs the named task(s) plus linked/connected modules.
+- **Quick Sanity (`-Quick`):** Git, NPM/Vite, DB/Migrations/Seeder, `route:list`, Pint (no PHPUnit).
+- **Full (`-Mode full`, default):** Runs all 634+ PHPUnit tests (required for new features & phase close).
 
 ## What `general-check.ps1` Verifies
 1. **Git status:** Active branch, `HEAD` commit, and working tree status.
@@ -21,4 +27,4 @@ Before closing any phase, committing a milestone handoff, or reporting work comp
 
 ## Conditions
 - Never mark a phase or handoff `DONE` while `migrate:status` has `Pending` migrations, `npm ls` reports missing dependencies, `npm run build` fails, Pint fails, or any PHPUnit test fails.
-- Use `-Mode ui`, `-Mode changed`, or `-Task <module>` for fast mid-phase checks while still catching bugs in connected modules, and run full `.\agent\general-check.ps1` for new features and phase close.
+- Use the short preset modes (`smoke`, `ui`, `security`, `admin`, `stock`, `mill`, `db`, `changed`, `task`) during mid-phase work to avoid slow full-suite runs while still catching regressions in connected modules, and run full `.\agent\general-check.ps1` for new features and phase close.

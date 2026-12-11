@@ -1,6 +1,6 @@
 param(
     [switch]$Quick,
-    [ValidateSet('full', 'ui', 'changed', 'task', 'quick')]
+    [ValidateSet('full', 'ui', 'smoke', 'security', 'admin', 'stock', 'mill', 'db', 'changed', 'task', 'quick')]
     [string]$Mode = 'full',
     [string[]]$Task = @(),
     [string]$BaseRef = 'HEAD~1'
@@ -98,6 +98,61 @@ $moduleMap = [ordered]@{
         tests = @('tests/Feature/Seeding', 'tests/Feature/Masters/MasterSeederTest.php', 'tests/Feature/Units/UnitCatalogueSeederTest.php')
         links = @()
     }
+}
+
+$presetModes = @{
+    smoke = @(
+        'tests/Unit/ExampleTest.php',
+        'tests/Feature/ExampleTest.php',
+        'tests/Feature/Auth/AuthenticationTest.php',
+        'tests/Feature/RbacTest.php',
+        'tests/Feature/Ui/ShellTest.php',
+        'tests/Feature/Units/UnitConverterTest.php'
+    )
+    security = @(
+        'tests/Feature/Auth',
+        'tests/Feature/RbacTest.php',
+        'tests/Feature/Authz',
+        'tests/Feature/Hardening',
+        'tests/Feature/HumanError/HumanLoginMatrixTest.php',
+        'tests/Feature/SuperAdmin/CompanyUserControlTest.php'
+    )
+    admin = @(
+        'tests/Feature/SuperAdmin',
+        'tests/Feature/Staff',
+        'tests/Feature/Trash',
+        'tests/Feature/Ui/MenuSearchTest.php',
+        'tests/Feature/Auth/SessionSettingsTest.php'
+    )
+    stock = @(
+        'tests/Feature/Units',
+        'tests/Feature/Inventory',
+        'tests/Feature/Purchase',
+        'tests/Feature/Quality',
+        'tests/Feature/Sales'
+    )
+    mill = @(
+        'tests/Feature/Masters',
+        'tests/Feature/Formula',
+        'tests/Feature/Bom',
+        'tests/Unit/Formula',
+        'tests/Feature/Production',
+        'tests/Feature/Wip',
+        'tests/Feature/Reports'
+    )
+    db = @(
+        'tests/Feature/Seeding',
+        'tests/Feature/Masters/MasterSchemaTest.php',
+        'tests/Feature/Masters/MasterSeederTest.php',
+        'tests/Feature/Units/UnitSchemaTest.php',
+        'tests/Feature/Units/UnitCatalogueSeederTest.php',
+        'tests/Feature/Purchase/PurchaseSchemaTest.php',
+        'tests/Feature/Quality/QualitySchemaTest.php',
+        'tests/Feature/Sales/SalesSchemaTest.php',
+        'tests/Feature/Production/ProductionSchemaTest.php',
+        'tests/Feature/Wip/WipSchemaTest.php',
+        'tests/Feature/Controls/ControlsSchemaAndServiceTest.php'
+    )
 }
 
 function Resolve-TaskFromPath([string]$filePath) {
@@ -264,7 +319,7 @@ try {
             Write-Host 'Pint: ALL GREEN' -ForegroundColor Green
         }
 
-        # 6. PHPUnit Test Suite (Full / UI / Changed / Task / Quick)
+        # 6. PHPUnit Test Suite (Full / Preset Short Modes / Changed / Task / Quick)
         Step-Header "6. PHPUnit Test Suite (Mode: $Mode)"
         if ($Mode -eq 'quick') {
             Write-Host "[Quick mode] Skipped PHPUnit suite." -ForegroundColor Yellow
@@ -278,6 +333,17 @@ try {
                 Write-Host 'FAIL: UI tests failed' -ForegroundColor Red
             } else {
                 Write-Host 'PHPUnit (UI): ALL GREEN' -ForegroundColor Green
+            }
+        } elseif ($presetModes.ContainsKey($Mode)) {
+            $presetTargets = @($presetModes[$Mode] | Where-Object { Test-Path $_ })
+            Write-Host "Preset short mode '$Mode' (untouched modules skipped):" -ForegroundColor Cyan
+            $presetTargets | ForEach-Object { Write-Host "  - $_" }
+            & $php artisan test @presetTargets
+            if ($LASTEXITCODE -ne 0) {
+                $failures += "PHPUnit '$Mode' tests failed"
+                Write-Host "FAIL: $Mode tests failed" -ForegroundColor Red
+            } else {
+                Write-Host "PHPUnit ($Mode): ALL GREEN" -ForegroundColor Green
             }
         } elseif ($Mode -eq 'task') {
             $taskTargets = Expand-TestTargets $Task $moduleMap
