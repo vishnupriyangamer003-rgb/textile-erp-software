@@ -22,7 +22,7 @@ $php = Get-PhpExe
 if (-not $php) { $php = 'D:\xampp\php\php.exe' }  # falls through to the "FAIL: PHP not found" check below
 $failures = @()
 
-function Step-Header([string]$title) {
+function Write-StepHeader([string]$title) {
     Write-Host ""
     Write-Host "=== $title ===" -ForegroundColor Cyan
 }
@@ -217,7 +217,7 @@ function Expand-TestTargets([string[]]$tasks, [hashtable]$map) {
 
 try {
     # 1. Git Status
-    Step-Header '1. Git Status'
+    Write-StepHeader '1. Git Status'
     $branch = & git rev-parse --abbrev-ref HEAD
     $head = & git log -n 1 --oneline
     $dirty = & git status --short
@@ -230,7 +230,7 @@ try {
     }
 
     # 2. NPM & Frontend Build
-    Step-Header '2. NPM & Frontend Build'
+    Write-StepHeader '2. NPM & Frontend Build'
     if (-not (Test-Path (Join-Path $root 'node_modules'))) {
         $failures += 'node_modules is missing -- run npm install'
         Write-Host 'FAIL: node_modules missing' -ForegroundColor Red
@@ -253,7 +253,7 @@ try {
     }
 
     # 3. Database & Migrations
-    Step-Header '3. Database & Migrations'
+    Write-StepHeader '3. Database & Migrations'
     if (-not (Test-Path $php)) {
         $failures += "PHP binary not found at $php"
         Write-Host "FAIL: PHP not found at $php" -ForegroundColor Red
@@ -289,7 +289,7 @@ try {
         }
 
         # 3b. Seeder Git-Tracking Condition (commit/push readiness)
-        Step-Header '3b. Seeder Git-Tracking Condition'
+        Write-StepHeader '3b. Seeder Git-Tracking Condition'
         $untrackedSeeders = & git status --porcelain -- database/seeders | Where-Object { $_ -match '^\?\?' }
         if ($untrackedSeeders) {
             $failures += 'Untracked files found in database/seeders -- stage them with git add before commit/push'
@@ -300,7 +300,7 @@ try {
         }
 
         # 4. Artisan Route / Config Sanity
-        Step-Header '4. Laravel Route & Config Sanity'
+        Write-StepHeader '4. Laravel Route & Config Sanity'
         & $php artisan route:list --except-vendor | Out-Null
         if ($LASTEXITCODE -ne 0) {
             $failures += 'artisan route:list failed'
@@ -310,7 +310,7 @@ try {
         }
 
         # 5. Code Style (Pint)
-        Step-Header '5. Code Style (Laravel Pint)'
+        Write-StepHeader '5. Code Style (Laravel Pint)'
         & $php vendor/bin/pint --test
         if ($LASTEXITCODE -ne 0) {
             $failures += 'Laravel Pint style check failed'
@@ -320,7 +320,7 @@ try {
         }
 
         # 6. PHPUnit Test Suite (Full / Preset Short Modes / Changed / Task / Quick)
-        Step-Header "6. PHPUnit Test Suite (Mode: $Mode)"
+        Write-StepHeader "6. PHPUnit Test Suite (Mode: $Mode)"
         if ($Mode -eq 'quick') {
             Write-Host "[Quick mode] Skipped PHPUnit suite." -ForegroundColor Yellow
         } elseif ($Mode -eq 'ui') {
@@ -407,7 +407,7 @@ try {
         }
     }
 
-    Step-Header 'Summary'
+    Write-StepHeader 'Summary'
     if ($failures.Count -gt 0) {
         Write-Host "General check FAILED ($($failures.Count) issue(s)):" -ForegroundColor Red
         $failures | ForEach-Object { Write-Host " - $_" -ForegroundColor Red }

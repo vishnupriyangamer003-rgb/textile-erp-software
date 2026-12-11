@@ -1,3 +1,31 @@
 {
-    "debug.enableStatusBarColor": false
+    "debug.enableStatusBarColor": false,
+    "phpcs.enable": false,
+    "phpsab.snifferEnable": false,
+    "phpsab.fixerEnable": false,
+    "php.validate.executablePath": "E:\\xampp\\php\\php.exe",
+    "php.executablePath": "E:\\xampp\\php\\php.exe",
+    "css.lint.unknownAtRules": "ignore",
+    "files.watcherExclude": {
+        "**/.git/objects/**": true,
+        "**/.git/subtree-cache/**": true,
+        "**/node_modules/**": true,
+        "**/storage/framework/views/**": true,
+        "**/public/build/**": true,
+        "**/.phpunit.cache/**": true
+    },
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/vendor": true,
+        "**/storage/framework/views": true,
+        "**/public/build": true,
+        "**/.phpunit.cache": true
+    },
+    "intelephense.files.exclude": [
+        "**/.git/**",
+        "**/node_modules/**",
+        "**/storage/framework/views/**",
+        "**/bootstrap/cache/**",
+        "**/public/build/**"
+    ]
 }
