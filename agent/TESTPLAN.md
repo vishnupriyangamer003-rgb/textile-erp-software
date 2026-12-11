@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-10 — Phase 24 COMPLETE (All Phases 0–24): 608 tests / 11,490 assertions,
-> Pint clean, `npm run build` green** (previous: Phase 23, 598 tests)
+> Last run: **2026-12-11 — Phase 25 COMPLETE (All Phases 0–25): 629 tests / 11,674 assertions,
+> Pint clean, `npm run build` green, 106 migrations `Ran`** (previous: Phase 24, 608 tests / 11,490 assertions)
 
 ---
 
@@ -176,6 +176,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 22 | staff management module (`staff`, `staff_salaries`, `staff_expenses`, optional login link, company-split button, `staff.*` pins, `StaffManagementTest` 19 tests / 132 assertions: schema columns + per-company code uniqueness + optional login link, `net` derivation ignoring hand-typed input, negative-money model guard, one salary row per person per month, audit rows, FK `restrictOnDelete`, sidebar gated on `staff.view`, viewer read-only / operator create / manager full CRUD / cross-company `403` everywhere, salary+expense validation over HTTP (duplicate month, negative deduction, zero amount), `staff.show` renders profile/salary/expense/role panels, role assignment refuses `super-admin` and needs a linked login, Super-Admin-only company split with `?scope=all` ignored for company users, delete-with-history deactivates over HTTP) | ✅ |
 | 23 | company CRUD On/Off display-only switch (`allow_crud` hides buttons & `403`s non-GET writes while View/Reports/Print/Export stay `200`, `CompanyCrudSwitchTest` 2 tests / 28 assertions) | ✅ |
 | 24 | human-error login & interaction test sweep (`HumanLoginMatrixTest` 5 tests + `HumanInteractionTest` 5 tests = 10 tests / 91 assertions: all 5 roles login, 5× wrong-password lockout, remember-me & session expiry redirect, deactivated-company refusal, `/super-admin` boundary, double-submit idempotency, whitespace trimming, friendly 419 CSRF redirect, `PreventBackHistory` `no-store`/`no-cache` headers, numeric paste validation, `data-confirm` guards) + human-easy ergonomics pass | ✅ |
+| 25 | company login detail control center (`users.last_login_at`/`must_change_password`/`is_active`/`password_changed_at` + `x_user_controls`, `CompanyUserControlTest` 21 tests / 175 assertions: additive schema + guest/`admin`/`manager`/`operator`/`viewer` gates on the index and all 9 routes with nothing written, create → correct company/role/`must_change_password` + temp password works at login, duplicate email refused over HTTP and by the service, edit fixes a typo but never steals another login's email, reset → old password dead / new one works / plaintext absent from every `x_control_audits` row, block → friendly refusal + sessions dropped, unblock → sign-in works, revoke sessions drops the target's rows and never the acting Super-Admin's, self-revoke & self-block refused, `super-admin` role refused with the explanatory message, cross-company `{user}` ids are `403` on every route, force-change on/off, one audit row per action with a non-empty reason + blank-reason `SuperAdminException`, screen markup never offers `value="super-admin"`, card 6 on the control panel, `last_login_at` stamped by the login path) | ✅ |
 
 ---
 

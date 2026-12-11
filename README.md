@@ -1,14 +1,14 @@
 # TextileERP — Comprehensive Operational & Architecture Guide
 
-> **Platform Status:** Phases 0–24 Complete (`agent/PLAN.md` v1.53 · `agent/STATUS.md`)  
-> **Verification Baseline:** 608 automated tests / 11,490 assertions passing, 104 migrations applied, Laravel Pint clean, Vite production build green.
+> **Platform Status:** Phases 0–25 Complete (`agent/PLAN.md` v1.55 · `agent/STATUS.md`)  
+> **Verification Baseline:** 629 automated tests / 11,674 assertions passing, 106 migrations applied, Laravel Pint clean, Vite production build green.
 
 ## Table of Contents
 
 1. [Executive Overview & Quantity-Only Operational Scope Guardrails](#1-executive-overview--quantity-only-operational-scope-guardrails)
 2. [How Your Mill Runs End-to-End](#2-how-your-mill-runs-end-to-end)
 3. [Role-by-Role Daily Mill Handbook](#3-role-by-role-daily-mill-handbook)
-4. [Complete Phase 0–24 Feature & Module Catalog](#4-complete-phase-024-feature--module-catalog)
+4. [Complete Phase 0–25 Feature & Module Catalog](#4-complete-phase-025-feature--module-catalog)
 5. [Core Domain Engines & Mathematical Invariants](#5-core-domain-engines--mathematical-invariants)
 6. [Super-Admin Control Plane & Studio](#6-super-admin-control-plane--studio)
 7. [Staff Management, Shop-Floor Console, Onboarding Wizard & Traceability](#7-staff-management-shop-floor-console-onboarding-wizard--traceability)
@@ -368,7 +368,7 @@ In `Database\Seeders\RolePermissionSeeder`, TextileERP defines **5 technical RBA
 
 ---
 
-## 4. Complete Phase 0–24 Feature & Module Catalog
+## 4. Complete Phase 0–25 Feature & Module Catalog
 
 ### The 13 Core Modules (`agent/PLAN.md` §3)
 
@@ -390,7 +390,7 @@ In `Database\Seeders\RolePermissionSeeder`, TextileERP defines **5 technical RBA
 
 ---
 
-### Complete Phase 0–24 Catalog
+### Complete Phase 0–25 Catalog
 
 | Phase | Title | Status | Plain-English Summary & Key Deliverables |
 |---|---|---|---|
@@ -419,6 +419,7 @@ In `Database\Seeders\RolePermissionSeeder`, TextileERP defines **5 technical RBA
 | **Phase 22** | Staff Management Module | ✅ Complete | Dedicated `Staff` module (`staff`, `staff_salaries` with auto-computed `net`, `staff_expenses`), optional `user_id` login link & safe role assignment, Super-Admin "This company / All companies" split toggle, and deactivate-on-history guard. |
 | **Phase 23** | Company CRUD On/Off Switch | ✅ Complete | `x_business_profiles.allow_crud` toggle, `crudEnabled()` Blade helper hiding all Create/Edit/Delete controls, and `EnforceTenantControls` `403` write block while keeping View, Reports, Print, and Exports active. |
 | **Phase 24** | Human-Error Sweep & Ergonomics Pass | ✅ Complete | `PreventBackHistory` cache-control headers after logout, friendly `419` CSRF-expired redirect, deactivated-company login guard, **Display-only mode** banner, and `HumanLoginMatrixTest` + `HumanInteractionTest`. |
+| **Phase 25** | Company Login Detail Control Center | ✅ Complete | `users.last_login_at` / `must_change_password` / `is_active` / `password_changed_at` (additive), `x_user_controls` block & lockout counters, and `/superadmin/companies/{company}/users` — create, edit, reset password (shown once), change role, block/unblock, revoke sessions, and force a password change, every action reason-stamped into `x_control_audits` (`control_area = login`). |
 
 ---
 
@@ -443,7 +444,7 @@ Phases 13 through 15 make the software effortless for non-technical mill staff. 
 Phases 16 through 18 give the platform Super-Admin a dedicated `/superadmin/*` control room backed by `x_*` tables. Super-Admin can switch business modes (`standard_mill`, `b2b_wholesale`, `job_work`), enforce quotas and module kill-switches, customize tenant branding, custom menus, custom fields, and dashboard widgets in the Software Studio, and switch operational printouts between 4 quantity-only presets (`classic_a4`, `modern_minimal_saas`, `thermal_80mm`, `detailed_traceability`) in a live split-screen previewer.
 
 #### 7. Governance, Staff HR, Display-Only Mode & Ergonomics (Phases 19–24)
-Phases 19 through 24 complete enterprise governance and daily reliability: `/trash` restores soft-deleted records or saves permanent JSON backups before `forceDelete()`/`trash:purge`; `x_company_connections` supports manual per-company DB routing with a read-only Test Connection probe; one-click cache clear refreshes resolvers safely; every login gets sidebar menu search (`/`) while Super-Admin gets a 3-month unified Activity Log; the `Staff` module tracks salaries (`net = basic + allowances - deductions`) and expenses with optional login links; `allow_crud` toggles Display-Only Mode; and Phase 24 hardens logout cache headers (`PreventBackHistory`), `419` CSRF recovery, and deactivated-company login guards.
+Phases 19 through 25 complete enterprise governance and daily reliability: `/trash` restores soft-deleted records or saves permanent JSON backups before `forceDelete()`/`trash:purge`; `x_company_connections` supports manual per-company DB routing with a read-only Test Connection probe; one-click cache clear refreshes resolvers safely; every login gets sidebar menu search (`/`) while Super-Admin gets a 3-month unified Activity Log; the `Staff` module tracks salaries (`net = basic + allowances - deductions`) and expenses with optional login links; `allow_crud` toggles Display-Only Mode; Phase 24 hardens logout cache headers (`PreventBackHistory`), `419` CSRF recovery, and deactivated-company login guards; and Phase 25 gives Super-Admin a full **Company Login Detail Control Center** (`/superadmin/companies/{company}/users`) to create, edit, reset passwords, change roles, block/unblock, revoke sessions, and force password changes — every action reason-stamped into `x_control_audits`.
 
 ---
 
@@ -464,6 +465,7 @@ All platform-level customization tables share the `x_` prefix inside `textilerp`
 | `x_document_templates` | Per-company print preset (`classic_a4`, `modern_minimal_saas`, `thermal_80mm`, `detailed_traceability`), paper size (`A4`, `A5`, `80mm`), QR/signature/batch toggles. |
 | `x_retention_settings` | Configurable `trash_days` (default `30`) governing `trash:purge` after permanent JSON backup verification. |
 | `x_company_connections` | Manual per-company DB configuration (`driver`, `host`, `port`, `database`, encrypted `password`, `is_active`) with read-only `SELECT 1` connection probe. |
+| `x_user_controls` | Per-login Super-Admin control row (`blocked_reason`, `blocked_at`, `blocked_by`, `failed_attempts`, `locked_until`) created lazily on the first block or lockout. |
 | `x_control_audits` | Immutable append-only audit trail recording actor, target company, control area, before/after JSON, reason, and IP address. |
 
 **Four Quantity-Only Printable Presets (Phase 18):**
@@ -1143,6 +1145,7 @@ trait UsesSuperAdminConnection
 | `x_document_templates` | [`XDocumentTemplate`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XDocumentTemplate.php) | 4-preset printable document styling per company and `doc_type` |
 | `x_retention_settings` | [`XRetentionSetting`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XRetentionSetting.php) | Per-company soft-delete retention window (`trash_days`, 1–3650 days) |
 | `x_company_connections` | [`XCompanyConnection`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XCompanyConnection.php) | Encrypted per-company database connection credentials and probe status |
+| `x_user_controls` | [`XUserControl`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XUserControl.php) | Per-login block reason/time/actor, failed-attempt counter and lockout window (Phase 25; lockout enforced by Phase 26) |
 | `x_control_audits` | [`XControlAudit`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XControlAudit.php) | Immutable audit log of all Super-Admin control-plane changes |
 
 ---
@@ -1395,6 +1398,19 @@ Sessions, queues, jobs, and stored files remain untouched so no user is signed o
 
 ---
 
+### 6.11 Company Login Detail Control Center (Phase 25)
+
+Super-Admin finally has a screen for a company's sign-ins at [`/superadmin/companies/{company}/users`](file:///d:/xampp/htdocs/mywork/textlieserp/resources/views/superadmin/users.blade.php) (card **"6. Company Logins & Access"** on the company control panel), backed by [`CompanyUserControlService`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Support/SuperAdmin/CompanyUserControlService.php) and [`CompanyUserController`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Http/Controllers/SuperAdmin/CompanyUserController.php):
+
+- **Additive `users` columns** (`2026_12_10_500000`): `last_login_at`, `must_change_password`, `is_active`, `password_changed_at` — the R1-protected `create_users_table` migration is never edited.
+- **`x_user_controls`** (`2026_12_10_500001`, model `XUserControl`): one row per login, created lazily on the first block/lock, holding `blocked_reason` / `blocked_at` / `blocked_by` plus the `failed_attempts` / `locked_until` counters that Phase 26 will enforce.
+- **Nine routes** behind `EnsureSuperAdmin`: `superadmin.users.index`, `.store`, `.update`, `.password`, `.role`, `.block`, `.unblock`, `.revoke-sessions`, `.force-change`.
+- **Behaviour:** reset password generates a random password shown **once** in the UI (never written to an audit row) and sets `must_change_password`; block sets `is_active = false` **and** ends the target's open sessions in the same transaction; revoke sessions deletes only the target's `sessions` rows (revoking your own is refused); role changes can never grant `super-admin`; every method `abort_unless($user->company_id === $company->id, 403)` so a cross-company id is a refusal, not a silent no-op.
+- **Audit:** one immutable `x_control_audits` row per action with `control_area = 'login'` and a non-empty `reason` (`user.created`, `user.updated`, `password.reset`, `role.changed`, `login.blocked`, `login.unblocked`, `sessions.revoked`, `force_change.set` / `force_change.cleared`). Users are not resolver-cached, so — unlike company-level control writes — no resolver `forget()` is required.
+- **Login path:** [`LoginRequest`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Http/Requests/Auth/LoginRequest.php) refuses a blocked login with *"This login has been blocked by the platform administrator."* and stamps `last_login_at` on every successful sign-in.
+
+---
+
 ## 7. Staff Management, Shop-Floor Console, Onboarding Wizard & Traceability
 
 ### 7.1 Staff Management (Salary, Expense, Company-Split & Role Link)
@@ -1600,7 +1616,7 @@ This section is the authoritative map of the physical database. It lists every m
 
 ### 9.1 Schema Conventions
 
-Every table in TextileERP follows the same small set of rules, which is why 104 migrations can be reasoned about as one coherent model:
+Every table in TextileERP follows the same small set of rules, which is why 106 migrations can be reasoned about as one coherent model:
 
 | Convention | Rule |
 |---|---|
@@ -2523,7 +2539,7 @@ On Windows with XAMPP, the same flow through the provided scripts:
 | `APP_DEBUG` | `true` locally | **Must be `false` in production**; stack traces can expose tenant data. |
 | `DB_CONNECTION` | `mysql` (or `mariadb`) | `sqlite` is supported for throwaway demos. |
 | `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | XAMPP defaults. |
-| `DB_DATABASE` | `textilerp` | The schema all 104 migrations target. |
+| `DB_DATABASE` | `textilerp` | The schema all 106 migrations target. |
 | `DB_USERNAME` / `DB_PASSWORD` | `root` / empty on XAMPP | Use a dedicated user in production. |
 | `SESSION_DRIVER` | `database` | Required for the per-tab session vault and company scoping. |
 | `CACHE_STORE` | `database` | Resolvers cache tenant controls for 10 minutes here. |
@@ -2561,7 +2577,7 @@ This is a deliberate safety rail: the suite can never truncate the development M
 ### 11.5 Migrations, Seeders & Demo Data
 
 ```bash
-php artisan migrate              # apply all 104 migrations
+php artisan migrate              # apply all 106 migrations
 php artisan migrate --seed       # apply + run DatabaseSeeder
 php artisan migrate:fresh --seed # rebuild from scratch (destroys dev data)
 php artisan db:seed              # re-run seeders only (idempotent)
@@ -2661,7 +2677,7 @@ vendor/bin/pint --test                 # code style only
 | Super-Admin | `SuperAdminControlPlaneTest`, `SuperAdminStudioTest`, `SuperAdminPrintTemplateTest`, `CompanyCrudSwitchTest`, `CompanyConnectionTest`, `CacheClearTest`, `SuperAdminActivityLogTest` | Every `x_*` control and its audit trail. |
 | Seeding | `DemoDataSeederTest`, `MasterSeederTest`, `UnitCatalogueSeederTest` | Idempotency and demo-story integrity. |
 
-**Baseline.** The documented baseline is **608 tests / 11,490 assertions passing**, Pint clean, `npm run build` green, and all 104 migrations applied. Treat any number below that as a regression.
+**Baseline.** The documented baseline is **629 tests / 11,674 assertions passing**, Pint clean, `npm run build` green, and all 106 migrations applied. Treat any number below that as a regression.
 
 ### 11.9 One-Shot Health Check
 
@@ -2778,7 +2794,7 @@ which runs, via `npx concurrently`: `php artisan serve` · `php artisan queue:li
 - [ ] **`storage/logs` rotated/pruned** — `laravel.log` grows unbounded on `LOG_CHANNEL=stack`.
 - [ ] **`trash:purge` reviewed** — §12.4; confirm the JSON backups it needs actually exist.
 - [ ] **`failed_jobs` table empty** (or triaged) — `SELECT COUNT(*) FROM failed_jobs;`
-- [ ] **Test baseline re-run** — `.\agent\general-check.ps1` must report **608 passed / 11,490 assertions**.
+- [ ] **Test baseline re-run** — `.\agent\general-check.ps1` must report **629 passed / 11,674 assertions**.
 - [ ] **`npm ls --depth=0`** — no missing/extraneous packages after any branch switch.
 - [ ] **Super-Admin activity log skimmed** — `/super-admin` → 3-month activity log (§6.10).
 
@@ -3012,7 +3028,7 @@ soft delete ──► /trash (list) ──► restore  ──► row comes back 
 | 3 | `artisan migrate:status` | **Pending migrations** → schema out of sync |
 | 4 | `artisan route:list --except-vendor` | Route/config fatal error (boot failure) |
 | 5 | `vendor/bin/pint --test` | Formatting drift → run `vendor/bin/pint` |
-| 6 | `php artisan test` | Domain or UI regression vs. **608 / 11,490** |
+| 6 | `php artisan test` | Domain or UI regression vs. **629 / 11,674** |
 
 ```powershell
 # Full gate (all six stages, includes the whole PHPUnit suite)
@@ -3211,7 +3227,7 @@ This is an **invariant** problem, not a display problem. Work the chain in order
 ```text
 START      XAMPP (Apache+MySQL) → migrate:status → route:list → queue:work → /login
 HEALTH     .\agent\general-check.ps1          (-Quick to skip PHPUnit)
-TEST       php artisan test                   baseline: 608 passed / 11,490 assertions
+TEST       php artisan test                   baseline: 629 passed / 11,674 assertions
 STYLE      vendor/bin/pint --test             (fix: vendor/bin/pint)
 BUILD      npm run build                      (prebuild removes public/hot)
 BACKUP     mysqldump -u root --single-transaction --routines --triggers textilerp > backup-<stamp>.sql
@@ -3359,7 +3375,7 @@ The binding rules live in `agent/PLAN.md` §0 and `.agents/rules/`. Summary:
 
 | File | Role | Updated when |
 |---|---|---|
-| `agent/PLAN.md` | Master plan + CHANGE log (v1.53) | Scope changes, phase open/close |
+| `agent/PLAN.md` | Master plan + CHANGE log (v1.55) | Scope changes, phase open/close |
 | `agent/STATUS.md` | Task board + "Where I stopped" / "Next action" | **Every session stop** (R5) |
 | `agent/TESTPLAN.md` | Living test matrix (PLAN §8) | Tests added/changed per phase |
 | `README.md` | This guide — module/phase status | Phase completes |
@@ -3384,7 +3400,7 @@ The binding rules live in `agent/PLAN.md` §0 and `.agents/rules/`. Summary:
 **This README is a living document.** When you ship a phase:
 
 1. Update the **Platform Status** banner (line 3–4) with the new test/assertion/migration counts.
-2. Add the phase row to **§4 Complete Phase 0–24 Catalog** (and extend the heading if phases exceed 24).
+2. Add the phase row to **§4 Complete Phase 0–25 Catalog** (and extend the heading if phases exceed 25).
 3. If the phase touched a domain engine, update the matching **§5.x** subsection.
 4. If it added tables, add them to **§9** and bump the migration count in §9.2.
 5. If it added routes, update **§10.3** and the permission matrix in §10.7.
@@ -3605,7 +3621,7 @@ UI (reports/index) ──POST reports.export──► ExportJob row (queued)
 | HTTP health | `GET /up` | `200` | Check Apache + `.env` + `storage` permissions |
 | Migration state | `php artisan migrate:status` | 0 `Pending` | `php artisan migrate` (§12.8.2) |
 | Route boot | `php artisan route:list --except-vendor` | exit `0` | Read the exception — usually a service-provider/config error |
-| Test baseline | `.\agent\general-check.ps1` | **608 / 11,490** | A lower count is a regression — find the failing suite |
+| Test baseline | `.\agent\general-check.ps1` | **629 / 11,674** | A lower count is a regression — find the failing suite |
 | Code style | `vendor/bin/pint --test` | clean | `vendor/bin/pint` then re-run |
 | Frontend build | `npm run build` | green | §12.8.3 |
 | Queue depth | `SELECT COUNT(*) FROM jobs;` | ~0 | Worker not running (D1) |
@@ -3625,7 +3641,7 @@ The suite is the project's most valuable monitoring tool because it asserts **do
 | Math/domain | `StockPostingServiceTest`, `WipPostingServiceTest`, `FormulaLexerParserTest` | No negative stock, no `eval()`, balance ≡ Σ entries |
 | Super-Admin | 7 suites covering every `x_*` control | Every control switch and its audit row |
 
-**Baseline discipline:** treat **608 tests / 11,490 assertions** as a floor. A drop is always a regression, never an improvement — unless a test was deliberately deleted with owner approval (R1), in which case `PLAN.md` must record why.
+**Baseline discipline:** treat **629 tests / 11,674 assertions** as a floor. A drop is always a regression, never an improvement — unless a test was deliberately deleted with owner approval (R1), in which case `PLAN.md` must record why.
 
 #### 14.5.3 Production hardening checklist
 
@@ -3734,10 +3750,10 @@ Every phase follows the same seven-beat rhythm. Phase 24 is the worked example:
 | **1. Open** | Owner approves (R1) → plan written into `agent/PLAN.md` with tasks, decisions, and commit subjects | 24.1 / 24.2 / 24.3 tasks defined |
 | **2. Build** | Production-quality code only (R6) — services, form requests, migrations, seeders, views | `PreventBackHistory`, 419 handler, `LoginRequest` guard |
 | **3. Test** | Tests written **with** the feature (R2), on in-memory SQLite | `HumanLoginMatrixTest` + `HumanInteractionTest` (10 tests / 91 assertions) |
-| **4. Gate** | `.\agent\general-check.ps1` must be green (R8) | **608 passed / 11,490 assertions**, Pint clean, build green, 104 migrations `Ran` |
+| **4. Gate** | `.\agent\general-check.ps1` must be green (R8) | **629 passed / 11,674 assertions**, Pint clean, build green, 106 migrations `Ran` |
 | **5. Commit** | Task-wise commits in R7 format, then push (R9) | `feat(phase-24.1): …`, `feat(phase-24.2): …`, `docs(phase-24.3): …` |
 | **6. Sync docs** | `PLAN.md` (CHANGE + heading DONE), `STATUS.md` (task board), `TESTPLAN.md` (row ✓), `README.md` (phase row) | All four updated in 24.3 |
-| **7. Handoff** | `STATUS.md` → "Where I stopped" + "Next action" (R5), committed | *"ALL PHASES 0–24 COMPLETE"* |
+| **7. Handoff** | `STATUS.md` → "Where I stopped" + "Next action" (R5), committed | *"ALL PHASES 0–25 COMPLETE"* |
 
 #### 15.2.1 Definition of Done (DoD)
 
@@ -3746,7 +3762,7 @@ A phase/task is **DONE** only when all of the following are true:
 - [ ] All planned tasks implemented with production patterns (R6)
 - [ ] Test cases written with the feature and passing (R2)
 - [ ] `.\agent\general-check.ps1` exits `0` (R8)
-- [ ] Full suite at or above baseline: **608 tests / 11,490 assertions**
+- [ ] Full suite at or above baseline: **629 tests / 11,674 assertions**
 - [ ] `vendor/bin/pint --test` clean
 - [ ] `npm run build` green
 - [ ] All **104** migrations `Ran` on the target database, 0 `Pending`
@@ -3843,7 +3859,7 @@ After every phase, these four files move together:
 **Banner numbers that must stay truthful:**
 
 ```text
-608 automated tests / 11,490 assertions passing, 104 migrations applied,
+629 automated tests / 11,674 assertions passing, 106 migrations applied,
 Laravel Pint clean, Vite production build green.
 ```
 
@@ -3895,11 +3911,11 @@ Plus, in the same commit:
 
 ## Closing Notes
 
-This guide covers the system as of **Phases 0–24 complete** (`agent/PLAN.md` v1.53):
+This guide covers the system as of **Phases 0–25 complete** (`agent/PLAN.md` v1.55):
 
 | | |
 |---|---|
-| **Tests** | 608 passing / 11,490 assertions |
+| **Tests** | 629 passing / 11,674 assertions |
 | **Migrations** | 104 applied, 0 pending |
 | **Routes** | 310 application routes |
 | **Test files** | 88 (86 Feature + 2 Unit) |
