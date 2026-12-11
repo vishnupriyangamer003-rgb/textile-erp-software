@@ -1,12 +1,22 @@
 param(
-    [switch]$Quick
+    [switch]$Quick,
+    [ValidateSet('full', 'ui', 'changed', 'task', 'quick')]
+    [string]$Mode = 'full',
+    [string[]]$Task = @(),
+    [string]$BaseRef = 'HEAD~1'
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 
-. "$PSScriptRoot\env.ps1"   # auto-locate PHP (PATH → XAMPP → registry)
+. "$PSScriptRoot\env.ps1"   # auto-locate PHP (PATH -> XAMPP -> registry)
+
+if ($Quick) {
+    $Mode = 'quick'
+} elseif ($Task.Count -gt 0 -and $Mode -eq 'full') {
+    $Mode = 'task'
+}
 
 $php = Get-PhpExe
 if (-not $php) { $php = 'D:\xampp\php\php.exe' }  # falls through to the "FAIL: PHP not found" check below
@@ -17,13 +27,146 @@ function Step-Header([string]$title) {
     Write-Host "=== $title ===" -ForegroundColor Cyan
 }
 
+# Module test & dependency map: each task area lists its own tests AND linked/connected suites
+# so bugs across connected modules are caught while untouched modules stay skipped.
+$moduleMap = [ordered]@{
+    ui = @{
+        tests = @('tests/Feature/Ui', 'tests/Feature/SuperAdmin/SoftwareStudioHubTest.php', 'tests/Feature/HumanError/HumanInteractionTest.php')
+        links = @('tests/Feature/SuperAdmin/CompanyCrudSwitchTest.php')
+    }
+    superadmin = @{
+        tests = @('tests/Feature/SuperAdmin')
+        links = @('tests/Feature/Ui/MenuSearchTest.php', 'tests/Feature/Ui/ShellTest.php', 'tests/Feature/Auth/SessionSettingsTest.php', 'tests/Feature/Auth/MultiTabSessionVaultTest.php')
+    }
+    auth = @{
+        tests = @('tests/Feature/Auth', 'tests/Feature/ProfileTest.php', 'tests/Feature/HumanError/HumanLoginMatrixTest.php')
+        links = @('tests/Feature/RbacTest.php', 'tests/Feature/SuperAdmin/CompanyUserControlTest.php')
+    }
+    organisation = @{
+        tests = @('tests/Feature/Organisation', 'tests/Feature/RbacTest.php', 'tests/Feature/Authz')
+        links = @('tests/Feature/Staff')
+    }
+    masters = @{
+        tests = @('tests/Feature/Masters')
+        links = @('tests/Feature/Units', 'tests/Feature/Bom', 'tests/Feature/Purchase', 'tests/Feature/Sales', 'tests/Feature/Production')
+    }
+    units = @{
+        tests = @('tests/Feature/Units')
+        links = @('tests/Feature/Inventory', 'tests/Feature/Purchase', 'tests/Feature/Sales', 'tests/Feature/Production')
+    }
+    inventory = @{
+        tests = @('tests/Feature/Inventory')
+        links = @('tests/Feature/Purchase', 'tests/Feature/Quality', 'tests/Feature/Sales', 'tests/Feature/Production', 'tests/Feature/Wip', 'tests/Feature/Reports')
+    }
+    purchase = @{
+        tests = @('tests/Feature/Purchase')
+        links = @('tests/Feature/Inventory', 'tests/Feature/Quality', 'tests/Feature/Reports')
+    }
+    quality = @{
+        tests = @('tests/Feature/Quality')
+        links = @('tests/Feature/Inventory', 'tests/Feature/Purchase', 'tests/Feature/Production')
+    }
+    formulas = @{
+        tests = @('tests/Feature/Formula', 'tests/Feature/Bom', 'tests/Unit/Formula')
+        links = @('tests/Feature/Production')
+    }
+    sales = @{
+        tests = @('tests/Feature/Sales')
+        links = @('tests/Feature/Inventory', 'tests/Feature/Reports')
+    }
+    production = @{
+        tests = @('tests/Feature/Production')
+        links = @('tests/Feature/Inventory', 'tests/Feature/Wip', 'tests/Feature/Formula', 'tests/Feature/Bom', 'tests/Feature/Reports')
+    }
+    wip = @{
+        tests = @('tests/Feature/Wip')
+        links = @('tests/Feature/Production', 'tests/Feature/Reports')
+    }
+    reports = @{
+        tests = @('tests/Feature/Reports', 'tests/Feature/Controls', 'tests/Feature/Audit')
+        links = @('tests/Feature/Trash')
+    }
+    staff = @{
+        tests = @('tests/Feature/Staff')
+        links = @('tests/Feature/Authz', 'tests/Feature/Audit')
+    }
+    trash = @{
+        tests = @('tests/Feature/Trash')
+        links = @('tests/Feature/SuperAdmin/SuperAdminControlPlaneTest.php')
+    }
+    seeders = @{
+        tests = @('tests/Feature/Seeding', 'tests/Feature/Masters/MasterSeederTest.php', 'tests/Feature/Units/UnitCatalogueSeederTest.php')
+        links = @()
+    }
+}
+
+function Resolve-TaskFromPath([string]$filePath) {
+    $p = ($filePath -replace '\\', '/').Trim()
+    if ($p -match '^(agent/|\.agents/|.*\.md$)') { return @() }
+    if ($p -match '^(composer\.json|bootstrap/app\.php|app/Providers/|app/helpers\.php|config/superadmin\.php|config/audit\.php)') { return @('__FULL__') }
+    if ($p -match '^(routes/web\.php)') { return @('ui', 'auth') }
+
+    $matched = @()
+    if ($p -match 'SuperAdmin|superadmin') { $matched += 'superadmin' }
+    if ($p -match 'resources/views/layouts/|resources/views/components/|resources/css/|resources/js/|resources/views/dashboard|resources/views/welcome|tests/Feature/Ui/') { $matched += 'ui' }
+    if ($p -match '/Auth/|/Profile|LoginRequest|Session|MultiTab|tests/Feature/Auth/|tests/Feature/ProfileTest') { $matched += 'auth' }
+    if ($p -match 'Organisation|Rbac|Authz|RolePermission') { $matched += 'organisation' }
+    if ($p -match 'Masters|Product|Category|Supplier|Customer|Variant|Attribute') { $matched += 'masters' }
+    if ($p -match 'Unit|Package') { $matched += 'units' }
+    if ($p -match 'Inventory|Stock|Godown|Reservation') { $matched += 'inventory' }
+    if ($p -match 'Purchase|GoodsReceipt') { $matched += 'purchase' }
+    if ($p -match 'Quality|Inspection') { $matched += 'quality' }
+    if ($p -match 'Formula|Bom') { $matched += 'formulas' }
+    if ($p -match 'Sales|Dispatch') { $matched += 'sales' }
+    if ($p -match 'Production') { $matched += 'production' }
+    if ($p -match 'Wip|Route') { $matched += 'wip' }
+    if ($p -match 'Report|Controls|Audit|Approval|Notification|Sequence') { $matched += 'reports' }
+    if ($p -match 'Staff|staff') { $matched += 'staff' }
+    if ($p -match 'Trash|trash') { $matched += 'trash' }
+    if ($p -match 'database/seeders/|tests/Feature/Seeding/') { $matched += 'seeders' }
+
+    return ($matched | Select-Object -Unique)
+}
+
+function Get-ChangedFiles([string]$baseRef) {
+    $dirtyFiles = @(& git status --porcelain | ForEach-Object {
+        if ($_.Length -gt 3) { $_.Substring(3).Trim() -replace '^.* -> ', '' }
+    })
+    if ($dirtyFiles.Count -gt 0) {
+        return ($dirtyFiles | Select-Object -Unique)
+    }
+
+    $hasBase = & git rev-parse --verify $baseRef 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        return @(& git diff --name-only $baseRef HEAD | Where-Object { $_ -ne '' } | Select-Object -Unique)
+    }
+    return @()
+}
+
+function Expand-TestTargets([string[]]$tasks, [hashtable]$map) {
+    $targets = New-Object System.Collections.Generic.List[string]
+    foreach ($t in $tasks) {
+        $key = $t.ToLowerInvariant()
+        if (-not $map.ContainsKey($key)) {
+            throw "Unknown task '$t'. Valid tasks: $($map.Keys -join ', ')"
+        }
+        foreach ($path in $map[$key].tests) {
+            if ((Test-Path $path) -and -not $targets.Contains($path)) { $targets.Add($path) }
+        }
+        foreach ($link in $map[$key].links) {
+            if ((Test-Path $link) -and -not $targets.Contains($link)) { $targets.Add($link) }
+        }
+    }
+    return $targets.ToArray()
+}
+
 try {
     # 1. Git Status
     Step-Header '1. Git Status'
     $branch = & git rev-parse --abbrev-ref HEAD
     $head = & git log -n 1 --oneline
     $dirty = & git status --short
-    Write-Host "Branch: $branch | HEAD: $head"
+    Write-Host "Branch: $branch | HEAD: $head | Mode: $Mode"
     if ($dirty) {
         Write-Host "Uncommitted files:" -ForegroundColor Yellow
         $dirty | ForEach-Object { Write-Host "  $_" }
@@ -34,12 +177,12 @@ try {
     # 2. NPM & Frontend Build
     Step-Header '2. NPM & Frontend Build'
     if (-not (Test-Path (Join-Path $root 'node_modules'))) {
-        $failures += 'node_modules is missing — run npm install'
+        $failures += 'node_modules is missing -- run npm install'
         Write-Host 'FAIL: node_modules missing' -ForegroundColor Red
     } else {
         & npm ls --depth=0 | Out-Null
         if ($LASTEXITCODE -ne 0) {
-            $failures += 'npm ls reported missing/invalid packages — run npm install'
+            $failures += 'npm ls reported missing/invalid packages -- run npm install'
             Write-Host 'FAIL: npm ls failed' -ForegroundColor Red
         } else {
             Write-Host 'NPM dependencies: OK' -ForegroundColor Green
@@ -94,7 +237,7 @@ try {
         Step-Header '3b. Seeder Git-Tracking Condition'
         $untrackedSeeders = & git status --porcelain -- database/seeders | Where-Object { $_ -match '^\?\?' }
         if ($untrackedSeeders) {
-            $failures += 'Untracked files found in database/seeders — stage them with git add before commit/push'
+            $failures += 'Untracked files found in database/seeders -- stage them with git add before commit/push'
             Write-Host 'FAIL: Untracked seeder files detected:' -ForegroundColor Red
             $untrackedSeeders | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
         } else {
@@ -121,9 +264,73 @@ try {
             Write-Host 'Pint: ALL GREEN' -ForegroundColor Green
         }
 
-        # 6. PHPUnit Test Suite
-        if (-not $Quick) {
-            Step-Header '6. PHPUnit Test Suite'
+        # 6. PHPUnit Test Suite (Full / UI / Changed / Task / Quick)
+        Step-Header "6. PHPUnit Test Suite (Mode: $Mode)"
+        if ($Mode -eq 'quick') {
+            Write-Host "[Quick mode] Skipped PHPUnit suite." -ForegroundColor Yellow
+        } elseif ($Mode -eq 'ui') {
+            $uiTargets = Expand-TestTargets @('ui') $moduleMap
+            Write-Host "UI short test targets (plus linked UI switches):" -ForegroundColor Cyan
+            $uiTargets | ForEach-Object { Write-Host "  - $_" }
+            & $php artisan test @uiTargets
+            if ($LASTEXITCODE -ne 0) {
+                $failures += 'UI PHPUnit tests failed'
+                Write-Host 'FAIL: UI tests failed' -ForegroundColor Red
+            } else {
+                Write-Host 'PHPUnit (UI): ALL GREEN' -ForegroundColor Green
+            }
+        } elseif ($Mode -eq 'task') {
+            $taskTargets = Expand-TestTargets $Task $moduleMap
+            Write-Host "Task(s): $($Task -join ', ')" -ForegroundColor Cyan
+            Write-Host "Running task + linked connected tests (untouched modules skipped):" -ForegroundColor Cyan
+            $taskTargets | ForEach-Object { Write-Host "  - $_" }
+            & $php artisan test @taskTargets
+            if ($LASTEXITCODE -ne 0) {
+                $failures += "Task PHPUnit tests failed ($($Task -join ', '))"
+                Write-Host 'FAIL: Task tests failed' -ForegroundColor Red
+            } else {
+                Write-Host 'PHPUnit (Task + Linked): ALL GREEN' -ForegroundColor Green
+            }
+        } elseif ($Mode -eq 'changed') {
+            $changedFiles = Get-ChangedFiles $BaseRef
+            if ($changedFiles.Count -eq 0) {
+                Write-Host "No changed files detected -- untouched suites skipped." -ForegroundColor Green
+            } else {
+                Write-Host "Changed files:" -ForegroundColor Yellow
+                $changedFiles | ForEach-Object { Write-Host "  - $_" }
+
+                $resolvedTasks = @()
+                foreach ($cf in $changedFiles) {
+                    $resolvedTasks += Resolve-TaskFromPath $cf
+                }
+                $resolvedTasks = @($resolvedTasks | Select-Object -Unique)
+
+                if ($resolvedTasks -contains '__FULL__') {
+                    Write-Host "Core/shared files changed -- escalating to FULL PHPUnit suite." -ForegroundColor Yellow
+                    & $php artisan test
+                    if ($LASTEXITCODE -ne 0) {
+                        $failures += 'PHPUnit full test suite failed'
+                        Write-Host 'FAIL: artisan test failed' -ForegroundColor Red
+                    } else {
+                        Write-Host 'PHPUnit (Full): ALL GREEN' -ForegroundColor Green
+                    }
+                } elseif ($resolvedTasks.Count -eq 0) {
+                    Write-Host "Only docs/agent files changed -- untouched code suites skipped." -ForegroundColor Green
+                } else {
+                    $changedTargets = Expand-TestTargets $resolvedTasks $moduleMap
+                    Write-Host "Matched tasks: $($resolvedTasks -join ', ')" -ForegroundColor Cyan
+                    Write-Host "Running changed + linked connected tests (untouched modules skipped):" -ForegroundColor Cyan
+                    $changedTargets | ForEach-Object { Write-Host "  - $_" }
+                    & $php artisan test @changedTargets
+                    if ($LASTEXITCODE -ne 0) {
+                        $failures += "Changed/linked PHPUnit tests failed ($($resolvedTasks -join ', '))"
+                        Write-Host 'FAIL: Changed/linked tests failed' -ForegroundColor Red
+                    } else {
+                        Write-Host 'PHPUnit (Changed + Linked): ALL GREEN' -ForegroundColor Green
+                    }
+                }
+            }
+        } else {
             & $php artisan test
             if ($LASTEXITCODE -ne 0) {
                 $failures += 'PHPUnit test suite failed'
@@ -131,8 +338,6 @@ try {
             } else {
                 Write-Host 'PHPUnit: ALL GREEN' -ForegroundColor Green
             }
-        } else {
-            Write-Host "`n[Quick mode] Skipped full PHPUnit suite." -ForegroundColor Yellow
         }
     }
 
@@ -141,11 +346,10 @@ try {
         Write-Host "General check FAILED ($($failures.Count) issue(s)):" -ForegroundColor Red
         $failures | ForEach-Object { Write-Host " - $_" -ForegroundColor Red }
         exit 1
+    } else {
+        Write-Host 'ALL GENERAL CHECKS PASSED!' -ForegroundColor Green
+        exit 0
     }
-
-    Write-Host 'ALL GENERAL CHECKS PASSED!' -ForegroundColor Green
-    exit 0
-}
-finally {
+} finally {
     Pop-Location
 }
