@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SuperAdmin\Concerns\RedirectsToStudioTab;
 use App\Models\Company;
 use App\Models\SuperAdmin\XCompanyConnection;
 use App\Support\SuperAdmin\CompanyConnectionService;
@@ -20,6 +21,8 @@ use Illuminate\Validation\Rule;
  */
 class CompanyConnectionController extends Controller
 {
+    use RedirectsToStudioTab;
+
     public function __construct(
         private readonly CompanyConnectionService $service,
     ) {}
@@ -46,7 +49,7 @@ class CompanyConnectionController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('superadmin.show', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.show')
             ->with('success', "Database connection saved for {$company->name}. Press \"Test connection\" to verify it.");
     }
 
@@ -54,7 +57,7 @@ class CompanyConnectionController extends Controller
     {
         $result = $this->service->test($company, $request->user(), $request->ip());
 
-        return redirect()->route('superadmin.show', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.show')
             ->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 }

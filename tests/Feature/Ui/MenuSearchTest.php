@@ -132,7 +132,8 @@ class MenuSearchTest extends TestCase
     {
         $asSuperAdmin = $this->actingAs($this->superAdmin)->get('/dashboard');
         $asSuperAdmin->assertOk();
-        $asSuperAdmin->assertSee('data-menu-label="Super-Admin Control"', false);
+        $asSuperAdmin->assertSee('data-menu-label="Companies"', false);
+        $asSuperAdmin->assertSee('data-menu-label="All Companies"', false);
 
         $asViewer = $this->actingAs($this->viewer)->get('/dashboard');
         $asViewer->assertOk();

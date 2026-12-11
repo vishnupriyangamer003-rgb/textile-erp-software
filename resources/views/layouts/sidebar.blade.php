@@ -156,7 +156,9 @@
 
                 <div class="space-y-0.5">
                     @foreach ($group['items'] as $item)
-                        @php($isActive = request()->routeIs($item['active'] ?? $item['route']))
+                        @php
+                            $isActive = request()->routeIs($item['active'] ?? $item['route']);
+                        @endphp
 
                         <a href="{{ route($item['route']) }}"
                            title="{{ $item['label'] }}"
@@ -189,15 +191,60 @@
         @endforeach
 
         @if (auth()->user()?->hasRole('super-admin'))
-            <div data-menu-group>
+            @php
+                $navCompanies = \App\Models\Company::query()->orderBy('name')->get(['id', 'code', 'name']);
+                $companiesMenuOpen = request()->routeIs('superadmin.studio.*', 'superadmin.show', 'superadmin.templates.*', 'superadmin.users.*');
+            @endphp
+            <div data-menu-group x-data="{ companiesOpen: {{ $companiesMenuOpen ? 'true' : 'false' }} }">
                 <div class="nav-group-label sidebar-label">Platform Control</div>
                 <div class="space-y-0.5">
+                    <button type="button"
+                            @click="companiesOpen = ! companiesOpen"
+                            :aria-expanded="companiesOpen.toString()"
+                            data-menu-label="Companies"
+                            @class(['nav-item w-full justify-between', 'is-active' => $companiesMenuOpen])>
+                        <span class="flex min-w-0 items-center gap-3">
+                            <x-icon name="building" :size="18" />
+                            <span class="sidebar-label truncate">Companies</span>
+                        </span>
+                        <x-icon name="chevron-down" :size="15"
+                                class="sidebar-label shrink-0 transition-transform duration-150"
+                                x-bind:class="companiesOpen ? 'rotate-180' : ''" />
+                    </button>
+
+                    <div x-show="companiesOpen" x-cloak x-transition class="space-y-0.5 pl-4">
+                        @foreach ($navCompanies as $navCompany)
+                            @php
+                                $isCompanyActive = request()->routeIs('superadmin.studio.*', 'superadmin.show', 'superadmin.templates.*', 'superadmin.users.*')
+                                    && (int) optional(request()->route('company'))->id === $navCompany->id;
+                            @endphp
+                            <a href="{{ route('superadmin.studio.show', $navCompany) }}"
+                               title="{{ $navCompany->name }} ({{ $navCompany->code }})"
+                               data-menu-label="{{ $navCompany->name }} {{ $navCompany->code }}"
+                               @class(['nav-item text-[13px]', 'is-active' => $isCompanyActive])
+                               @if ($isCompanyActive) aria-current="page" @endif>
+                                <x-icon name="sliders" :size="15" />
+                                <span class="sidebar-label truncate">{{ $navCompany->name }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+
                     <a href="{{ route('superadmin.index') }}"
-                       title="Super-Admin Control"
-                       data-menu-label="Super-Admin Control"
-                       @class(['nav-item', 'is-active' => request()->routeIs('superadmin.*')])>
-                        <x-icon name="shield" :size="18" />
-                        <span class="sidebar-label truncate">Super-Admin Control</span>
+                       title="All Companies"
+                       data-menu-label="All Companies"
+                       @class(['nav-item', 'is-active' => request()->routeIs('superadmin.index')])
+                       @if (request()->routeIs('superadmin.index')) aria-current="page" @endif>
+                        <x-icon name="grid" :size="18" />
+                        <span class="sidebar-label truncate">All Companies</span>
+                    </a>
+
+                    <a href="{{ route('superadmin.activity') }}"
+                       title="Activity Log"
+                       data-menu-label="Activity Log"
+                       @class(['nav-item', 'is-active' => request()->routeIs('superadmin.activity')])
+                       @if (request()->routeIs('superadmin.activity')) aria-current="page" @endif>
+                        <x-icon name="history" :size="18" />
+                        <span class="sidebar-label truncate">Activity Log</span>
                     </a>
                 </div>
             </div>

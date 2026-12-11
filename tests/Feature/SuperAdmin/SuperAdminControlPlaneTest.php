@@ -104,7 +104,8 @@ class SuperAdminControlPlaneTest extends TestCase
         $superDashboard = $this->actingAs($this->superAdmin)
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('Super-Admin Control');
+            ->assertSee('All Companies')
+            ->assertSee('Companies');
 
         $this->assertSame(1, substr_count($superDashboard->getContent(), 'Platform Control'));
 
@@ -338,11 +339,16 @@ class SuperAdminControlPlaneTest extends TestCase
         $branchA = Branch::create(['company_id' => $this->companyA->id, 'code' => 'UNIT-A', 'name' => 'Tiruppur Unit']);
         Branch::create(['company_id' => $this->companyB->id, 'code' => 'UNIT-B', 'name' => 'Erode Unit']);
 
-        $this->actingAs($this->superAdmin)
+        $filtered = $this->actingAs($this->superAdmin)
             ->get("/superadmin?branch_id={$branchA->id}")
             ->assertOk()
             ->assertSee('Alpha Textiles')
-            ->assertSee('UNIT-A')
-            ->assertDontSee('Beta Spinning');
+            ->assertSee('UNIT-A');
+
+        // Verify the filtered table body excludes Beta Spinning & UNIT-B (sidebar/filter dropdown still list all).
+        preg_match('/<tbody>(.*?)<\/tbody>/s', $filtered->getContent(), $tbodyMatch);
+        $this->assertStringContainsString('Alpha Textiles', $tbodyMatch[1] ?? '');
+        $this->assertStringNotContainsString('Beta Spinning', $tbodyMatch[1] ?? '');
+        $this->assertStringNotContainsString('UNIT-B', $tbodyMatch[1] ?? '');
     }
 }

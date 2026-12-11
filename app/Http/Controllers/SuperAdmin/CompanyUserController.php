@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SuperAdmin\Concerns\RedirectsToStudioTab;
 use App\Http\Requests\SuperAdmin\CompanyUserPasswordRequest;
 use App\Http\Requests\SuperAdmin\CompanyUserRequest;
 use App\Http\Requests\SuperAdmin\CompanyUserRoleRequest;
@@ -25,6 +26,8 @@ use Illuminate\View\View;
  */
 class CompanyUserController extends Controller
 {
+    use RedirectsToStudioTab;
+
     public function __construct(
         private readonly CompanyUserControlService $service,
     ) {}
@@ -67,14 +70,12 @@ class CompanyUserController extends Controller
                 $request->ip(),
             );
         } catch (SuperAdminException $e) {
-            return redirect()
-                ->route('superadmin.users.index', $company)
+            return $this->studioOrRoute($request, $company, 'superadmin.users.index')
                 ->withErrors(['email' => $e->getMessage()])
                 ->withInput($request->except('password'));
         }
 
-        return redirect()
-            ->route('superadmin.users.index', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.users.index')
             ->with('success', "Login created for {$user->name}.")
             ->with('temp_password', [
                 'name' => $user->name,
@@ -97,14 +98,12 @@ class CompanyUserController extends Controller
                 $request->ip(),
             );
         } catch (SuperAdminException $e) {
-            return redirect()
-                ->route('superadmin.users.index', $company)
+            return $this->studioOrRoute($request, $company, 'superadmin.users.index')
                 ->withErrors(['email' => $e->getMessage()])
                 ->withInput();
         }
 
-        return redirect()
-            ->route('superadmin.users.index', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.users.index')
             ->with('success', "Details updated for {$user->name}.");
     }
 
@@ -125,13 +124,11 @@ class CompanyUserController extends Controller
                 $request->ip(),
             );
         } catch (SuperAdminException $e) {
-            return redirect()
-                ->route('superadmin.users.index', $company)
+            return $this->studioOrRoute($request, $company, 'superadmin.users.index')
                 ->withErrors(['reason' => $e->getMessage()]);
         }
 
-        return redirect()
-            ->route('superadmin.users.index', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.users.index')
             ->with('success', "Password reset for {$user->name} — share it once; they must change it at next sign-in.")
             ->with('temp_password', [
                 'name' => $user->name,
@@ -154,13 +151,11 @@ class CompanyUserController extends Controller
                 $request->ip(),
             );
         } catch (SuperAdminException $e) {
-            return redirect()
-                ->route('superadmin.users.index', $company)
+            return $this->studioOrRoute($request, $company, 'superadmin.users.index')
                 ->withErrors(['role' => $e->getMessage()]);
         }
 
-        return redirect()
-            ->route('superadmin.users.index', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.users.index')
             ->with('success', "{$user->name} is now {$validated['role']}.");
     }
 
@@ -173,13 +168,11 @@ class CompanyUserController extends Controller
         try {
             $this->service->block($company, $user, $request->user(), $validated['reason'], $request->ip());
         } catch (SuperAdminException $e) {
-            return redirect()
-                ->route('superadmin.users.index', $company)
+            return $this->studioOrRoute($request, $company, 'superadmin.users.index')
                 ->withErrors(['reason' => $e->getMessage()]);
         }
 
-        return redirect()
-            ->route('superadmin.users.index', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.users.index')
             ->with('success', "{$user->name} is blocked — they cannot sign in, and any live session was ended.");
     }
 
@@ -192,13 +185,11 @@ class CompanyUserController extends Controller
         try {
             $this->service->unblock($company, $user, $request->user(), $validated['reason'], $request->ip());
         } catch (SuperAdminException $e) {
-            return redirect()
-                ->route('superadmin.users.index', $company)
+            return $this->studioOrRoute($request, $company, 'superadmin.users.index')
                 ->withErrors(['reason' => $e->getMessage()]);
         }
 
-        return redirect()
-            ->route('superadmin.users.index', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.users.index')
             ->with('success', "{$user->name} can sign in again.");
     }
 
@@ -211,13 +202,11 @@ class CompanyUserController extends Controller
         try {
             $deleted = $this->service->revokeSessions($company, $user, $request->user(), $validated['reason'], $request->ip());
         } catch (SuperAdminException $e) {
-            return redirect()
-                ->route('superadmin.users.index', $company)
+            return $this->studioOrRoute($request, $company, 'superadmin.users.index')
                 ->withErrors(['reason' => $e->getMessage()]);
         }
 
-        return redirect()
-            ->route('superadmin.users.index', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.users.index')
             ->with('success', $deleted === 0
                 ? "{$user->name} had no open session — nothing to revoke."
                 : "{$deleted} open session(s) for {$user->name} were ended — they will be asked to sign in again.");
@@ -235,13 +224,11 @@ class CompanyUserController extends Controller
         try {
             $this->service->setForceChange($company, $user, $force, $request->user(), $validated['reason'], $request->ip());
         } catch (SuperAdminException $e) {
-            return redirect()
-                ->route('superadmin.users.index', $company)
+            return $this->studioOrRoute($request, $company, 'superadmin.users.index')
                 ->withErrors(['reason' => $e->getMessage()]);
         }
 
-        return redirect()
-            ->route('superadmin.users.index', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.users.index')
             ->with('success', $force
                 ? "{$user->name} must change their password at next sign-in."
                 : "{$user->name} is no longer required to change their password.");

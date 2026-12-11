@@ -4,28 +4,53 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\SuperAdmin\XCompanyConnection;
 use App\Models\SuperAdmin\XControlAudit;
 use App\Models\SuperAdmin\XCustomField;
 use App\Models\SuperAdmin\XCustomMenu;
 use App\Models\SuperAdmin\XDashboardWidget;
+use App\Models\SuperAdmin\XDocumentTemplate;
+use App\Models\SuperAdmin\XUserControl;
+use App\Models\User;
+use App\Services\TrashService;
+use App\Support\SuperAdmin\CompanyUserControlService;
+use App\Support\SuperAdmin\SuperAdminControlResolver;
 use App\Support\SuperAdmin\SuperAdminException;
 use App\Support\SuperAdmin\SuperAdminStudioResolver;
 use App\Support\SuperAdmin\SuperAdminStudioService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class StudioController extends Controller
 {
+    public const TABS = [
+        'overview',
+        'modules',
+        'branding',
+        'menus',
+        'templates',
+        'users',
+        'database',
+    ];
+
     public function __construct(
         private readonly SuperAdminStudioResolver $resolver,
         private readonly SuperAdminStudioService $service,
+        private readonly SuperAdminControlResolver $controlResolver,
+        private readonly TrashService $trashService,
+        private readonly CompanyUserControlService $userControlService,
     ) {}
 
-    public function show(Company $company): View
+    public function show(Request $request, Company $company): View
     {
+        $requestedTab = (string) $request->query('tab', 'overview');
+        $activeTab = in_array($requestedTab, self::TABS, true) ? $requestedTab : 'overview';
+
         $studio = $this->resolver->forCompany($company->id);
+        $controls = $this->controlResolver->forCompany($company->id);
 
         $menus = XCustomMenu::query()
             ->where('company_id', $company->id)
@@ -49,14 +74,36 @@ class StudioController extends Controller
 
         $audits = XControlAudit::query()
             ->where('company_id', $company->id)
-            ->whereIn('control_area', ['studio_branding', 'studio_menu', 'studio_field', 'studio_widget'])
+            ->with('actor')
             ->latest('id')
             ->limit(25)
             ->get();
 
+        $templates = XDocumentTemplate::query()
+            ->where('company_id', $company->id)
+            ->orderBy('doc_type')
+            ->get()
+            ->keyBy('doc_type');
+
+        $companyUsers = User::query()
+            ->where('company_id', $company->id)
+            ->with('roles')
+            ->orderBy('name')
+            ->get();
+
+        $userControls = XUserControl::query()
+            ->whereIn('user_id', $companyUsers->pluck('id'))
+            ->get()
+            ->keyBy('user_id');
+
+        $allCompanies = Company::query()->orderBy('name')->get(['id', 'code', 'name']);
+
         return view('superadmin.studio', [
             'company' => $company,
+            'allCompanies' => $allCompanies,
+            'activeTab' => $activeTab,
             'studio' => $studio,
+            'controls' => $controls,
             'menus' => $menus,
             'fields' => $fields,
             'widgets' => $widgets,
@@ -64,6 +111,23 @@ class StudioController extends Controller
             'entityTypes' => XCustomField::ENTITIES,
             'fieldTypes' => XCustomField::TYPES,
             'widgetTones' => XDashboardWidget::TONES,
+            'businessModes' => config('superadmin.business_modes', []),
+            'statuses' => config('superadmin.operational_statuses', []),
+            'toggleableModules' => config('superadmin.toggleable_modules', []),
+            'retentionDays' => $this->trashService->retentionDays($company->id),
+            'trashBackups' => $this->trashService->listBackups($company->id),
+            'connection' => XCompanyConnection::query()->where('company_id', $company->id)->first(),
+            'connectionName' => XCompanyConnection::nameFor((int) $company->id),
+            'templates' => $templates,
+            'docTypes' => XDocumentTemplate::DOC_TYPES,
+            'presets' => XDocumentTemplate::PRESETS,
+            'paperSizes' => XDocumentTemplate::PAPER_SIZES,
+            'templateAudits' => $audits->where('control_area', 'document_template')->take(15),
+            'users' => $companyUsers,
+            'userControls' => $userControls,
+            'roles' => CompanyUserControlService::ASSIGNABLE_ROLES,
+            'loginSummary' => $this->userControlService->summary($company),
+            'tempPassword' => Str::password(18),
         ]);
     }
 
@@ -91,7 +155,8 @@ class StudioController extends Controller
             return back()->withErrors(['reason' => $e->getMessage()])->withInput();
         }
 
-        return back()->with('status', 'Tenant branding updated.');
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'branding'])
+            ->with('status', 'Tenant branding updated.');
     }
 
     public function storeMenu(Request $request, Company $company): RedirectResponse
@@ -118,7 +183,8 @@ class StudioController extends Controller
             return back()->withErrors(['target_url' => $e->getMessage()])->withInput();
         }
 
-        return back()->with('status', 'Custom menu item added.');
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'menus'])
+            ->with('status', 'Custom menu item added.');
     }
 
     public function destroyMenu(Request $request, Company $company, XCustomMenu $menu): RedirectResponse
@@ -139,7 +205,8 @@ class StudioController extends Controller
             return back()->withErrors(['reason' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Custom menu item removed.');
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'menus'])
+            ->with('status', 'Custom menu item removed.');
     }
 
     public function storeField(Request $request, Company $company): RedirectResponse
@@ -168,7 +235,8 @@ class StudioController extends Controller
             return back()->withErrors(['field_key' => $e->getMessage()])->withInput();
         }
 
-        return back()->with('status', 'Custom field added.');
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'menus'])
+            ->with('status', 'Custom field added.');
     }
 
     public function destroyField(Request $request, Company $company, XCustomField $field): RedirectResponse
@@ -189,7 +257,8 @@ class StudioController extends Controller
             return back()->withErrors(['reason' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Custom field removed.');
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'menus'])
+            ->with('status', 'Custom field removed.');
     }
 
     public function storeWidget(Request $request, Company $company): RedirectResponse
@@ -216,7 +285,8 @@ class StudioController extends Controller
             return back()->withErrors(['link_url' => $e->getMessage()])->withInput();
         }
 
-        return back()->with('status', 'Dashboard widget added.');
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'branding'])
+            ->with('status', 'Dashboard widget added.');
     }
 
     public function destroyWidget(Request $request, Company $company, XDashboardWidget $widget): RedirectResponse
@@ -237,6 +307,7 @@ class StudioController extends Controller
             return back()->withErrors(['reason' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Dashboard widget removed.');
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'branding'])
+            ->with('status', 'Dashboard widget removed.');
     }
 }

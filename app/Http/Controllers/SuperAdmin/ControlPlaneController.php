@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SuperAdmin\Concerns\RedirectsToStudioTab;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\SuperAdmin\XBusinessProfile;
@@ -24,6 +25,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ControlPlaneController extends Controller
 {
+    use RedirectsToStudioTab;
+
     public function __construct(
         private readonly SuperAdminControlResolver $resolver,
         private readonly SuperAdminControlService $service,
@@ -153,7 +156,7 @@ class ControlPlaneController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('superadmin.show', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.show')
             ->with('success', "Business profile updated for {$company->name}.");
     }
 
@@ -186,7 +189,7 @@ class ControlPlaneController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('superadmin.show', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.show')
             ->with('success', "Module controls updated for {$company->name}.");
     }
 
@@ -214,7 +217,7 @@ class ControlPlaneController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('superadmin.show', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.show')
             ->with('success', "Tenant limits updated for {$company->name}.");
     }
 
@@ -245,7 +248,7 @@ class ControlPlaneController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('superadmin.show', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.show')
             ->with('success', "Formal rule overrides updated for {$company->name}.");
     }
 
@@ -273,7 +276,7 @@ class ControlPlaneController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('superadmin.show', $company)
+        return $this->studioOrRoute($request, $company, 'superadmin.show')
             ->with('success', "Trash retention set to {$validated['trash_days']} days for {$company->name}.");
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SuperAdmin\Concerns\RedirectsToStudioTab;
 use App\Models\Company;
 use App\Models\Dispatch;
 use App\Models\GoodsReceipt;
@@ -27,6 +28,8 @@ use Illuminate\View\View;
  */
 class TemplateController extends Controller
 {
+    use RedirectsToStudioTab;
+
     public function __construct(
         private readonly SuperAdminDocumentTemplateResolver $resolver,
         private readonly SuperAdminDocumentTemplateService $service,
@@ -142,6 +145,11 @@ class TemplateController extends Controller
             );
         } catch (SuperAdminException $e) {
             return back()->withErrors(['reason' => $e->getMessage()])->withInput();
+        }
+
+        if ($request->filled('_studio_tab')) {
+            return $this->studioOrRoute($request, $company, 'superadmin.templates.show')
+                ->with('status', 'Print template saved — every printout now uses it.');
         }
 
         return back()->with('status', 'Print template saved — every printout now uses it.');

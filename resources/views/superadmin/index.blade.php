@@ -120,17 +120,10 @@
                                     Products: {{ $controls['limits']['max_products'] ?? '∞' }}
                                 </td>
                                 <td class="text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-2">
-                                        <a href="{{ route('superadmin.studio.show', $company) }}" class="btn-secondary">
-                                            Software Studio
-                                        </a>
-                                        <a href="{{ route('superadmin.templates.show', $company) }}" class="btn-secondary">
-                                            Print Templates
-                                        </a>
-                                        <a href="{{ route('superadmin.show', $company) }}" class="btn-secondary">
-                                            Configure
-                                        </a>
-                                    </div>
+                                    <a href="{{ route('superadmin.studio.show', $company) }}" class="btn-primary inline-flex items-center gap-1.5">
+                                        <x-icon name="sliders" :size="15" />
+                                        <span>Software Studio</span>
+                                    </a>
                                 </td>
                             </tr>
                         @endforeach
