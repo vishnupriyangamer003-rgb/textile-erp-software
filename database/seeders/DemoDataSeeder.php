@@ -28,8 +28,15 @@ use App\Models\QualityCriterion;
 use App\Models\QualityDisposition;
 use App\Models\QualityStandard;
 use App\Models\SalesOrder;
+use App\Models\Staff;
+use App\Models\StaffExpense;
+use App\Models\StaffSalary;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
+use App\Models\SuperAdmin\XBusinessProfile;
+use App\Models\SuperAdmin\XDashboardWidget;
+use App\Models\SuperAdmin\XDocumentTemplate;
+use App\Models\SuperAdmin\XRetentionSetting;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
@@ -123,6 +130,8 @@ class DemoDataSeeder extends Seeder
         $this->seedProduction($company);
         $this->seedRoutesAndWip($company);
         $this->seedControlsAndReports($company);
+        $this->seedPlatformAndStudioDefaults($company);
+        $this->seedStaffDemo($company);
     }
 
     /**
@@ -1292,5 +1301,117 @@ class DemoDataSeeder extends Seeder
 
         $this->command?->info("Packages: {$packages} ({$open} open, {$closed} closed, {$rejected} rejected) with {$movements} journal rows.");
         $this->command?->info("Movement types shown: {$types}.");
+    }
+
+    /**
+     * Phases 16-19: baseline Super-Admin control profile, studio widget,
+     * printable document template, and trash retention policy (idempotent).
+     */
+    private function seedPlatformAndStudioDefaults(Company $company): void
+    {
+        $rootUserId = User::query()->where('username', 'root')->value('id');
+
+        XBusinessProfile::query()->firstOrCreate(
+            ['company_id' => $company->id],
+            [
+                'business_mode' => XBusinessProfile::MODE_STANDARD_MILL,
+                'operational_status' => XBusinessProfile::STATUS_ACTIVE,
+                'allow_crud' => true,
+                'updated_by' => $rootUserId,
+            ],
+        );
+
+        XRetentionSetting::query()->firstOrCreate(
+            ['company_id' => $company->id],
+            [
+                'trash_days' => XRetentionSetting::DEFAULT_TRASH_DAYS,
+                'updated_by' => $rootUserId,
+            ],
+        );
+
+        XDocumentTemplate::query()->firstOrCreate(
+            ['company_id' => $company->id, 'doc_type' => 'all'],
+            [
+                'template_preset' => 'classic_a4',
+                'paper_size' => 'A4',
+                'accent_color' => '#4f46e5',
+                'show_qr_barcode' => true,
+                'show_signature_box' => true,
+                'show_batch_lot' => true,
+                'show_gst_header_fields' => false,
+                'updated_by' => $rootUserId,
+            ],
+        );
+
+        XDashboardWidget::query()->firstOrCreate(
+            ['company_id' => $company->id, 'title' => 'Mill Quick Guide'],
+            [
+                'body' => 'Use sidebar search (/) or Ctrl+K to jump straight to GRN, Quality, Production, or Dispatches.',
+                'tone' => 'info',
+                'sort_order' => 10,
+                'is_active' => true,
+                'updated_by' => $rootUserId,
+            ],
+        );
+    }
+
+    /**
+     * Phase 22: Staff directory demo records (one linked manager + one non-login floor worker)
+     * with sample monthly salary and expense rows (idempotent).
+     */
+    private function seedStaffDemo(Company $company): void
+    {
+        $rootUserId = User::query()->where('username', 'root')->value('id');
+        $managerId = User::query()
+            ->where('company_id', $company->id)
+            ->where('username', 'manager')
+            ->value('id');
+
+        $supervisor = Staff::query()->firstOrCreate(
+            ['company_id' => $company->id, 'code' => 'STF-0001'],
+            [
+                'user_id' => $managerId,
+                'name' => 'Ramesh Kumar',
+                'phone' => '+91 98422 11001',
+                'designation' => 'Weaving & Store Supervisor',
+                'join_date' => '2025-04-01',
+                'is_active' => true,
+            ],
+        );
+
+        Staff::query()->firstOrCreate(
+            ['company_id' => $company->id, 'code' => 'STF-0002'],
+            [
+                'user_id' => null,
+                'name' => 'Karthik S',
+                'phone' => '+91 98422 11002',
+                'designation' => 'Senior Loom Operator',
+                'join_date' => '2025-06-15',
+                'is_active' => true,
+            ],
+        );
+
+        StaffSalary::query()->firstOrCreate(
+            ['staff_id' => $supervisor->id, 'period_ym' => now()->format('Y-m')],
+            [
+                'basic' => 24000.00,
+                'allowances' => 2500.00,
+                'deductions' => 500.00,
+                'paid_on' => now()->toDateString(),
+                'notes' => 'Monthly mill supervision payroll',
+                'created_by' => $rootUserId,
+            ],
+        );
+
+        if ($supervisor->expenses()->doesntExist()) {
+            StaffExpense::query()->create([
+                'staff_id' => $supervisor->id,
+                'spent_on' => now()->toDateString(),
+                'category' => 'travel',
+                'amount' => 450.00,
+                'note' => 'Yarn sample transport & dye-house visit',
+                'created_by' => $rootUserId,
+            ]);
+        }
     }
 }

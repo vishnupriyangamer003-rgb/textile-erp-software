@@ -36,8 +36,15 @@ use App\Models\QualityStandard;
 use App\Models\SalesAllocation;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
+use App\Models\Staff;
+use App\Models\StaffExpense;
+use App\Models\StaffSalary;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
+use App\Models\SuperAdmin\XBusinessProfile;
+use App\Models\SuperAdmin\XDashboardWidget;
+use App\Models\SuperAdmin\XDocumentTemplate;
+use App\Models\SuperAdmin\XRetentionSetting;
 use App\Models\User;
 use App\Support\Bom\BomExplosionService;
 use App\Support\Formula\FormulaService;
@@ -510,6 +517,13 @@ class DemoDataSeederTest extends TestCase
             'document_sequences' => DocumentSequence::count(),
             'approval_requests' => ApprovalRequest::count(),
             'erp_notifications' => ErpNotification::count(),
+            'staff' => Staff::count(),
+            'staff_salaries' => StaffSalary::count(),
+            'staff_expenses' => StaffExpense::count(),
+            'x_business_profiles' => XBusinessProfile::count(),
+            'x_retention_settings' => XRetentionSetting::count(),
+            'x_document_templates' => XDocumentTemplate::count(),
+            'x_dashboard_widgets' => XDashboardWidget::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -552,6 +566,13 @@ class DemoDataSeederTest extends TestCase
             'document_sequences' => DocumentSequence::count(),
             'approval_requests' => ApprovalRequest::count(),
             'erp_notifications' => ErpNotification::count(),
+            'staff' => Staff::count(),
+            'staff_salaries' => StaffSalary::count(),
+            'staff_expenses' => StaffExpense::count(),
+            'x_business_profiles' => XBusinessProfile::count(),
+            'x_retention_settings' => XRetentionSetting::count(),
+            'x_document_templates' => XDocumentTemplate::count(),
+            'x_dashboard_widgets' => XDashboardWidget::count(),
         ]);
     }
 

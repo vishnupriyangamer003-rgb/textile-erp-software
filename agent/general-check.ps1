@@ -77,8 +77,28 @@ try {
                     $pending | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
                 } else {
                     Write-Host 'Database reachable & all migrations Ran' -ForegroundColor Green
+
+                    # Run idempotent DB seeder so all tested phases have current demo data.
+                    & $php artisan db:seed --no-interaction
+                    if ($LASTEXITCODE -ne 0) {
+                        $failures += 'artisan db:seed --no-interaction failed'
+                        Write-Host 'FAIL: db:seed failed' -ForegroundColor Red
+                    } else {
+                        Write-Host 'Database seeder (all phases): OK' -ForegroundColor Green
+                    }
                 }
             }
+        }
+
+        # 3b. Seeder Git-Tracking Condition (commit/push readiness)
+        Step-Header '3b. Seeder Git-Tracking Condition'
+        $untrackedSeeders = & git status --porcelain -- database/seeders | Where-Object { $_ -match '^\?\?' }
+        if ($untrackedSeeders) {
+            $failures += 'Untracked files found in database/seeders — stage them with git add before commit/push'
+            Write-Host 'FAIL: Untracked seeder files detected:' -ForegroundColor Red
+            $untrackedSeeders | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+        } else {
+            Write-Host 'All database/seeders files are tracked in git: OK' -ForegroundColor Green
         }
 
         # 4. Artisan Route / Config Sanity
