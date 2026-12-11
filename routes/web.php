@@ -43,6 +43,7 @@ use App\Http\Controllers\Staff\StaffExpenseController;
 use App\Http\Controllers\Staff\StaffSalaryController;
 use App\Http\Controllers\SuperAdmin\ActivityController;
 use App\Http\Controllers\SuperAdmin\CompanyConnectionController;
+use App\Http\Controllers\SuperAdmin\CompanyUserController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
 use App\Http\Controllers\SuperAdmin\MaintenanceController;
 use App\Http\Controllers\SuperAdmin\StudioController;
@@ -833,4 +834,15 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
 
         // Phase 21 — 3-month Super-Admin activity diary (both audit trails).
         Route::get('activity', [ActivityController::class, 'index'])->name('activity');
+
+        // Phase 25 — Company Login Detail Control Center (per-company logins).
+        Route::get('companies/{company}/users', [CompanyUserController::class, 'index'])->name('users.index');
+        Route::post('companies/{company}/users', [CompanyUserController::class, 'store'])->name('users.store');
+        Route::put('companies/{company}/users/{user}', [CompanyUserController::class, 'update'])->name('users.update');
+        Route::post('companies/{company}/users/{user}/password', [CompanyUserController::class, 'resetPassword'])->name('users.password');
+        Route::post('companies/{company}/users/{user}/role', [CompanyUserController::class, 'updateRole'])->name('users.role');
+        Route::post('companies/{company}/users/{user}/block', [CompanyUserController::class, 'block'])->name('users.block');
+        Route::post('companies/{company}/users/{user}/unblock', [CompanyUserController::class, 'unblock'])->name('users.unblock');
+        Route::post('companies/{company}/users/{user}/revoke-sessions', [CompanyUserController::class, 'revokeSessions'])->name('users.revoke-sessions');
+        Route::post('companies/{company}/users/{user}/force-change', [CompanyUserController::class, 'forceChange'])->name('users.force-change');
     });
