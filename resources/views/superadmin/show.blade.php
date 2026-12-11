@@ -336,6 +336,47 @@
                 </span>
             </form>
         </x-card>
+
+        {{-- 6. Company Logins & Access --}}
+        <x-card title="6. Company Logins & Access (users)">
+            <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div class="rounded-lg border border-surface-line p-3">
+                    <p class="text-xs uppercase tracking-wider text-surface-soft">Logins</p>
+                    <p class="mt-1 text-xl font-bold">{{ $loginSummary['total'] }}</p>
+                </div>
+                <div class="rounded-lg border border-surface-line p-3">
+                    <p class="text-xs uppercase tracking-wider text-surface-soft">Can sign in</p>
+                    <p class="mt-1 text-xl font-bold text-emerald-600">{{ $loginSummary['active'] }}</p>
+                </div>
+                <div class="rounded-lg border border-surface-line p-3">
+                    <p class="text-xs uppercase tracking-wider text-surface-soft">Blocked</p>
+                    <p class="mt-1 text-xl font-bold {{ $loginSummary['blocked'] > 0 ? 'text-rose-600' : '' }}">{{ $loginSummary['blocked'] }}</p>
+                </div>
+                <div class="rounded-lg border border-surface-line p-3">
+                    <p class="text-xs uppercase tracking-wider text-surface-soft">Never signed in</p>
+                    <p class="mt-1 text-xl font-bold">{{ $loginSummary['never_signed_in'] }}</p>
+                </div>
+                <div class="rounded-lg border border-surface-line p-3">
+                    <p class="text-xs uppercase tracking-wider text-surface-soft">Must change password</p>
+                    <p class="mt-1 text-xl font-bold">{{ $loginSummary['must_change'] }}</p>
+                </div>
+                <div class="rounded-lg border border-surface-line p-3">
+                    <p class="text-xs uppercase tracking-wider text-surface-soft">Temporarily locked</p>
+                    <p class="mt-1 text-xl font-bold {{ $loginSummary['locked'] > 0 ? 'text-amber-600' : '' }}">{{ $loginSummary['locked'] }}</p>
+                </div>
+            </div>
+
+            <p class="mb-4 text-sm text-surface-soft">
+                Create a login, fix a name or email, reset a lost password, change a role, block or unblock somebody,
+                sign them out of every device, or require a password change at next sign-in. Every action asks for a
+                reason and is written to <code>x_control_audits</code> with <code>control_area = login</code>.
+                Temporary and reset passwords are shown once and never stored.
+            </p>
+
+            <a href="{{ route('superadmin.users.index', $company) }}" class="btn-primary">
+                Open Company Logins &amp; Access
+            </a>
+        </x-card>
     </div>
 
     {{-- Immutable x_control_audits trail --}}

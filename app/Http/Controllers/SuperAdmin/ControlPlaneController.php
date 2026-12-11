@@ -10,6 +10,7 @@ use App\Models\SuperAdmin\XCompanyConnection;
 use App\Models\SuperAdmin\XControlAudit;
 use App\Models\SuperAdmin\XRetentionSetting;
 use App\Services\TrashService;
+use App\Support\SuperAdmin\CompanyUserControlService;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
 use App\Support\SuperAdmin\SuperAdminControlService;
 use App\Support\SuperAdmin\SuperAdminException;
@@ -27,6 +28,7 @@ class ControlPlaneController extends Controller
         private readonly SuperAdminControlResolver $resolver,
         private readonly SuperAdminControlService $service,
         private readonly TrashService $trashService,
+        private readonly CompanyUserControlService $userControlService,
     ) {}
 
     public function index(Request $request): View
@@ -114,6 +116,7 @@ class ControlPlaneController extends Controller
             'trashBackups' => $this->trashService->listBackups($company->id),
             'connection' => XCompanyConnection::query()->where('company_id', $company->id)->first(),
             'connectionName' => XCompanyConnection::nameFor((int) $company->id),
+            'loginSummary' => $this->userControlService->summary($company),
         ]);
     }
 
