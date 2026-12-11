@@ -1,11 +1,23 @@
 {
     "debug.enableStatusBarColor": false,
+    "php.version": "8.3",
+    "php.executablePath": "E:\\xampp\\php\\php.exe",
+    "php.validate.executablePath": "E:\\xampp\\php\\php.exe",
+    "php.sniffer.enable": false,
+    "php.problems.scope": "opened",
+    "php.problems.exclude": {
+        "vendor/": true,
+        "storage/": true,
+        "bootstrap/cache/": true,
+        "node_modules/": true
+    },
     "phpcs.enable": false,
     "phpsab.snifferEnable": false,
     "phpsab.fixerEnable": false,
-    "php.validate.executablePath": "E:\\xampp\\php\\php.exe",
-    "php.executablePath": "E:\\xampp\\php\\php.exe",
     "css.lint.unknownAtRules": "ignore",
+    "scss.lint.unknownAtRules": "ignore",
+    "html.validate.scripts": false,
+    "html.validate.styles": false,
     "files.watcherExclude": {
         "**/.git/objects/**": true,
         "**/.git/subtree-cache/**": true,
