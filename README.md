@@ -20,6 +20,7 @@
 13. [Appendices — Env Vars, Cheat-Sheets, Project Rules & Cross-Reference](#13-appendices--env-vars-cheat-sheets-project-rules--cross-reference)
 14. [Performance, Audit & Observability Deep-Dive](#14-performance-audit--observability-deep-dive)
 15. [Contribution Workflow & Phase Delivery Playbook](#15-contribution-workflow--phase-delivery-playbook)
+16. [Free Cloud Deployment (Portfolio Showcase)](#16-free-cloud-deployment-portfolio-showcase)
 
 ---
 
@@ -3959,6 +3960,28 @@ Plus, in the same commit:
 4. Commit in R7 format and push (R9).
 
 > **Why this matters:** `STATUS.md` is read first in every session (its own instruction). A stale handoff is how work gets repeated (R3) or silently lost.
+
+---
+
+## 16. Free Cloud Deployment (Portfolio Showcase)
+
+TextileERP can also run as a free, publicly viewable **portfolio/recruiter demo**, completely
+separate from local XAMPP development, with ₹0/month target cost. This is additive
+infrastructure only — it changes no business logic and no Phase 0–28 behaviour.
+
+| | |
+|---|---|
+| **Source repo** | GitHub (private), branches `main` / `develop` / `deploy` |
+| **Hosting** | Render (free Docker web service), watches only the `deploy` branch |
+| **Database** | Aiven free-tier external MySQL, TLS |
+| **CI** | GitHub Actions (`.github/workflows/ci.yml`) — Pint, full test suite, `npm run build` |
+| **Demo mode** | `DEMO_MODE=true` → login-screen disclaimer banner + demo-role quick-fill (`config/demo.php`) |
+| **Demo data** | One-time `php artisan demo:seed` (safe to invoke more than once — it skips if already seeded) |
+
+Full setup, environment variable reference, release flow and rollback procedure are documented
+in `agent/DEPLOYMENT.md`, `agent/RELEASE.md` and `agent/ROLLBACK.md`. Pushing the `develop`/
+`deploy` branches and provisioning the actual Render/Aiven resources remain manual, owner-approved
+steps — see `agent/DEPLOYMENT.md` §7 for exactly what is done versus still pending.
 
 ---
 

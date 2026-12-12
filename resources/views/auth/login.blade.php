@@ -15,6 +15,34 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    {{-- Public showcase banner (DEMO_MODE=true only — see agent/DEPLOYMENT.md §7) --}}
+    @if (config('demo.enabled'))
+        <div class="mb-4 rounded-xl border border-amber-300/60 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-amber-900 dark:text-amber-100">TextileERP — Live Portfolio Demo</span>
+                <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-amber-500/20 text-amber-900 dark:text-amber-100">
+                    {{ config('demo.release_version') }}
+                </span>
+            </div>
+            <p class="mt-1.5 leading-relaxed">
+                A multi-company textile mill ERP — purchasing, quality, production, WIP, sales and
+                reporting, shown here with fictional demo data for recruiters and clients. This is
+                a showcase, not a production system — no real mill, supplier or customer data is used.
+            </p>
+            <p class="mt-1.5 leading-relaxed">
+                Hosted on a free tier, so the first load after idle time may take up to ~30 seconds
+                to wake up.
+            </p>
+            @if (config('demo.portfolio_url'))
+                <p class="mt-1.5">
+                    <a href="{{ config('demo.portfolio_url') }}" class="font-semibold underline hover:no-underline" target="_blank" rel="noopener">
+                        View the rest of my portfolio →
+                    </a>
+                </p>
+            @endif
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}"
           class="space-y-4"
           x-data="{ signingIn: false, showPassword: false }"
@@ -108,7 +136,7 @@
         </div>
     </form>
 
-    @if (app()->isLocal())
+    @if (app()->isLocal() || config('demo.enabled'))
         @php
             $demoAccounts = [
                 ['label' => 'Company Admin', 'badge' => 'admin', 'user' => 'admin', 'pass' => 'password', 'tone' => 'bg-violet-500/10 text-violet-700 dark:text-violet-300'],
@@ -128,7 +156,9 @@
                  }
              }">
             <div class="mb-2 flex items-center justify-between">
-                <span class="font-bold uppercase tracking-wider text-surface-soft">Mill Logins (Local Dev)</span>
+                <span class="font-bold uppercase tracking-wider text-surface-soft">
+                    {{ config('demo.enabled') ? 'Demo Logins' : 'Mill Logins (Local Dev)' }}
+                </span>
                 <span class="text-[10px] text-surface-soft">1-click fill</span>
             </div>
 
