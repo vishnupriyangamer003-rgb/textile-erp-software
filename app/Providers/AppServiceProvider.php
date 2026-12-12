@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Audit\AuditObserver;
 use App\Support\CurrentCompany;
 use App\Support\SuperAdmin\ImpersonationService;
+use App\Support\SuperAdmin\SuperAdminControlResolver;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +31,12 @@ class AppServiceProvider extends ServiceProvider
         // Default scope: no company (console, seeder, first run).
         // SetCurrentCompany overrides this with an instance for every web request.
         $this->app->bind(CurrentCompany::class, static fn () => CurrentCompany::none());
+
+        // Phase 28 — one resolver per request. It keeps a per-request memory
+        // cache on top of the 10-minute cache; if every consumer resolved its
+        // own instance, a service could forget() its copy while the screen's
+        // copy kept serving the pre-change values for the rest of the request.
+        $this->app->singleton(SuperAdminControlResolver::class);
 
         $this->registerCrudSwitchGate();
     }

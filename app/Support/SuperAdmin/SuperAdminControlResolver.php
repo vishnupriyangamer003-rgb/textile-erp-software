@@ -6,9 +6,12 @@ use App\Models\SuperAdmin\XBusinessProfile;
 use App\Models\SuperAdmin\XLoginPolicy;
 use App\Models\SuperAdmin\XModuleToggle;
 use App\Models\SuperAdmin\XRuleOverride;
+use App\Models\SuperAdmin\XSubscriptionPlan;
 use App\Models\SuperAdmin\XTenantLimit;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -34,9 +37,11 @@ class SuperAdminControlResolver
      *     require_pack_only_dispatch: bool,
      *     require_partner_approval: bool,
      *     custom_labels: array<string, string>,
-     *     modules: array<string, array{is_enabled: bool, disabled_reason: ?string}>,
+     *     modules: array<string, array{is_enabled: bool, disabled_reason: ?string, source?: string}>,
      *     limits: array<string, mixed>,
      *     rules: array<string, mixed>,
+     *     plan: array{code: ?string, name: ?string, is_trial: bool, trial_ends_at: ?string, days_left: ?int, trial_expired: bool},
+     *     manual_overrides: array{modules: list<string>, limits: list<string>},
      * }
      */
     public function forCompany(?int $companyId): array
@@ -68,28 +73,132 @@ class SuperAdminControlResolver
                     $modules[$key] = [
                         'is_enabled' => (bool) $toggle->is_enabled,
                         'disabled_reason' => $toggle->disabled_reason,
+                        'source' => 'manual',
                     ];
                 }
             }
 
+            $resolvedLimits = [
+                'max_users' => $limits?->max_users,
+                'max_branches' => $limits?->max_branches,
+                'max_godowns' => $limits?->max_godowns,
+                'max_products' => $limits?->max_products,
+                'max_attachment_mb' => $limits?->max_attachment_mb,
+                'max_daily_orders' => $limits?->max_daily_orders,
+                'allow_negative_stock_exception' => (bool) ($limits?->allow_negative_stock_exception ?? false),
+            ];
+
+            $plan = $defaults['plan'];
+            $manualOverrides = $defaults['manual_overrides'];
+            $operationalStatus = $profile?->operational_status ?? $defaults['operational_status'];
+
+            // Phase 28 — merge the assigned plan UNDER the manual controls:
+            // a plan only fills what no x_module_toggles / x_tenant_limits row
+            // has set, so it can never silently re-enable or re-quota
+            // something a Super-Admin deliberately changed.
+            //
+            // ONE joined read (not hasTable + 2 model queries): this resolver
+            // runs on every authenticated request, and the trace screens guard
+            // their query budget. A missing table falls back to "no plan".
+            try {
+                $planRow = DB::connection($connection)->table('x_company_plans as cp')
+                    ->join('x_subscription_plans as p', 'p.id', '=', 'cp.plan_id')
+                    ->where('cp.company_id', $companyId)
+                    ->first([
+                        'cp.trial_ends_at',
+                        'p.code',
+                        'p.name',
+                        'p.module_bundle',
+                        'p.limits',
+                    ]);
+            } catch (QueryException $e) {
+                if (Schema::connection($connection)->hasTable('x_company_plans')) {
+                    throw $e;
+                }
+
+                $planRow = null;
+            }
+
+            if ($planRow !== null) {
+                $bundle = is_string($planRow->module_bundle)
+                    ? (array) json_decode($planRow->module_bundle, true)
+                    : (array) $planRow->module_bundle;
+                $planLimits = is_string($planRow->limits)
+                    ? (array) json_decode($planRow->limits, true)
+                    : (array) $planRow->limits;
+
+                foreach (XSubscriptionPlan::MODULE_KEYS as $key) {
+                    if (! array_key_exists($key, $bundle) || ! isset($modules[$key])) {
+                        continue;
+                    }
+
+                    $enabled = (bool) $bundle[$key];
+                    $toggle = $toggles->get($key);
+
+                    if ($toggle === null) {
+                        $modules[$key] = [
+                            'is_enabled' => $enabled,
+                            'disabled_reason' => $enabled ? null : "Not included in the {$planRow->name} plan.",
+                            'source' => 'plan',
+                        ];
+
+                        continue;
+                    }
+
+                    if ((bool) $toggle->is_enabled !== $enabled) {
+                        $manualOverrides['modules'][] = $key;
+                    }
+                }
+
+                foreach (XSubscriptionPlan::LIMIT_KEYS as $key) {
+                    if (! array_key_exists($key, $planLimits) || $planLimits[$key] === null || $planLimits[$key] === '') {
+                        continue;
+                    }
+
+                    $quota = max(0, (int) $planLimits[$key]);
+                    $manual = $limits?->{$key};
+
+                    if ($manual === null) {
+                        $resolvedLimits[$key] = $quota;
+                    } elseif ((int) $manual !== $quota) {
+                        $manualOverrides['limits'][] = $key;
+                    }
+                }
+
+                $trialEndsAt = $planRow->trial_ends_at !== null ? Carbon::parse($planRow->trial_ends_at) : null;
+                $trialExpired = $trialEndsAt !== null && $trialEndsAt->isPast();
+                $daysLeft = $trialEndsAt !== null
+                    ? (int) max(0, now()->startOfDay()->diffInDays($trialEndsAt->copy()->startOfDay(), false))
+                    : null;
+
+                // An expired trial lands on the EXISTING read-only-freeze
+                // status (Phase 23/§6.2) so every write guard already in
+                // place applies; it is computed, never written, so a plan
+                // change can never corrupt the operator's chosen status.
+                if ($trialExpired && $operationalStatus === XBusinessProfile::STATUS_ACTIVE) {
+                    $operationalStatus = XBusinessProfile::STATUS_READ_ONLY_FREEZE;
+                }
+
+                $plan = [
+                    'code' => (string) $planRow->code,
+                    'name' => (string) $planRow->name,
+                    'is_trial' => $trialEndsAt !== null,
+                    'trial_ends_at' => $trialEndsAt?->toIso8601String(),
+                    'days_left' => $daysLeft,
+                    'trial_expired' => $trialExpired,
+                ];
+            }
+
             return [
                 'business_mode' => $profile?->business_mode ?? $defaults['business_mode'],
-                'operational_status' => $profile?->operational_status ?? $defaults['operational_status'],
+                'operational_status' => $operationalStatus,
                 'allow_crud' => $profile === null ? $defaults['allow_crud'] : (bool) $profile->allow_crud,
                 'min_bulk_order_qty' => $profile?->min_bulk_order_qty !== null ? (float) $profile->min_bulk_order_qty : null,
                 'require_pack_only_dispatch' => (bool) ($profile?->require_pack_only_dispatch ?? false),
                 'require_partner_approval' => (bool) ($profile?->require_partner_approval ?? false),
                 'custom_labels' => is_array($profile?->custom_labels) ? $profile->custom_labels : [],
                 'modules' => $modules,
-                'limits' => [
-                    'max_users' => $limits?->max_users,
-                    'max_branches' => $limits?->max_branches,
-                    'max_godowns' => $limits?->max_godowns,
-                    'max_products' => $limits?->max_products,
-                    'max_attachment_mb' => $limits?->max_attachment_mb,
-                    'max_daily_orders' => $limits?->max_daily_orders,
-                    'allow_negative_stock_exception' => (bool) ($limits?->allow_negative_stock_exception ?? false),
-                ],
+                'limits' => $resolvedLimits,
                 'rules' => [
                     'max_wastage_pct' => $rules?->max_wastage_pct !== null ? (float) $rules->max_wastage_pct : null,
                     'formula_precision' => $rules?->formula_precision,
@@ -100,6 +209,8 @@ class SuperAdminControlResolver
                     'so_prefix' => $rules?->so_prefix,
                     'approval_qty_threshold' => $rules?->approval_qty_threshold !== null ? (float) $rules->approval_qty_threshold : null,
                 ],
+                'plan' => $plan,
+                'manual_overrides' => $manualOverrides,
             ];
         });
 
@@ -138,6 +249,42 @@ class SuperAdminControlResolver
         $limit = $this->forCompany($companyId)['limits'][$limitKey] ?? null;
 
         return $limit === null ? null : (int) $limit;
+    }
+
+    /**
+     * Phase 28.3 — this company's plan + trial in one read.
+     *
+     * `over_limit` lists the usage metrics that have already reached their
+     * plan quota (advisory, like every counter — the real gate stays
+     * {@see assertWithinQuota()}).
+     *
+     * @return array{
+     *     plan: array<string, mixed>,
+     *     trial_ends_at: ?string,
+     *     days_left: ?int,
+     *     is_trial: bool,
+     *     over_limit: list<string>,
+     * }
+     */
+    public function plan(?int $companyId): array
+    {
+        $controls = $this->forCompany($companyId);
+        $plan = $controls['plan'];
+
+        $overLimit = [];
+        foreach (app(UsageMeterService::class)->snapshot($companyId, $controls['limits']) as $metric => $row) {
+            if ($row['state'] === UsageMeterService::STATE_BLOCKED) {
+                $overLimit[] = $metric;
+            }
+        }
+
+        return [
+            'plan' => $plan,
+            'trial_ends_at' => $plan['trial_ends_at'],
+            'days_left' => $plan['days_left'],
+            'is_trial' => $plan['is_trial'],
+            'over_limit' => $overLimit,
+        ];
     }
 
     /**
@@ -267,6 +414,18 @@ class SuperAdminControlResolver
                 'mo_prefix' => null,
                 'so_prefix' => null,
                 'approval_qty_threshold' => null,
+            ],
+            'plan' => [
+                'code' => null,
+                'name' => null,
+                'is_trial' => false,
+                'trial_ends_at' => null,
+                'days_left' => null,
+                'trial_expired' => false,
+            ],
+            'manual_overrides' => [
+                'modules' => [],
+                'limits' => [],
             ],
         ];
     }
