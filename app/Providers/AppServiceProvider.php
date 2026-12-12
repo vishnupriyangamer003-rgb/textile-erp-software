@@ -7,6 +7,7 @@ use App\Support\Audit\AuditObserver;
 use App\Support\CurrentCompany;
 use App\Support\SuperAdmin\ImpersonationService;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
+use App\Support\SuperAdmin\SuperAdminUiThemeResolver;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -37,6 +38,12 @@ class AppServiceProvider extends ServiceProvider
         // own instance, a service could forget() its copy while the screen's
         // copy kept serving the pre-change values for the rest of the request.
         $this->app->singleton(SuperAdminControlResolver::class);
+
+        // Phase 29 — same one-per-request reasoning as the control resolver:
+        // the theme resolver is read several times per request (head styles,
+        // density attribute, login page, dashboard) and must serve one
+        // consistent snapshot that a Studio write can forget() in place.
+        $this->app->singleton(SuperAdminUiThemeResolver::class);
 
         $this->registerCrudSwitchGate();
     }
