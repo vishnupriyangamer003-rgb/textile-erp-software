@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\SuperAdmin\PasswordPolicyService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -31,10 +31,15 @@ class NewPasswordController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // Phase 26.3 — the minimum length follows the company policy of the
+        // account being reset (resolved from the submitted e-mail address),
+        // so a strict company cannot be bypassed through "forgot password".
+        $resetUser = User::query()->where('email', (string) $request->input('email'))->first();
+
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => PasswordPolicyService::rulesFor($resetUser?->company_id, 255, confirmed: true),
         ]);
 
         // Here we will attempt to reset the user's password. If it is successful we
@@ -45,6 +50,8 @@ class NewPasswordController extends Controller
             function (User $user) use ($request) {
                 $user->forceFill([
                     'password' => Hash::make($request->password),
+                    'password_changed_at' => now(),
+                    'must_change_password' => false,
                     'remember_token' => Str::random(60),
                 ])->save();
 

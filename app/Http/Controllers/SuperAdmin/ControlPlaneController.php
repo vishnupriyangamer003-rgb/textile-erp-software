@@ -120,6 +120,8 @@ class ControlPlaneController extends Controller
             'connection' => XCompanyConnection::query()->where('company_id', $company->id)->first(),
             'connectionName' => XCompanyConnection::nameFor((int) $company->id),
             'loginSummary' => $this->userControlService->summary($company),
+            // Phase 26.4 — card 7 (defaults when the company has no row yet).
+            'loginPolicy' => $this->resolver->loginPolicy($company->id),
         ]);
     }
 

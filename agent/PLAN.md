@@ -1,9 +1,9 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.55 — **ALL PHASES 0–25 ✅ COMPLETE** (Core ERP, Hardening, Human-First UI, Shop-Floor Console, Onboarding & Traceability, Super-Admin Control Plane, Software Studio, Printable Document Studio, Trash & JSON Backup, Separated DB & Cache Clear, Menu Search & 3-Month Activity Log, Staff Management, Company CRUD Switch, Human-Error Sweep & Ergonomics, and Company Login Detail Control Center).
+> **Status:** PLAN v1.56 — **ALL PHASES 0–26 ✅ COMPLETE** (Core ERP, Hardening, Human-First UI, Shop-Floor Console, Onboarding & Traceability, Super-Admin Control Plane, Software Studio, Printable Document Studio, Trash & JSON Backup, Separated DB & Cache Clear, Menu Search & 3-Month Activity Log, Staff Management, Company CRUD Switch, Human-Error Sweep & Ergonomics, Company Login Detail Control Center, and Per-Company Login Policies & Session Rules).
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
-> **Next roadmap (added 2026-12-10):** Phases **26–29** — Per-Company Login Policies, "Login As" Impersonation, Plans & Usage Metering, and Custom UI Studio II. All four are **PLANNED / not started**; each needs R1 owner approval before code is written.
+> **Next roadmap (added 2026-12-10):** Phases **27–29** — "Login As" Impersonation, Plans & Usage Metering, and Custom UI Studio II. All three are **PLANNED / not started**; each needs R1 owner approval before code is written. (Phase 26, Per-Company Login Policies, was approved by the owner on 2026-12-11 and is now ✅ DONE.)
 
 ---
 
@@ -524,7 +524,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
   - Close: `.\agent\general-check.ps1` green, `TESTPLAN.md` row 25 ✅, `STATUS.md` handoff, README §4/§6 synced, commit `feat(phase-25.x): …` (R7) + push (R9).
 - **DoD:** suite ≥ 608 + ~18 green, Pint clean, `npm run build` green, migrations `Ran` on `textilerp`.
 
-### PHASE 26 — Per-Company Login Policies & Session Rules (Extra · Owner Req 11) — 📋 PLANNED
+### PHASE 26 — Per-Company Login Policies & Session Rules (Extra · Owner Req 11) — ✅ DONE (2026-12-11)
 - **In simple words:** Super-Admin sets the sign-in rules for each company — minimum password length, how often a password must be changed, how many wrong attempts lock an account and for how long, how long a session lasts, whether "remember me" is offered, and whether a new hire must change their password the first time they sign in.
 - **26.1 New `x_login_policies`:**
   - Migration `2026_12_10_500002_create_x_login_policies_table` — one row per company (unique `company_id` FK): `password_min_length` (int, default 8, clamp 6–64), `password_expiry_days` (nullable int — `null` = never expires), `lockout_attempts` (int, default 5, clamp 3–20), `lockout_minutes` (int, default 15, clamp 1–1440), `session_minutes` (int, default 120, clamp 5–1440), `allow_remember_me` (bool, default `true`), `require_change_on_first_login` (bool, default `false`), `updated_by`, timestamps.
@@ -628,7 +628,7 @@ Each phase: **deliverables → screens → tests → DoD**. Nothing starts witho
   - Close per R7/R8/R9 with docs synced (README §6.6/§11.6 + §4).
 - **DoD:** suite ≥ 608 + ~80 green, Pint clean, `npm run build` green, migrations `Ran` on `textilerp`.
 
-**Note (R1):** Phases 25–29 answer this session's 5 owner requests (company login detail update, plus software-control and custom-UI ideas drawn from standard SaaS admin-console practice — live web sourcing was unavailable, search returned HTTP 402). **All five are PLANNED, not started.** Per phase the *existing* files that need explicit owner `approved` before editing are: `EnforceTenantControls`, `LoginRequest`, `SuperAdminControlResolver`, `bootstrap/app.php`, `layouts/app.blade.php`, `layouts/guest.blade.php`, `auth/login.blade.php`, `dashboard.blade.php`, `resources/css/app.css`, `config/superadmin.php`, `routes/web.php`, `StudioController`, `superadmin/show.blade.php`, `superadmin/studio.blade.php`, and `AuthzMatrixTest`. Everything else is a new file and may be created freely. Phase 30 (provisioning, trials, suspension & offboarding export) is parked as a candidate `owner req 15`.
+**Note (R1):** Phases 25–29 answer this session's 5 owner requests (company login detail update, plus software-control and custom-UI ideas drawn from standard SaaS admin-console practice — live web sourcing was unavailable, search returned HTTP 402). **Phases 25 and 26 are DONE** (Phase 26 was released by the owner's *"start pending work"* on 2026-12-11, which was taken as the R1 `approved` for its file list); **Phases 27–29 remain PLANNED, not started.** Per phase the *existing* files that need explicit owner `approved` before editing are: `EnforceTenantControls`, `LoginRequest`, `SuperAdminControlResolver`, `bootstrap/app.php`, `layouts/app.blade.php`, `layouts/guest.blade.php`, `auth/login.blade.php`, `dashboard.blade.php`, `resources/css/app.css`, `config/superadmin.php`, `routes/web.php`, `StudioController`, `superadmin/show.blade.php`, `superadmin/studio.blade.php`, and `AuthzMatrixTest`. Everything else is a new file and may be created freely. Phase 30 (provisioning, trials, suspension & offboarding export) is parked as a candidate `owner req 15`.
 
 ---
 

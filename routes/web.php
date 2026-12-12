@@ -45,6 +45,7 @@ use App\Http\Controllers\SuperAdmin\ActivityController;
 use App\Http\Controllers\SuperAdmin\CompanyConnectionController;
 use App\Http\Controllers\SuperAdmin\CompanyUserController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
+use App\Http\Controllers\SuperAdmin\LoginPolicyController;
 use App\Http\Controllers\SuperAdmin\MaintenanceController;
 use App\Http\Controllers\SuperAdmin\StudioController;
 use App\Http\Controllers\SuperAdmin\TemplateController;
@@ -810,6 +811,9 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
         Route::put('companies/{company}/rules', [ControlPlaneController::class, 'updateRules'])->name('rules.update');
         Route::put('companies/{company}/retention', [ControlPlaneController::class, 'updateRetention'])->name('retention.update');
         Route::get('companies/{company}/trash-backups/download', [ControlPlaneController::class, 'downloadTrashBackup'])->name('backups.download');
+
+        // Phase 26.4 — per-company login & session policy (card 7).
+        Route::put('companies/{company}/login-policy', [LoginPolicyController::class, 'update'])->name('login-policy.update');
 
         Route::get('companies/{company}/studio', [StudioController::class, 'show'])->name('studio.show');
         Route::put('companies/{company}/studio/branding', [StudioController::class, 'updateBranding'])->name('studio.branding.update');

@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\ForcePasswordController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -56,6 +57,14 @@ Route::middleware('auth')->group(function () {
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+
+    // Phase 26.3 — forced password change (the only route reachable while the
+    // EnforceLoginPolicy gate is holding the login; `password.force*` is
+    // allow-listed there, everything else redirects here).
+    Route::get('force-password', [ForcePasswordController::class, 'show'])
+        ->name('password.force');
+    Route::post('force-password', [ForcePasswordController::class, 'store'])
+        ->name('password.force.store');
 
     Route::middleware(EnsureSuperAdmin::class)->group(function () {
         Route::get('profile/sessions', [SessionSettingsController::class, 'index'])

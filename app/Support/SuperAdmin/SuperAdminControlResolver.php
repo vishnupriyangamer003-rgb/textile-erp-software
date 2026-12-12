@@ -3,9 +3,11 @@
 namespace App\Support\SuperAdmin;
 
 use App\Models\SuperAdmin\XBusinessProfile;
+use App\Models\SuperAdmin\XLoginPolicy;
 use App\Models\SuperAdmin\XModuleToggle;
 use App\Models\SuperAdmin\XRuleOverride;
 use App\Models\SuperAdmin\XTenantLimit;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
@@ -19,6 +21,9 @@ class SuperAdminControlResolver
 {
     /** @var array<int, array<string, mixed>> */
     private array $memory = [];
+
+    /** @var array<int, array<string, int|bool|null>> */
+    private array $loginPolicyMemory = [];
 
     /**
      * @return array{
@@ -149,19 +154,80 @@ class SuperAdminControlResolver
         }
     }
 
+    /**
+     * Phase 26.2 — per-company sign-in rules (PLAN §26).
+     *
+     * Same four graceful safe-default rules as {@see forCompany()}: a null or
+     * non-positive company id, a missing `x_login_policies` table, or a company
+     * with no row all return {@see XLoginPolicy::DEFAULTS}. The resolver never
+     * writes — the row is materialised on the first save — so a login attempt
+     * can never create a row as a side effect.
+     *
+     * @return array{
+     *     password_min_length: int,
+     *     password_expiry_days: ?int,
+     *     lockout_attempts: int,
+     *     lockout_minutes: int,
+     *     session_minutes: int,
+     *     allow_remember_me: bool,
+     *     require_change_on_first_login: bool,
+     * }
+     */
+    public function loginPolicy(?int $companyId): array
+    {
+        $defaults = XLoginPolicy::DEFAULTS;
+
+        if ($companyId === null || $companyId <= 0) {
+            return $defaults;
+        }
+
+        if (isset($this->loginPolicyMemory[$companyId])) {
+            return $this->loginPolicyMemory[$companyId];
+        }
+
+        $resolved = Cache::remember($this->loginPolicyCacheKey($companyId), now()->addMinutes(10), function () use ($companyId, $defaults): array {
+            // One round-trip on the normal path: the row query itself. This
+            // resolver is read by the EnforceLoginPolicy middleware on EVERY
+            // authenticated request, so `hasTable()` is only paid for when the
+            // row query actually fails — and it is then used to tell "the table
+            // has not been migrated yet" (safe defaults, safe to cache) apart
+            // from a real database failure (rethrown, so a transient error can
+            // never be cached as the truth for 10 minutes).
+            try {
+                $policy = XLoginPolicy::query()->where('company_id', $companyId)->first();
+            } catch (QueryException $e) {
+                if (Schema::connection(config('superadmin.connection'))->hasTable('x_login_policies')) {
+                    throw $e;
+                }
+
+                return $defaults;
+            }
+
+            return $policy?->toPolicy() ?? $defaults;
+        });
+
+        return $this->loginPolicyMemory[$companyId] = $resolved;
+    }
+
     public function forget(?int $companyId): void
     {
         if ($companyId === null) {
             return;
         }
 
-        unset($this->memory[$companyId]);
+        unset($this->memory[$companyId], $this->loginPolicyMemory[$companyId]);
         Cache::forget($this->cacheKey($companyId));
+        Cache::forget($this->loginPolicyCacheKey($companyId));
     }
 
     private function cacheKey(int $companyId): string
     {
         return "superadmin.controls.company.{$companyId}";
+    }
+
+    private function loginPolicyCacheKey(int $companyId): string
+    {
+        return "superadmin.loginpolicy.company.{$companyId}";
     }
 
     /**

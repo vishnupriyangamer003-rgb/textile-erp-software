@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\SuperAdmin\PasswordPolicyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,10 +14,17 @@ class AuthenticatedSessionController extends Controller
 {
     /**
      * Display the login view.
+     *
+     * Phase 26.3 — "Remember me" is offered only when the submitted identifier
+     * (carried over from a failed attempt as old input) resolves to a company
+     * whose policy allows it; on a first visit there is nothing to resolve yet,
+     * so the box is shown and the POST is what enforces the rule.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.login');
+        return view('auth.login', [
+            'rememberAllowed' => PasswordPolicyService::rememberAllowedFor($request->old('email')),
+        ]);
     }
 
     /**

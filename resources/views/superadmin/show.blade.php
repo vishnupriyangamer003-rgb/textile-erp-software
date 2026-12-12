@@ -377,6 +377,107 @@
                 Open Company Logins &amp; Access
             </a>
         </x-card>
+
+        {{-- 7. Login & Session Policy --}}
+        <x-card title="7. Login & Session Policy (x_login_policies)">
+            <p class="mb-4 text-sm text-surface-soft">
+                Set the sign-in rules for {{ $company->name }}. A user who types the wrong password
+                <strong class="text-surface-ink">{{ $loginPolicy['lockout_attempts'] }}</strong> times is locked out for
+                <strong class="text-surface-ink">{{ $loginPolicy['lockout_minutes'] }}</strong> minutes, and a session
+                lasts <strong class="text-surface-ink">{{ $loginPolicy['session_minutes'] }}</strong> minutes.
+                Rules apply to every login of this company only — other companies are untouched.
+                Every save writes to <code>x_control_audits</code> with <code>control_area = login_policy</code>.
+            </p>
+
+            @if ($errors->any())
+                <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700">
+                    <ul class="list-inside list-disc space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('superadmin.login-policy.update', $company) }}" class="space-y-4">
+                @csrf
+                @method('PUT')
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="label" for="lp_min_length">Minimum password length</label>
+                        <input id="lp_min_length" name="password_min_length" type="number" min="6" max="64" required
+                               value="{{ old('password_min_length', $loginPolicy['password_min_length']) }}" class="field">
+                        <p class="mt-1 text-xs text-surface-soft">Between 6 and 64 characters. Applies to new logins, resets and password changes.</p>
+                    </div>
+
+                    <div>
+                        <label class="label" for="lp_expiry_days">Change password every (days)</label>
+                        <input id="lp_expiry_days" name="password_expiry_days" type="number" min="1" max="3650"
+                               placeholder="Never"
+                               value="{{ old('password_expiry_days', $loginPolicy['password_expiry_days']) }}" class="field">
+                        <p class="mt-1 text-xs text-surface-soft">Leave blank for passwords that never expire. When set, an old password is asked to change at next sign-in.</p>
+                    </div>
+
+                    <div>
+                        <label class="label" for="lp_lockout_attempts">Wrong attempts before lockout</label>
+                        <input id="lp_lockout_attempts" name="lockout_attempts" type="number" min="3" max="20" required
+                               value="{{ old('lockout_attempts', $loginPolicy['lockout_attempts']) }}" class="field">
+                        <p class="mt-1 text-xs text-surface-soft">How many wrong passwords the account tolerates.</p>
+                    </div>
+
+                    <div>
+                        <label class="label" for="lp_lockout_minutes">Lockout duration (minutes)</label>
+                        <input id="lp_lockout_minutes" name="lockout_minutes" type="number" min="1" max="1440" required
+                               value="{{ old('lockout_minutes', $loginPolicy['lockout_minutes']) }}" class="field">
+                        <p class="mt-1 text-xs text-surface-soft">The account unlocks itself after this many minutes.</p>
+                    </div>
+
+                    <div>
+                        <label class="label" for="lp_session_minutes">Session length (minutes)</label>
+                        <input id="lp_session_minutes" name="session_minutes" type="number" min="5" max="1440" required
+                               value="{{ old('session_minutes', $loginPolicy['session_minutes']) }}" class="field">
+                        <p class="mt-1 text-xs text-surface-soft">After this long the user is signed out and must sign in again.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2 text-sm">
+                    <label class="flex items-start gap-2">
+                        {{-- hidden 0 first: an unchecked box must post allow_remember_me=0, not vanish from the request --}}
+                        <input type="hidden" name="allow_remember_me" value="0">
+                        <input type="checkbox" name="allow_remember_me" value="1"
+                               @checked((bool) old('allow_remember_me', $loginPolicy['allow_remember_me'])) class="mt-0.5 rounded border-surface-line">
+                        <span>
+                            Offer "Remember me" on the login screen
+                            <span class="block text-xs text-surface-soft">
+                                Turn OFF to hide the box and refuse it on the server — every user signs in fresh each time.
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="flex items-start gap-2">
+                        <input type="hidden" name="require_change_on_first_login" value="0">
+                        <input type="checkbox" name="require_change_on_first_login" value="1"
+                               @checked((bool) old('require_change_on_first_login', $loginPolicy['require_change_on_first_login'])) class="mt-0.5 rounded border-surface-line">
+                        <span>
+                            New logins must choose their own password at first sign-in
+                            <span class="block text-xs text-surface-soft">
+                                A brand-new or never-changed password is asked to change before anything else can be opened.
+                            </span>
+                        </span>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="label" for="lp_reason">Change reason (required)</label>
+                    <input id="lp_reason" name="reason" type="text" required
+                           placeholder="e.g. Tighten sign-in rules for the mill floor"
+                           value="{{ old('reason') }}" class="field">
+                </div>
+
+                <button type="submit" class="btn-primary">Save login policy</button>
+            </form>
+        </x-card>
     </div>
 
     {{-- Immutable x_control_audits trail --}}

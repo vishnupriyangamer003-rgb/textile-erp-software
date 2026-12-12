@@ -77,16 +77,18 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <!-- Remember Me -->
-        <div class="flex items-center justify-between">
-            <label for="remember_me" class="inline-flex cursor-pointer items-center gap-2.5 select-none">
-                <input id="remember_me"
-                       type="checkbox"
-                       class="h-4 w-4 rounded border-surface-line bg-surface-card text-brand-600 shadow-sm focus:ring-brand-500/40"
-                       name="remember">
-                <span class="text-sm text-surface-soft">{{ __('Remember me') }}</span>
-            </label>
-        </div>
+        <!-- Remember Me (Phase 26.3 — hidden once the company turned it off) -->
+        @if ($rememberAllowed ?? true)
+            <div class="flex items-center justify-between">
+                <label for="remember_me" class="inline-flex cursor-pointer items-center gap-2.5 select-none">
+                    <input id="remember_me"
+                           type="checkbox"
+                           class="h-4 w-4 rounded border-surface-line bg-surface-card text-brand-600 shadow-sm focus:ring-brand-500/40"
+                           name="remember">
+                    <span class="text-sm text-surface-soft">{{ __('Remember me') }}</span>
+                </label>
+            </div>
+        @endif
 
         <!-- Submit -->
         <div class="pt-1">

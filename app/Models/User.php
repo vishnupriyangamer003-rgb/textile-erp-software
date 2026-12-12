@@ -45,6 +45,10 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            // Phase 25/26 login-control columns — without these two the added
+            // timestamps stay strings and any date maths on them fatals.
+            'last_login_at' => 'datetime',
+            'password_changed_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

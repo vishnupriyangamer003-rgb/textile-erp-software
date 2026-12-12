@@ -3,6 +3,7 @@
 namespace App\Http\Requests\SuperAdmin;
 
 use App\Support\SuperAdmin\CompanyUserControlService;
+use App\Support\SuperAdmin\PasswordPolicyService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,7 +40,8 @@ class CompanyUserRequest extends FormRequest
         ];
 
         if ($isCreate) {
-            $rules['password'] = ['required', 'string', 'min:8', 'max:200'];
+            $min = PasswordPolicyService::minLength($this->route('company')?->id);
+            $rules['password'] = ['required', 'string', 'min:'.$min, 'max:200'];
             $rules['role'] = ['required', 'string', Rule::in(CompanyUserControlService::ASSIGNABLE_ROLES)];
         }
 
@@ -51,10 +53,12 @@ class CompanyUserRequest extends FormRequest
      */
     public function messages(): array
     {
+        $min = PasswordPolicyService::minLength($this->route('company')?->id);
+
         return [
             'email.unique' => 'That email already belongs to another login — open it instead of creating a second one.',
             'role.in' => 'Choose viewer, operator, manager or admin. Super-Admin is granted only by the platform administrator.',
-            'password.min' => 'The temporary password must be at least 8 characters.',
+            'password.min' => "The temporary password must be at least {$min} characters.",
         ];
     }
 }
