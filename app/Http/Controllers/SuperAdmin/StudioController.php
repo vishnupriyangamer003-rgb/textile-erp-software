@@ -10,6 +10,7 @@ use App\Models\SuperAdmin\XCustomField;
 use App\Models\SuperAdmin\XCustomMenu;
 use App\Models\SuperAdmin\XDashboardWidget;
 use App\Models\SuperAdmin\XDocumentTemplate;
+use App\Models\SuperAdmin\XUiTheme;
 use App\Models\SuperAdmin\XUserControl;
 use App\Models\User;
 use App\Services\TrashService;
@@ -18,6 +19,7 @@ use App\Support\SuperAdmin\SuperAdminControlResolver;
 use App\Support\SuperAdmin\SuperAdminException;
 use App\Support\SuperAdmin\SuperAdminStudioResolver;
 use App\Support\SuperAdmin\SuperAdminStudioService;
+use App\Support\SuperAdmin\SuperAdminUiThemeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -34,6 +36,7 @@ class StudioController extends Controller
         'templates',
         'users',
         'database',
+        'theme',
     ];
 
     public function __construct(
@@ -42,6 +45,7 @@ class StudioController extends Controller
         private readonly SuperAdminControlResolver $controlResolver,
         private readonly TrashService $trashService,
         private readonly CompanyUserControlService $userControlService,
+        private readonly SuperAdminUiThemeService $uiThemeService,
     ) {}
 
     public function show(Request $request, Company $company): View
@@ -98,6 +102,10 @@ class StudioController extends Controller
 
         $allCompanies = Company::query()->orderBy('name')->get(['id', 'code', 'name']);
 
+        // Phase 29.4 — "Theme & Dashboard Layout" panel data.
+        $uiTheme = XUiTheme::query()->where('company_id', $company->id)->first();
+        $uiThemePresets = config('superadmin.ui_theme_presets', []);
+
         return view('superadmin.studio', [
             'company' => $company,
             'allCompanies' => $allCompanies,
@@ -128,6 +136,10 @@ class StudioController extends Controller
             'roles' => CompanyUserControlService::ASSIGNABLE_ROLES,
             'loginSummary' => $this->userControlService->summary($company),
             'tempPassword' => Str::password(18),
+            'uiTheme' => $uiTheme,
+            'uiThemePresets' => $uiThemePresets,
+            'uiThemePresetsJson' => json_encode($uiThemePresets),
+            'widgetAreas' => XDashboardWidget::AREAS,
         ]);
     }
 
@@ -309,5 +321,100 @@ class StudioController extends Controller
 
         return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'branding'])
             ->with('status', 'Dashboard widget removed.');
+    }
+
+    /**
+     * Phase 29.3/29.4 — save the company presentation bundle (theme preset,
+     * density, light/dark default, branded sign-in copy/images, locale and
+     * date/number formats). Optional image uploads are validated by the
+     * service (image MIME subset, ≤ 2 MB) and stored under
+     * `branding/{companyId}/…`; clear_* checkboxes remove a stored image.
+     */
+    public function updateTheme(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'theme_preset' => ['required', Rule::in(XUiTheme::PRESETS)],
+            'density' => ['required', Rule::in(XUiTheme::DENSITIES)],
+            'default_theme' => ['required', Rule::in(XUiTheme::DEFAULT_THEMES)],
+            'sidebar_collapsed_default' => ['nullable', 'boolean'],
+            'login_headline' => ['nullable', 'string', 'max:120'],
+            'login_subtext' => ['nullable', 'string', 'max:240'],
+            'locale' => ['required', Rule::in(XUiTheme::LOCALES)],
+            'date_format' => ['required', Rule::in(XUiTheme::DATE_FORMATS)],
+            'number_format' => ['required', Rule::in(XUiTheme::NUMBER_FORMATS)],
+            'login_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'login_background' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'clear_logo' => ['nullable', 'boolean'],
+            'clear_background' => ['nullable', 'boolean'],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        $data = $validated;
+        // Checkbox semantics: absent = unchecked = false (never "keep old").
+        $data['sidebar_collapsed_default'] = ! empty($validated['sidebar_collapsed_default']);
+        if (! empty($data['clear_logo'])) {
+            $data['login_logo_path'] = '';
+        }
+        if (! empty($data['clear_background'])) {
+            $data['login_background_path'] = '';
+        }
+        unset($data['login_logo'], $data['login_background'], $data['clear_logo'], $data['clear_background']);
+
+        try {
+            $this->uiThemeService->upsert(
+                $company,
+                $data,
+                $request->user(),
+                $validated['reason'],
+                $request->ip(),
+                $request->file('login_logo'),
+                $request->file('login_background'),
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withErrors(['reason' => $e->getMessage()])->withInput();
+        }
+
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'theme'])
+            ->with('status', 'Theme & sign-in branding updated.');
+    }
+
+    /**
+     * Phase 29.4 — dashboard layout builder: reorder, hide/show, resize and
+     * move tiles between the KPI row and the widget grid in one audited write.
+     */
+    public function updateWidgetLayout(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'layout' => ['required', 'array', 'min:1'],
+            'layout.*.id' => ['required', 'integer'],
+            'layout.*.sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
+            'layout.*.is_visible' => ['nullable', 'boolean'],
+            'layout.*.column_span' => ['required', 'integer', 'min:1', 'max:3'],
+            'layout.*.area' => ['required', Rule::in(XDashboardWidget::AREAS)],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        $rows = collect($validated['layout'])->map(static fn (array $row): array => [
+            'id' => (int) $row['id'],
+            'sort_order' => (int) $row['sort_order'],
+            'is_visible' => ! empty($row['is_visible']),
+            'column_span' => (int) $row['column_span'],
+            'area' => (string) $row['area'],
+        ])->all();
+
+        try {
+            $this->service->updateWidgetLayout(
+                $company,
+                $rows,
+                $request->user(),
+                $validated['reason'],
+                $request->ip(),
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withErrors(['layout' => $e->getMessage()])->withInput();
+        }
+
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'theme'])
+            ->with('status', 'Dashboard layout updated.');
     }
 }

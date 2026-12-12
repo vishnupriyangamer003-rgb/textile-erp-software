@@ -15,6 +15,9 @@ class XDashboardWidget extends Model
 
     public const TONES = ['info', 'success', 'warning', 'brand'];
 
+    /** Phase 29 — dashboard layout builder areas. */
+    public const AREAS = ['kpi', 'widget'];
+
     protected $table = 'x_dashboard_widgets';
 
     protected $fillable = [
@@ -26,6 +29,9 @@ class XDashboardWidget extends Model
         'link_url',
         'sort_order',
         'is_active',
+        'is_visible',
+        'column_span',
+        'area',
         'updated_by',
     ];
 
@@ -34,6 +40,8 @@ class XDashboardWidget extends Model
         return [
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+            'is_visible' => 'boolean',
+            'column_span' => 'integer',
         ];
     }
 

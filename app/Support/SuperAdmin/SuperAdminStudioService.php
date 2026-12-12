@@ -286,6 +286,52 @@ class SuperAdminStudioService
         });
     }
 
+    /**
+     * Phase 29.4 — dashboard layout builder: reorder, hide/show, resize
+     * (column_span) and move tiles between the KPI row and the widget grid
+     * in one audited write. Rows are validated by the controller; every
+     * widget must belong to THIS company or nothing is written.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     *
+     * @throws SuperAdminException
+     */
+    public function updateWidgetLayout(Company $company, array $rows, User $actor, string $reason, ?string $ip = null): void
+    {
+        $reason = $this->requireReason($reason);
+
+        DB::transaction(function () use ($company, $rows, $actor, $reason, $ip): void {
+            $before = [];
+            $after = [];
+
+            foreach ($rows as $row) {
+                $widget = XDashboardWidget::query()->find((int) ($row['id'] ?? 0));
+                if ($widget === null || (int) $widget->company_id !== (int) $company->id) {
+                    throw new SuperAdminException('Widget does not belong to this company.');
+                }
+
+                $before[$widget->id] = $widget->only(['sort_order', 'is_visible', 'column_span', 'area']);
+
+                $widget->fill([
+                    'sort_order' => max(0, (int) $row['sort_order']),
+                    'is_visible' => (bool) ($row['is_visible'] ?? true),
+                    'column_span' => min(3, max(1, (int) $row['column_span'])),
+                    'area' => in_array(($row['area'] ?? 'widget'), ['kpi', 'widget'], true) ? (string) $row['area'] : 'widget',
+                    'updated_by' => $actor->id,
+                ]);
+                $widget->save();
+
+                $after[$widget->id] = $widget->only(['sort_order', 'is_visible', 'column_span', 'area']);
+            }
+
+            if ($before !== []) {
+                $this->recordAudit($company->id, $actor->id, 'studio_widget', 'layout_updated', $before, $after, $reason, $ip);
+            }
+
+            $this->resolver->forget($company->id);
+        });
+    }
+
     private function nullIfEmpty(mixed $value): ?string
     {
         $trimmed = trim((string) ($value ?? ''));

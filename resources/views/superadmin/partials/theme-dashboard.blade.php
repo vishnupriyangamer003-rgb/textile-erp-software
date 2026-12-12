@@ -1,0 +1,328 @@
+{{--
+    Phase 29.3 / 29.4 — Studio tab 9: "Theme & Dashboard Layout".
+
+    LEFT  — Company Theme & Sign-in (x_ui_themes): theme preset, density,
+            light/dark default, sidebar default, branded sign-in copy and
+            images, locale + date/number formats, with an Alpine LIVE
+            SAMPLE (client-side only — nothing here mutates data until the
+            audited form is submitted).
+
+    RIGHT — Dashboard Layout Builder (x_dashboard_widgets): reorder, hide/
+            show, resize (column span) and move tiles between the KPI row
+            and the widget grid in one audited write.
+
+    All strings are escaped on output; images are server-generated
+    branding/{companyId}/… paths only (§6.6).
+--}}
+<div class="grid gap-6 lg:grid-cols-2"
+     x-data="studioThemePreview({
+         presets: @json($uiThemePresets),
+         preset: old('theme_preset', $uiTheme?->theme_preset ?? 'default'),
+         density: old('density', $uiTheme?->density ?? 'comfortable'),
+         headline: old('login_headline', $uiTheme?->login_headline ?? ''),
+         subtext: old('login_subtext', $uiTheme?->login_subtext ?? '')
+     })">
+
+    {{-- ===================== THEME FORM ===================== --}}
+    <x-card title="Company Theme & Sign-in (x_ui_themes)">
+        <form method="POST" action="{{ route('superadmin.studio.theme.update', $company) }}"
+              enctype="multipart/form-data" class="space-y-4">
+            @csrf
+            @method('PUT')
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="theme_preset">Theme Preset</label>
+                    <select id="theme_preset" name="theme_preset" class="field"
+                            x-model="preset" data-live>
+                        @foreach (array_keys($uiThemePresets) as $presetKey)
+                            <option value="{{ $presetKey }}"
+                                @selected(old('theme_preset', $uiTheme?->theme_preset ?? 'default') === $presetKey)>
+                                {{ $uiThemePresets[$presetKey]['label'] ?? $presetKey }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="density">Table Density</label>
+                    <select id="density" name="density" class="field" x-model="density" data-live>
+                        @foreach (\App\Models\SuperAdmin\XUiTheme::DENSITIES as $densityOption)
+                            <option value="{{ $densityOption }}"
+                                @selected(old('density', $uiTheme?->density ?? 'comfortable') === $densityOption)>
+                                {{ ucfirst($densityOption) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="default_theme">Default Light / Dark</label>
+                    <select id="default_theme" name="default_theme" class="field">
+                        @foreach (\App\Models\SuperAdmin\XUiTheme::DEFAULT_THEMES as $themeOption)
+                            <option value="{{ $themeOption }}"
+                                @selected(old('default_theme', $uiTheme?->default_theme ?? 'system') === $themeOption)>
+                                {{ ucfirst($themeOption) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex items-end pb-2">
+                    <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-surface-ink">
+                        <input type="checkbox" name="sidebar_collapsed_default" value="1" class="rounded border-surface-line"
+                               @checked(old('sidebar_collapsed_default', $uiTheme?->sidebar_collapsed_default ?? false))>
+                        Start with the sidebar collapsed
+                    </label>
+                </div>
+            </div>
+
+            <div class="border-t border-surface-line pt-4">
+                <div class="mb-3 text-xs font-semibold uppercase tracking-wider text-surface-muted">
+                    Branded sign-in page
+                </div>
+
+                <div class="grid gap-4">
+                    <div>
+                        <label class="label" for="login_headline">Headline</label>
+                        <input id="login_headline" name="login_headline" type="text" class="field" maxlength="120"
+                               x-model="headline" data-live
+                               value="{{ old('login_headline', $uiTheme?->login_headline ?? '') }}"
+                               placeholder="e.g. Welcome to Sri Lakshmi Mills">
+                    </div>
+                    <div>
+                        <label class="label" for="login_subtext">Subtext</label>
+                        <input id="login_subtext" name="login_subtext" type="text" class="field" maxlength="240"
+                               x-model="subtext" data-live
+                               value="{{ old('login_subtext', $uiTheme?->login_subtext ?? '') }}"
+                               placeholder="e.g. Enter your credentials to open the mill workspace.">
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label class="label" for="login_logo">Logo (JPG/PNG/WebP, ≤ 2 MB)</label>
+                            <input id="login_logo" name="login_logo" type="file" accept="image/jpeg,image/png,image/webp" class="field">
+                            @if ($uiTheme?->login_logo_path)
+                                <label class="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-xs text-surface-soft">
+                                    <input type="checkbox" name="clear_logo" value="1" class="rounded border-surface-line">
+                                    Remove the stored logo
+                                </label>
+                            @endif
+                        </div>
+                        <div>
+                            <label class="label" for="login_background">Background (JPG/PNG/WebP, ≤ 2 MB)</label>
+                            <input id="login_background" name="login_background" type="file" accept="image/jpeg,image/png,image/webp" class="field">
+                            @if ($uiTheme?->login_background_path)
+                                <label class="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-xs text-surface-soft">
+                                    <input type="checkbox" name="clear_background" value="1" class="rounded border-surface-line">
+                                    Remove the stored background
+                                </label>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid gap-4 border-t border-surface-line pt-4 sm:grid-cols-3">
+                <div>
+                    <label class="label" for="locale">Page Language</label>
+                    <select id="locale" name="locale" class="field">
+                        @foreach (\App\Models\SuperAdmin\XUiTheme::LOCALES as $localeOption)
+                            <option value="{{ $localeOption }}"
+                                @selected(old('locale', $uiTheme?->locale ?? 'en') === $localeOption)>
+                                {{ strtoupper($localeOption) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="date_format">Date Format</label>
+                    <select id="date_format" name="date_format" class="field">
+                        @foreach (\App\Models\SuperAdmin\XUiTheme::DATE_FORMATS as $formatOption)
+                            <option value="{{ $formatOption }}"
+                                @selected(old('date_format', $uiTheme?->date_format ?? 'd M Y') === $formatOption)>
+                                {{ $formatOption }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="number_format">Number Format</label>
+                    <select id="number_format" name="number_format" class="field">
+                        @foreach (\App\Models\SuperAdmin\XUiTheme::NUMBER_FORMATS as $formatOption)
+                            <option value="{{ $formatOption }}"
+                                @selected(old('number_format', $uiTheme?->number_format ?? '1,234.56') === $formatOption)>
+                                {{ $formatOption }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            {{-- Client-side live sample — exactly the tokens the injected
+                 :root block would emit. It never writes anything. --}}
+            <div class="rounded-xl border border-surface-line bg-surface-soft/60 p-4">
+                <div class="mb-2 flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Live sample</span>
+                    <span class="text-[10px] font-medium text-surface-soft">preview only — saves on submit</span>
+                </div>
+                <div class="rounded-lg border border-surface-line bg-white p-3 shadow-sm dark:bg-surface-card">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex h-7 items-center rounded-md px-2.5 text-[11px] font-semibold text-white"
+                              :style="`background-color: ${presetInfo.primary}`">Save</span>
+                        <span class="inline-flex h-7 items-center rounded-md border px-2.5 text-[11px] font-semibold"
+                              :style="{ borderColor: presetInfo.primary, color: presetInfo.primary }">Cancel</span>
+                        <span class="ml-auto text-[10px]" :style="{ color: presetInfo.accent }">{{ $company->code }} · sample</span>
+                    </div>
+                    <table class="mt-2 w-full text-[11px]">
+                        <thead>
+                            <tr class="text-left text-surface-muted">
+                                <th class="py-1 font-semibold">Roll</th>
+                                <th class="py-1 font-semibold">Meters</th>
+                            </tr>
+                        </thead>
+                        <tbody :style="`padding-block: ${density === 'compact' ? '2px' : '7px'}`">
+                            <tr class="border-t border-surface-line">
+                                <td class="py-1">R-1042</td>
+                                <td class="py-1">1,240.50</td>
+                            </tr>
+                            <tr class="border-t border-surface-line">
+                                <td class="py-1">R-1043</td>
+                                <td class="py-1">980.00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="mt-2 border-t border-surface-line pt-2">
+                        <div class="text-[13px] font-bold" x-text="headline || 'Welcome back'"></div>
+                        <div class="text-[11px] text-surface-soft" x-text="subtext || 'Enter your username or email to access your workspace.'"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label class="label" for="theme_reason">Reason for change</label>
+                <input id="theme_reason" name="reason" type="text" class="field" required
+                       placeholder="e.g. Apply brand theme and dense tables for Sri Lakshmi Mills">
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit" class="btn-primary">Save theme</button>
+            </div>
+        </form>
+    </x-card>
+
+    {{-- ===================== DASHBOARD LAYOUT ===================== --}}
+    <x-card title="Dashboard Layout Builder (x_dashboard_widgets)">
+        @if ($widgets->isEmpty())
+            <p class="text-sm text-surface-soft">
+                No dashboard widgets yet. Add them on the
+                <a href="{{ route('superadmin.studio.show', ['company' => $company, 'tab' => 'branding']) }}"
+                   class="font-semibold text-brand-600 hover:underline">Branding &amp; Studio</a>
+                tab, then arrange them here.
+            </p>
+        @else
+            <form method="POST" action="{{ route('superadmin.studio.widgets.layout.update', $company) }}" class="space-y-4">
+                @csrf
+                @method('PUT')
+
+                <p class="text-xs text-surface-soft">
+                    Drag-free ordering: set the number yourself (lower runs first). Hidden tiles keep their
+                    place and reappear when shown. KPI tiles sit in the four-card row at the top of the
+                    dashboard; widget tiles fill the grid below.
+                </p>
+
+                <div class="space-y-3">
+                    @foreach ($widgets as $index => $widget)
+                        <div class="rounded-xl border border-surface-line bg-surface-soft/50 p-3">
+                            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-sm font-semibold text-surface-ink">{{ $widget->title }}</span>
+                                <span class="flex items-center gap-1.5 text-[10px] font-medium">
+                                    @unless ($widget->is_active)
+                                        <span class="rounded-full bg-surface-muted px-2 py-0.5 text-surface-soft">inactive</span>
+                                    @endunless
+                                    @unless ($widget->is_visible)
+                                        <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-700 dark:text-amber-300">hidden</span>
+                                    @endunless
+                                    <span class="rounded-full bg-brand-500/10 px-2 py-0.5 text-brand-700 dark:text-brand-300">{{ $widget->area }}</span>
+                                </span>
+                            </div>
+
+                            <input type="hidden" name="layout[{{ $index }}][id]" value="{{ $widget->id }}">
+
+                            <div class="grid gap-3 sm:grid-cols-3">
+                                <div>
+                                    <label class="label" for="layout_sort_{{ $widget->id }}">Order</label>
+                                    <input id="layout_sort_{{ $widget->id }}" type="number" min="0" max="9999" class="field"
+                                           name="layout[{{ $index }}][sort_order]"
+                                           value="{{ old("layout.{$index}.sort_order", $widget->sort_order) }}">
+                                </div>
+                                <div>
+                                    <label class="label" for="layout_span_{{ $widget->id }}">Width</label>
+                                    <select id="layout_span_{{ $widget->id }}" class="field" name="layout[{{ $index }}][column_span]">
+                                        @for ($span = 1; $span <= 3; $span++)
+                                            <option value="{{ $span }}"
+                                                @selected((int) old("layout.{$index}.column_span", $widget->column_span) === $span)>
+                                                {{ $span === 1 ? '1 column' : "{$span} columns" }}
+                                            </option>
+                                        @endfor
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="label" for="layout_area_{{ $widget->id }}">Area</label>
+                                    <select id="layout_area_{{ $widget->id }}" class="field" name="layout[{{ $index }}][area]">
+                                        @foreach ($widgetAreas as $areaOption)
+                                            <option value="{{ $areaOption }}"
+                                                @selected(old("layout.{$index}.area", $widget->area) === $areaOption)>
+                                                {{ $areaOption === 'kpi' ? 'KPI row' : 'Widget grid' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+
+                            <label class="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-surface-ink">
+                                <input type="checkbox" class="rounded border-surface-line"
+                                       name="layout[{{ $index }}][is_visible]" value="1"
+                                       @checked(old("layout.{$index}.is_visible", $widget->is_visible))>
+                                Show on the dashboard
+                            </label>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div>
+                    <label class="label" for="layout_reason">Reason for change</label>
+                    <input id="layout_reason" name="reason" type="text" class="field" required
+                           placeholder="e.g. Put dispatch KPIs first and hide the trial tile">
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="btn-primary">Save dashboard layout</button>
+                </div>
+            </form>
+        @endif
+    </x-card>
+</div>
+
+<script>
+    /**
+     * Phase 29 — client-side live sample for the theme form. Pure preview:
+     * it mirrors what the server-side :root block will emit, and never
+     * touches localStorage, the DOM theme classes or any data.
+     */
+    function studioThemePreview(config) {
+        return {
+            preset: config.preset,
+            density: config.density,
+            headline: config.headline,
+            subtext: config.subtext,
+
+            get presetInfo() {
+                return this.presets[this.preset] || this.presets['default']
+                    || { primary: '#4f46e5', accent: '#0d9488' };
+            },
+
+            presets: config.presets,
+        };
+    }
+</script>

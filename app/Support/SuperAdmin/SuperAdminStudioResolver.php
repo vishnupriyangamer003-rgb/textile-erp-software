@@ -90,6 +90,13 @@ class SuperAdminStudioResolver
                     'tone' => $w->tone ?: 'info',
                     'link_label' => $w->link_label,
                     'link_url' => $w->link_url,
+                    // Phase 29 — dashboard layout builder fields. `is_visible`
+                    // is returned (not filtered) so the Studio panel can edit
+                    // hidden tiles; the dashboard itself hides them.
+                    'sort_order' => (int) $w->sort_order,
+                    'is_visible' => (bool) $w->is_visible,
+                    'column_span' => min(3, max(1, (int) $w->column_span)),
+                    'area' => in_array($w->area, ['kpi', 'widget'], true) ? $w->area : 'widget',
                 ])
                 ->all();
 

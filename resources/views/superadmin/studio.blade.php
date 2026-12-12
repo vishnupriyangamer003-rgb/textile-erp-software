@@ -45,6 +45,12 @@
             'icon' => 'cog',
             'badge' => $trashBackups->isNotEmpty() ? (string) $trashBackups->count() : null,
         ],
+        [
+            'key' => 'theme',
+            'label' => 'Theme & Layout',
+            'icon' => 'sparkles',
+            'badge' => $uiTheme !== null ? 'on' : null,
+        ],
     ];
 @endphp
 
@@ -140,6 +146,10 @@
 
         @case('database')
             @include('superadmin.partials.database-backups', ['studioTab' => 'database'])
+            @break
+
+        @case('theme')
+            @include('superadmin.partials.theme-dashboard', ['studioTab' => 'theme'])
             @break
     @endswitch
 </x-app-layout>

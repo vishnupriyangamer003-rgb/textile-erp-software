@@ -10,40 +10,23 @@
     </x-page-header>
 
     @php
+        // Phase 29.4 — split the company widgets by dashboard area. `is_visible`
+        // hides a tile without deleting it; order comes from sort_order (the
+        // Studio layout builder writes it, the resolver returns it).
         $studioWidgets = app(\App\Support\SuperAdmin\SuperAdminStudioResolver::class)->forCompany(
             app(\App\Support\CurrentCompany::class)->id()
         )['widgets'] ?? [];
+        $kpiWidgets = array_values(array_filter($studioWidgets, fn (array $w): bool => ($w['area'] ?? 'widget') === 'kpi' && ($w['is_visible'] ?? true)));
+        $gridWidgets = array_values(array_filter($studioWidgets, fn (array $w): bool => ($w['area'] ?? 'widget') !== 'kpi' && ($w['is_visible'] ?? true)));
+        $widgetSpanClass = static fn (array $w): string => match (min(3, max(1, (int) ($w['column_span'] ?? 1)))) {
+            2 => 'md:col-span-2',
+            3 => 'md:col-span-2 xl:col-span-3',
+            default => '',
+        };
     @endphp
 
-    @if (! empty($studioWidgets))
-        <div class="mb-6 grid gap-4 md:grid-cols-2">
-            @foreach ($studioWidgets as $widget)
-                @php
-                    $borderTone = match ($widget['tone'] ?? 'info') {
-                        'success' => 'border-s-emerald-500',
-                        'warning' => 'border-s-amber-500',
-                        'brand' => 'border-s-brand-500',
-                        default => 'border-s-sky-500',
-                    };
-                @endphp
-                <div class="erp-card border-s-4 {{ $borderTone }} p-4 flex flex-col justify-between gap-3">
-                    <div>
-                        <div class="text-sm font-bold text-surface-ink">{{ $widget['title'] }}</div>
-                        <p class="mt-1 text-xs text-surface-soft">{{ $widget['body'] }}</p>
-                    </div>
-                    @if (! empty($widget['link_url']))
-                        <div>
-                            <a href="{{ $widget['link_url'] }}" class="btn-secondary !py-1 !px-3 !text-xs">
-                                {{ $widget['link_label'] ?: 'Open' }}
-                            </a>
-                        </div>
-                    @endif
-                </div>
-            @endforeach
-        </div>
-    @endif
-
-    {{-- Live KPI row — strictly read-only operational counts for the active company --}}
+    {{-- Live KPI row — strictly read-only operational counts for the active
+         company, followed by any company tiles pinned to the KPI area. --}}
     <div class="erp-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @if ($onHand === null)
             <x-kpi label="On-hand stock" value="—" hint="Create a company to start the ledger" icon="box" accent="inventory" />
@@ -71,7 +54,51 @@
         @else
             <x-kpi label="Open sales orders" :value="(string) $openSalesOrders" hint="Confirmed buyer orders to ship" icon="receipt" accent="sales" />
         @endif
+
+        @foreach ($kpiWidgets as $widget)
+            <div class="erp-card p-4 flex flex-col justify-between gap-3">
+                <div>
+                    <div class="text-sm font-bold text-surface-ink">{{ $widget['title'] }}</div>
+                    <p class="mt-1 text-xs text-surface-soft">{{ $widget['body'] }}</p>
+                </div>
+                @if (! empty($widget['link_url']))
+                    <div>
+                        <a href="{{ $widget['link_url'] }}" class="btn-secondary !py-1 !px-3 !text-xs">
+                            {{ $widget['link_label'] ?: 'Open' }}
+                        </a>
+                    </div>
+                @endif
+            </div>
+        @endforeach
     </div>
+
+    @if (! empty($gridWidgets))
+        <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            @foreach ($gridWidgets as $widget)
+                @php
+                    $borderTone = match ($widget['tone'] ?? 'info') {
+                        'success' => 'border-s-emerald-500',
+                        'warning' => 'border-s-amber-500',
+                        'brand' => 'border-s-brand-500',
+                        default => 'border-s-sky-500',
+                    };
+                @endphp
+                <div class="erp-card border-s-4 {{ $borderTone }} {{ $widgetSpanClass($widget) }} p-4 flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-bold text-surface-ink">{{ $widget['title'] }}</div>
+                        <p class="mt-1 text-xs text-surface-soft">{{ $widget['body'] }}</p>
+                    </div>
+                    @if (! empty($widget['link_url']))
+                        <div>
+                            <a href="{{ $widget['link_url'] }}" class="btn-secondary !py-1 !px-3 !text-xs">
+                                {{ $widget['link_label'] ?: 'Open' }}
+                            </a>
+                        </div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @endif
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
         <x-card title="How Your Mill Runs — Step by Step" class="lg:col-span-2">
