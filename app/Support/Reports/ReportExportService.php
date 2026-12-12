@@ -5,6 +5,7 @@ namespace App\Support\Reports;
 use App\Jobs\ExportReportJob;
 use App\Models\ExportJob;
 use App\Models\User;
+use App\Support\SuperAdmin\UsageMeterService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -75,6 +76,12 @@ class ReportExportService
 
         if ($shouldDispatch) {
             ExportReportJob::dispatch($job->id);
+
+            // Phase 28.2 — advisory metering only (one per queued export).
+            app(UsageMeterService::class)->increment(
+                $companyId,
+                UsageMeterService::METRIC_EXPORTS_MONTH,
+            );
         }
 
         return $job->fresh();

@@ -20,6 +20,7 @@ use App\Models\StockBalance;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\Inventory\StockPostingService;
+use App\Support\SuperAdmin\UsageMeterService;
 use App\Support\Units\UnitConverter;
 use Illuminate\Support\Facades\DB;
 
@@ -198,6 +199,12 @@ class SalesOrderService
             ]);
 
             $this->insertLines($so, $lines);
+
+            // Phase 28.2 — advisory metering only.
+            app(UsageMeterService::class)->increment(
+                $companyId,
+                UsageMeterService::METRIC_ORDERS_TODAY,
+            );
 
             return $so->load('items');
         });

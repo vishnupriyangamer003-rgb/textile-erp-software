@@ -71,7 +71,7 @@ class CompanyUserControlService
             throw new SuperAdminException('An email address is required for a new login.');
         }
 
-        return DB::transaction(function () use ($company, $data, $actor, $reason, $ip, $role, $email): User {
+        $user = DB::transaction(function () use ($company, $data, $actor, $reason, $ip, $role, $email): User {
             if (User::query()->where('email', $email)->exists()) {
                 throw new SuperAdminException("The email {$email} is already used by another login — open it instead of creating a second one.");
             }
@@ -99,6 +99,11 @@ class CompanyUserControlService
 
             return $user;
         });
+
+        // Phase 28.2 — advisory metering only (never gates the create).
+        app(UsageMeterService::class)->increment($company->id, UsageMeterService::METRIC_USERS);
+
+        return $user;
     }
 
     /**

@@ -29,6 +29,7 @@ use App\Support\Masters\VariantException;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
 use App\Support\SuperAdmin\SuperAdminException;
 use App\Support\SuperAdmin\SuperAdminStudioService;
+use App\Support\SuperAdmin\UsageMeterService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
@@ -127,6 +128,9 @@ class ProductController extends Controller
 
             return $product;
         });
+
+        // Phase 28.2 — advisory metering only.
+        app(UsageMeterService::class)->increment($companyId, UsageMeterService::METRIC_PRODUCTS);
 
         return redirect()->route('masters.products.index')
             ->with('success', 'Product "'.$product->name.'" created.');

@@ -4,6 +4,7 @@ namespace App\Support\Controls;
 
 use App\Models\Attachment;
 use App\Models\User;
+use App\Support\SuperAdmin\UsageMeterService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +79,7 @@ class AttachmentService
         }
 
         try {
-            return DB::transaction(function () use ($target, $companyId, $morphKey, $disk, $storedPath, $file, $mime, $size, $category, $caption, $actor): Attachment {
+            $attachment = DB::transaction(function () use ($target, $companyId, $morphKey, $disk, $storedPath, $file, $mime, $size, $category, $caption, $actor): Attachment {
                 return Attachment::create([
                     'company_id' => $companyId,
                     'attachable_type' => $morphKey,
@@ -93,6 +94,15 @@ class AttachmentService
                     'uploaded_by' => $actor->id,
                 ]);
             });
+
+            // Phase 28.2 — advisory metering only (never gates the upload).
+            app(UsageMeterService::class)->increment(
+                $companyId,
+                UsageMeterService::METRIC_ATTACHMENTS_MB,
+                max(1, (int) ceil($size / 1048576)),
+            );
+
+            return $attachment;
         } catch (Throwable $exception) {
             Storage::disk($disk)->delete($storedPath);
 
