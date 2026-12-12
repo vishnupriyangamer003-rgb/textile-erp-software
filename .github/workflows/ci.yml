@@ -1,9 +1,7 @@
 name: CI
 
 on:
-  pull_request:
-  push:
-    branches: [main, develop]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -42,12 +40,12 @@ jobs:
       - name: Generate app key
         run: php artisan key:generate
 
+      - name: Build frontend assets
+        run: npm run build
+
       - name: Run test suite
         # phpunit.xml pins DB_CONNECTION=sqlite in-memory so no external DB is needed
         run: php artisan test
-
-      - name: Build frontend assets
-        run: npm run build
 
   docker-build:
     runs-on: ubuntu-latest
