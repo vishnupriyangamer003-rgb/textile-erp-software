@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Models\User;
 use App\Support\Audit\AuditObserver;
 use App\Support\CurrentCompany;
+use App\Support\SuperAdmin\ImpersonationService;
 use Database\Seeders\DemoDataSeeder;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -85,9 +87,34 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->registerAuditTrail();
+        $this->registerImpersonationLifecycle();
         $this->registerMigrateSeeding();
         $this->registerRateLimiters();
         $this->guardStaleViteHotFile();
+    }
+
+    /**
+     * Phase 27.3 — a "Login As" visit auto-ends on sign-out.
+     *
+     * Closing the row from the Logout event (rather than only from the leave
+     * button) means every path out of a session — the menu, the session
+     * settings screen, the Phase 26 session window — stamps `ended_at` and
+     * writes the closing `impersonation.ended` audit instead of leaving a
+     * visit that looks live forever. Reads the session, not the event user:
+     * while impersonating the event user is the TARGET, and it is the real
+     * Super-Admin's row that must be closed.
+     */
+    private function registerImpersonationLifecycle(): void
+    {
+        Event::listen(Logout::class, static function (): void {
+            $request = request();
+
+            if (! $request->hasSession()) {
+                return;
+            }
+
+            app(ImpersonationService::class)->closeOnLogout($request);
+        });
     }
 
     private function guardStaleViteHotFile(): void

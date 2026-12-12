@@ -21,6 +21,15 @@ class ResolveTabAccount
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Phase 27.2 — while a Super-Admin is visiting a company login, the
+        // tab's `_eu` still names the REAL user. Acting on it here would pull
+        // the session straight back to them and end the visit on page two, so
+        // the vault is left completely alone for the duration of the visit
+        // (the target is not added to it either — they are not a real tab).
+        if (impersonating()) {
+            return $next($request);
+        }
+
         $requestedId = (int) ($request->header('X-Erp-User') ?: $request->input('_eu') ?: 0);
 
         if ($requestedId > 0) {

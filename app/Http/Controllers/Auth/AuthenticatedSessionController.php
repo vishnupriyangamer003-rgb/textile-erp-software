@@ -60,14 +60,21 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // Phase 27.3 — while a Super-Admin is visiting a company login, "sign
+        // out" ends the WHOLE session. Without this guard the tab-vault hop
+        // below would quietly re-appear as the Super-Admin instead of logging
+        // out, and the Logout event that closes the `x_impersonations` row
+        // would never fire — leaving a visit that looks live forever.
+        $visiting = impersonating();
+
         $vault = $request->session()->get('erp_auth_vault', []);
         $requestedId = (int) ($request->input('_eu') ?: $request->header('X-Erp-User') ?: ($request->user()?->id ?? 0));
 
-        if ($requestedId > 0) {
+        if (! $visiting && $requestedId > 0) {
             unset($vault[$requestedId]);
         }
 
-        if (count($vault) > 0) {
+        if (! $visiting && count($vault) > 0) {
             $request->session()->put('erp_auth_vault', $vault);
             $nextId = (int) array_key_first($vault);
             Auth::guard('web')->loginUsingId($nextId);

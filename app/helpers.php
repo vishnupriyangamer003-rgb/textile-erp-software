@@ -22,3 +22,41 @@ if (! function_exists('crudEnabled')) {
             ->isCrudAllowed(app(CurrentCompany::class)->id());
     }
 }
+
+if (! function_exists('impersonating')) {
+    /**
+     * Phase 27.2 — is the current request being made by a Super-Admin who is
+     * visiting a company login ("Login As")?
+     *
+     * Read straight off the session so it works from anywhere (middleware,
+     * views, the audit logger) without needing the request to be passed in.
+     * Returns false outside a request or with no session (console, CLI, unit
+     * tests), so callers never have to guard for it themselves.
+     */
+    function impersonating(): bool
+    {
+        return impersonationContext() !== null;
+    }
+}
+
+if (! function_exists('impersonationContext')) {
+    /**
+     * The active "Login As" snapshot stored in the session by
+     * `ImpersonationService::start()` (or null when nobody is impersonating):
+     * row_id, actor_id/name, target id/name/email/role, company id/name.
+     *
+     * @return array<string, mixed>|null
+     */
+    function impersonationContext(): ?array
+    {
+        $request = request();
+
+        if (! $request->hasSession()) {
+            return null;
+        }
+
+        $context = $request->session()->get('erp_impersonation');
+
+        return is_array($context) ? $context : null;
+    }
+}

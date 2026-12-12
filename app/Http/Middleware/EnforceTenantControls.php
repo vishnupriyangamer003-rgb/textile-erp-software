@@ -110,6 +110,11 @@ class EnforceTenantControls
             || str_starts_with($routeName, 'superadmin.')
             || str_starts_with($routeName, 'profile.')
             || str_starts_with($routeName, 'password.')
-            || str_starts_with($routeName, 'verification.');
+            || str_starts_with($routeName, 'verification.')
+            // Phase 27 — leaving a "Login As" visit only closes the row and
+            // restores the real Super-Admin session, so it must keep working
+            // even in a frozen, display-only or suspended company: nobody may
+            // ever be trapped inside someone else's login.
+            || $routeName === 'impersonation.leave';
     }
 }

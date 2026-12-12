@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EndImpersonation;
 use App\Http\Middleware\EnforceLoginPolicy;
 use App\Http\Middleware\EnforceTenantControls;
 use App\Http\Middleware\PreventBackHistory;
@@ -27,10 +28,13 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Resolves per-tab account (vault), active company scope, and Super-Admin tenant controls.
+        // EndImpersonation runs FIRST (PLAN Phase 27.2): while a "Login As" visit is open it owns the
+        // session identity, so the tab vault must not be allowed to switch back to the real Super-Admin
+        // and the console must be denied before any route is dispatched.
         // EnforceLoginPolicy runs LAST (PLAN Phase 26.3): by then the tab vault, company scope and
         // tenant controls have resolved the right identity, so it can apply the per-company session
         // window and the forced password-change gate to that identity.
-        $middleware->web(append: [ResolveTabAccount::class, SetCurrentCompany::class, EnforceTenantControls::class, PreventBackHistory::class, EnforceLoginPolicy::class]);
+        $middleware->web(append: [EndImpersonation::class, ResolveTabAccount::class, SetCurrentCompany::class, EnforceTenantControls::class, PreventBackHistory::class, EnforceLoginPolicy::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Phase 24.1 — stale CSRF token (419) turns into a friendly redirect with flash

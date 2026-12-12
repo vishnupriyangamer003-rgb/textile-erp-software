@@ -251,6 +251,27 @@
             </noscript>
         @endif
 
+        {{-- Phase 27.2 — permanent "Login As" reminder: always the first thing
+             on screen while a Super-Admin is visiting a company login. Read
+             from the session helper (not a shared view variable) so it can
+             never outlive the visit. --}}
+        @if (($impersonation = impersonationContext()) !== null)
+            <div class="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-300/70 bg-sky-50/80 px-4 py-2.5 text-xs text-sky-900 dark:border-sky-700/60 dark:bg-sky-950/40 dark:text-sky-100 lg:mx-6">
+                <p>
+                    <strong>Login As view:</strong>
+                    You are logged in as <strong>{{ $impersonation['target_name'] }}</strong>
+                    ({{ $impersonation['role'] }}) of <strong>{{ $impersonation['company_name'] }}</strong>
+                    — this is a Super-Admin view. Everything you do here is recorded against your own name.
+                </p>
+                <form method="POST" action="{{ route('impersonation.leave') }}"
+                      data-confirm="Return to your own Super-Admin session?">
+                    @csrf
+                    <input type="hidden" name="reason" value="Returned to the Super-Admin console">
+                    <button type="submit" class="btn-secondary whitespace-nowrap">Leave and return to the console</button>
+                </form>
+            </div>
+        @endif
+
         @if (! crudEnabled())
             <div class="mx-4 mt-4 rounded-xl border border-amber-300/70 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-200 lg:mx-6">
                 <strong>Display-only mode:</strong> Create, edit, and delete actions are turned off for this company. You can still view records, run reports, print slips, and export CSV/PDFs.

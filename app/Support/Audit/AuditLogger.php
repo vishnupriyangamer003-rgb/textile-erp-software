@@ -20,9 +20,22 @@ class AuditLogger
     {
         $request = request();
 
+        // Phase 27.4 — while a Super-Admin is visiting a company login, the
+        // row must still name the person who REALLY made the change, with the
+        // login being viewed recorded alongside instead of passing as author.
+        $impersonation = impersonationContext();
+
         return AuditLog::create([
             'company_id' => $this->companyIdFor($model),
-            'user_id' => Auth::id(),
+            // null stays null (no signed-in author, e.g. the seeder) — only a
+            // real visit swaps the author for the driving Super-Admin.
+            'user_id' => $impersonation === null ? Auth::id() : (int) $impersonation['actor_id'],
+            'acting_as' => $impersonation === null ? null : [
+                'id' => (int) $impersonation['target_id'],
+                'name' => (string) $impersonation['target_name'],
+                'email' => (string) $impersonation['target_email'],
+                'role' => (string) $impersonation['role'],
+            ],
             'auditable_type' => $this->typeFor($model),
             'auditable_id' => (string) $model->getKey(),
             'action' => $action,

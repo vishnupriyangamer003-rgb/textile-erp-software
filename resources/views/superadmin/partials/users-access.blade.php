@@ -339,6 +339,25 @@
                                             <button type="submit" class="btn-ghost">Turn off forced change</button>
                                         </form>
                                     @endif
+
+                                    <form method="POST" action="{{ route('superadmin.users.login-as', [$company, $person]) }}"
+                                          class="erp-card space-y-3 p-4"
+                                          data-confirm="Open {{ $person->name }}'s login and work as them until you leave?">
+                                        @csrf
+                                        <h3 class="text-sm font-bold">Login as {{ $person->name }}</h3>
+                                        <p class="text-xs text-surface-soft">
+                                            Land inside this login and see exactly what {{ $person->name }} sees — no password needed.
+                                            A banner stays on screen and one click brings you back, and everything you do is recorded
+                                            against your own name. Never available for a Super-Admin, a blocked login, or a suspended
+                                            company.
+                                        </p>
+                                        <div>
+                                            <label class="label" for="loginas_reason_{{ $person->id }}">Reason (required)</label>
+                                            <input id="loginas_reason_{{ $person->id }}" name="reason" type="text" required maxlength="500"
+                                                   placeholder="e.g. Checking what the clerk can reach" class="field">
+                                        </div>
+                                        <button type="submit" class="btn-secondary">Login as</button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

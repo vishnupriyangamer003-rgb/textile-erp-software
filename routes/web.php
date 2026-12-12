@@ -45,6 +45,7 @@ use App\Http\Controllers\SuperAdmin\ActivityController;
 use App\Http\Controllers\SuperAdmin\CompanyConnectionController;
 use App\Http\Controllers\SuperAdmin\CompanyUserController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
+use App\Http\Controllers\SuperAdmin\ImpersonationController;
 use App\Http\Controllers\SuperAdmin\LoginPolicyController;
 use App\Http\Controllers\SuperAdmin\MaintenanceController;
 use App\Http\Controllers\SuperAdmin\StudioController;
@@ -849,4 +850,16 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
         Route::post('companies/{company}/users/{user}/unblock', [CompanyUserController::class, 'unblock'])->name('users.unblock');
         Route::post('companies/{company}/users/{user}/revoke-sessions', [CompanyUserController::class, 'revokeSessions'])->name('users.revoke-sessions');
         Route::post('companies/{company}/users/{user}/force-change', [CompanyUserController::class, 'forceChange'])->name('users.force-change');
+
+        // Phase 27.2 — "Login As": land inside this company login and see
+        // exactly what that person sees. Rails + audit live in the service.
+        Route::post('companies/{company}/users/{user}/login-as', [ImpersonationController::class, 'store'])->name('users.login-as');
     });
+
+// Phase 27.2 — exit a "Login As" visit. Deliberately OUTSIDE the superadmin
+// group above: while a visit is open the operator is signed in as the target
+// user, so this must be reachable with that identity — it is also the one
+// route EndImpersonation deliberately does not deny while inside.
+Route::post('impersonation/leave', [ImpersonationController::class, 'leave'])
+    ->middleware('auth')
+    ->name('impersonation.leave');

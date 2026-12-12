@@ -64,7 +64,12 @@ class EnforceLoginPolicy
         }
 
         // ---- 2. forced password change -------------------------------------
-        if ($this->mustChangePassword($user, $policy)
+        // Skipped while a Super-Admin is visiting this login (PLAN 27.3):
+        // impersonation grants identity, never power over someone else's
+        // credentials — the visitor must not be pushed into, and must not be
+        // able to complete, the target's password change.
+        if (! impersonating()
+            && $this->mustChangePassword($user, $policy)
             && ! $request->routeIs('password.force*')
             && ! $request->routeIs('logout')
         ) {
