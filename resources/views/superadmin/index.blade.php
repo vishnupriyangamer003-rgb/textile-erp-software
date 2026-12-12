@@ -133,6 +133,94 @@
         </div>
     @endif
 
+    {{-- One-step Company Provisioning (PLAN Phase 30.1) --}}
+    <x-card title="Provision new company" class="mt-5" x-data="{ openProvision: {{ $errors->any() ? 'true' : 'false' }} }">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <p class="max-w-2xl text-xs text-surface-soft">
+                Onboard a brand-new tenant in one atomic step: creates the company, business profile, first admin login (temporary password, change forced), optional subscription plan/trial, and starter UI theme.
+            </p>
+            <button type="button" class="btn-primary" @click="openProvision = ! openProvision">
+                <span x-show="! openProvision">+ Provision new company</span>
+                <span x-show="openProvision" x-cloak>Hide provisioning form</span>
+            </button>
+        </div>
+
+        <form method="POST" action="{{ route('superadmin.companies.provision') }}" x-show="openProvision" x-cloak class="mt-5 space-y-4 border-t border-surface-line pt-4">
+            @csrf
+
+            @if ($errors->any())
+                <div class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    <ul class="list-inside list-disc space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label class="label" for="prov_name">Company name</label>
+                    <input id="prov_name" name="name" type="text" required maxlength="120" value="{{ old('name') }}" placeholder="e.g. Kaveri Spinning Mills" class="field">
+                </div>
+                <div>
+                    <label class="label" for="prov_code">Company code (optional)</label>
+                    <input id="prov_code" name="code" type="text" maxlength="32" value="{{ old('code') }}" placeholder="Auto-generated if blank" class="field">
+                </div>
+                <div>
+                    <label class="label" for="prov_mode">Business mode</label>
+                    <select id="prov_mode" name="business_mode" class="field">
+                        @foreach ($businessModes as $key => $label)
+                            <option value="{{ $key }}" @selected(old('business_mode', 'standard_mill') === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="prov_theme">Starter UI theme (optional)</label>
+                    <select id="prov_theme" name="theme_preset" class="field">
+                        <option value="">Default theme</option>
+                        @foreach ($themePresets as $preset)
+                            <option value="{{ $preset }}" @selected(old('theme_preset') === $preset)>{{ ucfirst(str_replace('_', ' ', $preset)) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label class="label" for="prov_admin_name">First admin name</label>
+                    <input id="prov_admin_name" name="admin_name" type="text" required maxlength="120" value="{{ old('admin_name') }}" placeholder="e.g. Karthik M" class="field">
+                </div>
+                <div>
+                    <label class="label" for="prov_admin_email">First admin email</label>
+                    <input id="prov_admin_email" name="admin_email" type="email" required maxlength="191" value="{{ old('admin_email') }}" placeholder="admin@kaverimills.com" class="field">
+                </div>
+                <div>
+                    <label class="label" for="prov_plan">Plan (optional)</label>
+                    <select id="prov_plan" name="plan_id" class="field">
+                        <option value="">No plan assigned</option>
+                        @foreach ($plans as $plan)
+                            <option value="{{ $plan->id }}" @selected(old('plan_id') == $plan->id)>{{ $plan->code }} · {{ $plan->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="prov_trial">Trial days (1–90, optional)</label>
+                    <input id="prov_trial" name="trial_days" type="number" min="1" max="90" value="{{ old('trial_days') }}" placeholder="e.g. 14" class="field">
+                </div>
+            </div>
+
+            <div>
+                <label class="label" for="prov_reason">Provisioning reason (required)</label>
+                <input id="prov_reason" name="reason" type="text" required maxlength="500" value="{{ old('reason') }}" placeholder="e.g. New onboarding contract signed" class="field">
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit" class="btn-primary">Create company &amp; admin</button>
+            </div>
+        </form>
+    </x-card>
+
     {{-- One-click maintenance (PLAN Phase 20.2) --}}
     <x-card title="Maintenance" class="mt-5">
         <div class="flex flex-wrap items-center justify-between gap-4">

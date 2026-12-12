@@ -12,6 +12,7 @@ use App\Models\SuperAdmin\XCompanyPlan;
 use App\Models\SuperAdmin\XControlAudit;
 use App\Models\SuperAdmin\XRetentionSetting;
 use App\Models\SuperAdmin\XSubscriptionPlan;
+use App\Models\SuperAdmin\XUiTheme;
 use App\Services\TrashService;
 use App\Support\SuperAdmin\CompanyUserControlService;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
@@ -92,6 +93,8 @@ class ControlPlaneController extends Controller
             'allBranches' => $allBranches,
             'businessModes' => config('superadmin.business_modes', []),
             'statuses' => config('superadmin.operational_statuses', []),
+            'plans' => XSubscriptionPlan::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
+            'themePresets' => XUiTheme::PRESETS,
             'filters' => [
                 'q' => $search,
                 'business_mode' => $modeFilter,
@@ -117,6 +120,8 @@ class ControlPlaneController extends Controller
             'audits' => $audits,
             'businessModes' => config('superadmin.business_modes', []),
             'statuses' => config('superadmin.operational_statuses', []),
+            'plans' => XSubscriptionPlan::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(),
+            'themePresets' => XUiTheme::PRESETS,
             'toggleableModules' => config('superadmin.toggleable_modules', []),
             'retentionDays' => $this->trashService->retentionDays($company->id),
             'trashBackups' => $this->trashService->listBackups($company->id),
