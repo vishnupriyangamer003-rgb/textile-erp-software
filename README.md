@@ -1,14 +1,14 @@
 # TextileERP — Comprehensive Operational & Architecture Guide
 
-> **Platform Status:** Phases 0–25 Complete (`agent/PLAN.md` v1.55 · `agent/STATUS.md`)  
-> **Verification Baseline:** 629 automated tests / 11,674 assertions passing, 106 migrations applied, Laravel Pint clean, Vite production build green.
+> **Platform Status:** Phases 0–26 Complete (`agent/PLAN.md` v1.56 · `agent/STATUS.md`)  
+> **Verification Baseline:** 649 automated tests / 11,922 assertions passing, 107 migrations applied, Laravel Pint clean, Vite production build green.
 
 ## Table of Contents
 
 1. [Executive Overview & Quantity-Only Operational Scope Guardrails](#1-executive-overview--quantity-only-operational-scope-guardrails)
 2. [How Your Mill Runs End-to-End](#2-how-your-mill-runs-end-to-end)
 3. [Role-by-Role Daily Mill Handbook](#3-role-by-role-daily-mill-handbook)
-4. [Complete Phase 0–25 Feature & Module Catalog](#4-complete-phase-025-feature--module-catalog)
+4. [Complete Phase 0–26 Feature & Module Catalog](#4-complete-phase-026-feature--module-catalog)
 5. [Core Domain Engines & Mathematical Invariants](#5-core-domain-engines--mathematical-invariants)
 6. [Super-Admin Control Plane & Studio](#6-super-admin-control-plane--studio)
 7. [Staff Management, Shop-Floor Console, Onboarding Wizard & Traceability](#7-staff-management-shop-floor-console-onboarding-wizard--traceability)
@@ -368,7 +368,7 @@ In `Database\Seeders\RolePermissionSeeder`, TextileERP defines **5 technical RBA
 
 ---
 
-## 4. Complete Phase 0–25 Feature & Module Catalog
+## 4. Complete Phase 0–26 Feature & Module Catalog
 
 ### The 13 Core Modules (`agent/PLAN.md` §3)
 
@@ -390,7 +390,7 @@ In `Database\Seeders\RolePermissionSeeder`, TextileERP defines **5 technical RBA
 
 ---
 
-### Complete Phase 0–25 Catalog
+### Complete Phase 0–26 Catalog
 
 | Phase | Title | Status | Plain-English Summary & Key Deliverables |
 |---|---|---|---|
@@ -1633,7 +1633,7 @@ This section is the authoritative map of the physical database. It lists every m
 
 ### 9.1 Schema Conventions
 
-Every table in TextileERP follows the same small set of rules, which is why 106 migrations can be reasoned about as one coherent model:
+Every table in TextileERP follows the same small set of rules, which is why 107 migrations can be reasoned about as one coherent model:
 
 | Convention | Rule |
 |---|---|
@@ -2556,7 +2556,7 @@ On Windows with XAMPP, the same flow through the provided scripts:
 | `APP_DEBUG` | `true` locally | **Must be `false` in production**; stack traces can expose tenant data. |
 | `DB_CONNECTION` | `mysql` (or `mariadb`) | `sqlite` is supported for throwaway demos. |
 | `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | XAMPP defaults. |
-| `DB_DATABASE` | `textilerp` | The schema all 106 migrations target. |
+| `DB_DATABASE` | `textilerp` | The schema all 107 migrations target. |
 | `DB_USERNAME` / `DB_PASSWORD` | `root` / empty on XAMPP | Use a dedicated user in production. |
 | `SESSION_DRIVER` | `database` | Required for the per-tab session vault and company scoping. |
 | `CACHE_STORE` | `database` | Resolvers cache tenant controls for 10 minutes here. |
@@ -2594,7 +2594,7 @@ This is a deliberate safety rail: the suite can never truncate the development M
 ### 11.5 Migrations, Seeders & Demo Data
 
 ```bash
-php artisan migrate              # apply all 106 migrations
+php artisan migrate              # apply all 107 migrations
 php artisan migrate --seed       # apply + run DatabaseSeeder
 php artisan migrate:fresh --seed # rebuild from scratch (destroys dev data)
 php artisan db:seed              # re-run seeders only (idempotent)
@@ -2694,7 +2694,7 @@ vendor/bin/pint --test                 # code style only
 | Super-Admin | `SuperAdminControlPlaneTest`, `SuperAdminStudioTest`, `SuperAdminPrintTemplateTest`, `CompanyCrudSwitchTest`, `CompanyConnectionTest`, `CacheClearTest`, `SuperAdminActivityLogTest` | Every `x_*` control and its audit trail. |
 | Seeding | `DemoDataSeederTest`, `MasterSeederTest`, `UnitCatalogueSeederTest` | Idempotency and demo-story integrity. |
 
-**Baseline.** The documented baseline is **629 tests / 11,674 assertions passing**, Pint clean, `npm run build` green, and all 106 migrations applied. Treat any number below that as a regression.
+**Baseline.** The documented baseline is **649 tests / 11,922 assertions passing**, Pint clean, `npm run build` green, and all 107 migrations applied. Treat any number below that as a regression.
 
 ### 11.9 One-Shot Health Check
 
@@ -2811,7 +2811,7 @@ which runs, via `npx concurrently`: `php artisan serve` · `php artisan queue:li
 - [ ] **`storage/logs` rotated/pruned** — `laravel.log` grows unbounded on `LOG_CHANNEL=stack`.
 - [ ] **`trash:purge` reviewed** — §12.4; confirm the JSON backups it needs actually exist.
 - [ ] **`failed_jobs` table empty** (or triaged) — `SELECT COUNT(*) FROM failed_jobs;`
-- [ ] **Test baseline re-run** — `.\agent\general-check.ps1` must report **629 passed / 11,674 assertions**.
+- [ ] **Test baseline re-run** — `.\agent\general-check.ps1` must report **649 passed / 11,922 assertions**.
 - [ ] **`npm ls --depth=0`** — no missing/extraneous packages after any branch switch.
 - [ ] **Super-Admin activity log skimmed** — `/super-admin` → 3-month activity log (§6.10).
 
@@ -3045,7 +3045,7 @@ soft delete ──► /trash (list) ──► restore  ──► row comes back 
 | 3 | `artisan migrate:status` | **Pending migrations** → schema out of sync |
 | 4 | `artisan route:list --except-vendor` | Route/config fatal error (boot failure) |
 | 5 | `vendor/bin/pint --test` | Formatting drift → run `vendor/bin/pint` |
-| 6 | `php artisan test` | Domain or UI regression vs. **629 / 11,674** |
+| 6 | `php artisan test` | Domain or UI regression vs. **649 / 11,922** |
 
 ```powershell
 # Full gate (all six stages, includes the whole PHPUnit suite)
@@ -3244,7 +3244,7 @@ This is an **invariant** problem, not a display problem. Work the chain in order
 ```text
 START      XAMPP (Apache+MySQL) → migrate:status → route:list → queue:work → /login
 HEALTH     .\agent\general-check.ps1          (-Quick to skip PHPUnit)
-TEST       php artisan test                   baseline: 629 passed / 11,674 assertions
+TEST       php artisan test                   baseline: 649 passed / 11,922 assertions
 STYLE      vendor/bin/pint --test             (fix: vendor/bin/pint)
 BUILD      npm run build                      (prebuild removes public/hot)
 BACKUP     mysqldump -u root --single-transaction --routines --triggers textilerp > backup-<stamp>.sql
@@ -3392,7 +3392,7 @@ The binding rules live in `agent/PLAN.md` §0 and `.agents/rules/`. Summary:
 
 | File | Role | Updated when |
 |---|---|---|
-| `agent/PLAN.md` | Master plan + CHANGE log (v1.55) | Scope changes, phase open/close |
+| `agent/PLAN.md` | Master plan + CHANGE log (v1.56) | Scope changes, phase open/close |
 | `agent/STATUS.md` | Task board + "Where I stopped" / "Next action" | **Every session stop** (R5) |
 | `agent/TESTPLAN.md` | Living test matrix (PLAN §8) | Tests added/changed per phase |
 | `README.md` | This guide — module/phase status | Phase completes |
@@ -3417,7 +3417,7 @@ The binding rules live in `agent/PLAN.md` §0 and `.agents/rules/`. Summary:
 **This README is a living document.** When you ship a phase:
 
 1. Update the **Platform Status** banner (line 3–4) with the new test/assertion/migration counts.
-2. Add the phase row to **§4 Complete Phase 0–25 Catalog** (and extend the heading if phases exceed 25).
+2. Add the phase row to **§4 Complete Phase 0–26 Catalog** (and extend the heading if phases exceed 25).
 3. If the phase touched a domain engine, update the matching **§5.x** subsection.
 4. If it added tables, add them to **§9** and bump the migration count in §9.2.
 5. If it added routes, update **§10.3** and the permission matrix in §10.7.
@@ -3638,7 +3638,7 @@ UI (reports/index) ──POST reports.export──► ExportJob row (queued)
 | HTTP health | `GET /up` | `200` | Check Apache + `.env` + `storage` permissions |
 | Migration state | `php artisan migrate:status` | 0 `Pending` | `php artisan migrate` (§12.8.2) |
 | Route boot | `php artisan route:list --except-vendor` | exit `0` | Read the exception — usually a service-provider/config error |
-| Test baseline | `.\agent\general-check.ps1` | **629 / 11,674** | A lower count is a regression — find the failing suite |
+| Test baseline | `.\agent\general-check.ps1` | **649 / 11,922** | A lower count is a regression — find the failing suite |
 | Code style | `vendor/bin/pint --test` | clean | `vendor/bin/pint` then re-run |
 | Frontend build | `npm run build` | green | §12.8.3 |
 | Queue depth | `SELECT COUNT(*) FROM jobs;` | ~0 | Worker not running (D1) |
@@ -3658,7 +3658,7 @@ The suite is the project's most valuable monitoring tool because it asserts **do
 | Math/domain | `StockPostingServiceTest`, `WipPostingServiceTest`, `FormulaLexerParserTest` | No negative stock, no `eval()`, balance ≡ Σ entries |
 | Super-Admin | 7 suites covering every `x_*` control | Every control switch and its audit row |
 
-**Baseline discipline:** treat **629 tests / 11,674 assertions** as a floor. A drop is always a regression, never an improvement — unless a test was deliberately deleted with owner approval (R1), in which case `PLAN.md` must record why.
+**Baseline discipline:** treat **649 tests / 11,922 assertions** as a floor. A drop is always a regression, never an improvement — unless a test was deliberately deleted with owner approval (R1), in which case `PLAN.md` must record why.
 
 #### 14.5.3 Production hardening checklist
 
@@ -3767,10 +3767,10 @@ Every phase follows the same seven-beat rhythm. Phase 24 is the worked example:
 | **1. Open** | Owner approves (R1) → plan written into `agent/PLAN.md` with tasks, decisions, and commit subjects | 24.1 / 24.2 / 24.3 tasks defined |
 | **2. Build** | Production-quality code only (R6) — services, form requests, migrations, seeders, views | `PreventBackHistory`, 419 handler, `LoginRequest` guard |
 | **3. Test** | Tests written **with** the feature (R2), on in-memory SQLite | `HumanLoginMatrixTest` + `HumanInteractionTest` (10 tests / 91 assertions) |
-| **4. Gate** | `.\agent\general-check.ps1` must be green (R8) | **629 passed / 11,674 assertions**, Pint clean, build green, 106 migrations `Ran` |
+| **4. Gate** | `.\agent\general-check.ps1` must be green (R8) | **649 passed / 11,922 assertions**, Pint clean, build green, 107 migrations `Ran` |
 | **5. Commit** | Task-wise commits in R7 format, then push (R9) | `feat(phase-24.1): …`, `feat(phase-24.2): …`, `docs(phase-24.3): …` |
 | **6. Sync docs** | `PLAN.md` (CHANGE + heading DONE), `STATUS.md` (task board), `TESTPLAN.md` (row ✓), `README.md` (phase row) | All four updated in 24.3 |
-| **7. Handoff** | `STATUS.md` → "Where I stopped" + "Next action" (R5), committed | *"ALL PHASES 0–25 COMPLETE"* |
+| **7. Handoff** | `STATUS.md` → "Where I stopped" + "Next action" (R5), committed | *"ALL PHASES 0–26 COMPLETE"* |
 
 #### 15.2.1 Definition of Done (DoD)
 
@@ -3779,7 +3779,7 @@ A phase/task is **DONE** only when all of the following are true:
 - [ ] All planned tasks implemented with production patterns (R6)
 - [ ] Test cases written with the feature and passing (R2)
 - [ ] `.\agent\general-check.ps1` exits `0` (R8)
-- [ ] Full suite at or above baseline: **629 tests / 11,674 assertions**
+- [ ] Full suite at or above baseline: **649 tests / 11,922 assertions**
 - [ ] `vendor/bin/pint --test` clean
 - [ ] `npm run build` green
 - [ ] All **104** migrations `Ran` on the target database, 0 `Pending`
@@ -3876,7 +3876,7 @@ After every phase, these four files move together:
 **Banner numbers that must stay truthful:**
 
 ```text
-629 automated tests / 11,674 assertions passing, 106 migrations applied,
+649 automated tests / 11,922 assertions passing, 107 migrations applied,
 Laravel Pint clean, Vite production build green.
 ```
 
@@ -3928,11 +3928,11 @@ Plus, in the same commit:
 
 ## Closing Notes
 
-This guide covers the system as of **Phases 0–25 complete** (`agent/PLAN.md` v1.55):
+This guide covers the system as of **Phases 0–26 complete** (`agent/PLAN.md` v1.56):
 
 | | |
 |---|---|
-| **Tests** | 629 passing / 11,674 assertions |
+| **Tests** | 649 passing / 11,922 assertions |
 | **Migrations** | 104 applied, 0 pending |
 | **Routes** | 310 application routes |
 | **Test files** | 88 (86 Feature + 2 Unit) |

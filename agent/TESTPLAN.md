@@ -3,8 +3,8 @@
 > Living document (PLAN §8). Owner rule **R2**: a task is only "done" when its logical
 > tests pass. This file records what is tested, how, and what each phase still owes.
 >
-> Last run: **2026-12-11 — Phase 25 COMPLETE (All Phases 0–25): 629 tests / 11,674 assertions,
-> Pint clean, `npm run build` green, 106 migrations `Ran`** (previous: Phase 24, 608 tests / 11,490 assertions)
+> Last run: **2026-12-11 — Phase 26 COMPLETE (All Phases 0–26): 649 tests / 11,922 assertions,
+> Pint clean, `npm run build` green, 107 migrations `Ran`** (previous: Phase 25, 629 tests / 11,674 assertions)
 
 ---
 
