@@ -6,6 +6,15 @@ All notable releases of TextileERP are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Added
+- **Phase 29 — Custom UI Studio II:** per-company presentation bundle (`x_ui_themes`) with theme
+  presets, comfortable/compact density, light/dark default, sidebar default, branded sign-in
+  headline/subtext/logo/background, and locale + date/number formats — rendered as CSS custom
+  properties so one `npm run build` serves every theme. Studio tab **"9. Theme & Layout"** adds a
+  dashboard layout builder (`sort_order`, `is_visible`, `column_span`, `area` on
+  `x_dashboard_widgets`) with an Alpine live sample; every save is reason-stamped into
+  `x_control_audits` (`control_area = ui_theme` / `studio_widget`). New helpers `erp_theme()`,
+  `erp_date()`, `erp_number()`, `erp_branding_image_url()` — presentation only, stored values and
+  the quantity-only invariant are never touched.
 - Deployment scaffolding for a free-tier portfolio showcase: `Dockerfile`, `docker/start.sh`,
   `docker/apache.conf`, `.dockerignore`, `render.yaml`, `.github/workflows/ci.yml`,
   `agent/DEPLOYMENT.md`, `agent/RELEASE.md`, `agent/ROLLBACK.md`.
