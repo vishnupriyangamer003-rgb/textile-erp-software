@@ -510,6 +510,31 @@
                     @endif
                 </div>
 
+                @if ($companyPlan?->isTrial())
+                    <div class="grid gap-3 rounded-xl border border-surface-line bg-surface-soft/50 p-3 sm:grid-cols-2">
+                        <form method="POST" action="{{ route('superadmin.plan.trial.extend', $company) }}" class="space-y-2">
+                            @csrf
+                            @method('PUT')
+                            <p class="text-xs font-bold uppercase tracking-wider text-surface-soft">Extend trial (1–90 days)</p>
+                            <div class="flex gap-2">
+                                <input name="days" type="number" min="1" max="90" value="14" required class="field !w-24 !py-1.5 text-xs">
+                                <input name="reason" type="text" required maxlength="500" placeholder="Extension reason" class="field !py-1.5 text-xs">
+                            </div>
+                            <button type="submit" class="btn-secondary !py-1.5 text-xs">Extend trial</button>
+                        </form>
+
+                        @if (! $companyPlan->trialExpired())
+                            <form method="POST" action="{{ route('superadmin.plan.trial.convert', $company) }}" class="space-y-2">
+                                @csrf
+                                @method('PUT')
+                                <p class="text-xs font-bold uppercase tracking-wider text-surface-soft">Convert to paid start</p>
+                                <input name="reason" type="text" required maxlength="500" placeholder="Conversion reason" class="field !py-1.5 text-xs">
+                                <button type="submit" class="btn-primary !py-1.5 text-xs">Convert trial</button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
+
                 @if (! empty($controls['manual_overrides']['modules']) || ! empty($controls['manual_overrides']['limits']))
                     <p class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                         Manual override wins for:
@@ -792,6 +817,58 @@
                         </table>
                     </div>
                 @endif
+            </div>
+        </div>
+    </x-card>
+
+    {{-- 9. Lifecycle: Suspension & Offboarding Export (Phase 30) --}}
+    <x-card title="9. Company Lifecycle: Suspension &amp; Offboarding Export" class="mb-6">
+        @php($isSuspended = $controls['operational_status'] === 'suspended' || $company->suspended_at !== null)
+        <div class="grid gap-6 lg:grid-cols-2">
+            <div>
+                @if ($isSuspended)
+                    <div class="mb-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                        <strong>Suspended</strong>
+                        @if ($company->suspended_at)
+                            since {{ $company->suspended_at->format('Y-m-d H:i') }}
+                        @endif
+                        @if ($company->suspended_reason)
+                            — {{ $company->suspended_reason }}
+                        @endif
+                    </div>
+                    <form method="POST" action="{{ route('superadmin.unsuspend', $company) }}" class="space-y-3">
+                        @csrf
+                        @method('PUT')
+                        <div>
+                            <label class="label" for="unsuspend_reason">Reason to resume (required)</label>
+                            <input id="unsuspend_reason" name="reason" type="text" required maxlength="500"
+                                   placeholder="e.g. Payment settled, restore access" class="field">
+                        </div>
+                        <button type="submit" class="btn-primary">Unsuspend company</button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('superadmin.suspend', $company) }}" class="space-y-3"
+                          data-confirm="Suspend {{ $company->name }}? Sign-ins and writes will be blocked immediately.">
+                        @csrf
+                        @method('PUT')
+                        <div>
+                            <label class="label" for="suspend_reason">Suspension reason (required)</label>
+                            <input id="suspend_reason" name="reason" type="text" required maxlength="500"
+                                   placeholder="e.g. Account offboarding requested" class="field">
+                        </div>
+                        <button type="submit" class="btn-danger">Suspend company</button>
+                    </form>
+                @endif
+            </div>
+
+            <div class="space-y-3">
+                <p class="text-sm font-semibold text-surface-ink">Offboarding JSON Export</p>
+                <p class="text-xs text-surface-soft">
+                    Downloads a manifest-backed JSON bundle containing {{ $company->name }}'s records across all company-scoped tables (passwords, tokens, sessions and DB credentials excluded). Nothing is deleted.
+                </p>
+                <a href="{{ route('superadmin.offboard.export', $company) }}" class="btn-secondary inline-flex items-center gap-2">
+                    Download offboarding JSON
+                </a>
             </div>
         </div>
     </x-card>

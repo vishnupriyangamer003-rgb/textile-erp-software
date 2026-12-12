@@ -91,4 +91,46 @@ class PlanController extends Controller
 
         return back()->with('success', "Plan {$plan->code} saved.");
     }
+
+    public function extendTrial(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'days' => ['required', 'integer', 'min:1', 'max:90'],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        try {
+            $this->service->extendTrial(
+                $company,
+                (int) $validated['days'],
+                $request->user(),
+                $validated['reason'],
+                $request->ip(),
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Trial extended by {$validated['days']} day(s) for {$company->name}.");
+    }
+
+    public function convertTrial(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        try {
+            $this->service->convertTrial(
+                $company,
+                $request->user(),
+                $validated['reason'],
+                $request->ip(),
+            );
+        } catch (SuperAdminException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Trial converted to a paid subscription start for {$company->name}.");
+    }
 }

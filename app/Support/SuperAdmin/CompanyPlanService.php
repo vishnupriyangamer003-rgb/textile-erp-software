@@ -166,4 +166,117 @@ class CompanyPlanService
             return $companyPlan;
         });
     }
+
+    /**
+     * Phase 30.2 — Push `trial_ends_at` forward by 1–90 days (never backward).
+     *
+     * @throws SuperAdminException
+     */
+    public function extendTrial(Company $company, int $days, User $actor, string $reason, ?string $ip = null): XCompanyPlan
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new SuperAdminException('A change reason is required to extend a trial.');
+        }
+
+        if ($days < 1 || $days > 90) {
+            throw new SuperAdminException('Trial extension must be between 1 and 90 days.');
+        }
+
+        $companyPlan = XCompanyPlan::query()->where('company_id', $company->id)->first();
+        if ($companyPlan === null || $companyPlan->trial_ends_at === null) {
+            throw new SuperAdminException('This company does not have an active trial to extend.');
+        }
+
+        return DB::transaction(function () use ($company, $companyPlan, $days, $actor, $reason, $ip): XCompanyPlan {
+            $beforeEnd = $companyPlan->trial_ends_at->copy();
+            $base = $beforeEnd->isPast() ? now() : $beforeEnd;
+            $newEnd = $base->copy()->addDays($days);
+
+            // Safety guarantee: never move trial_ends_at backward.
+            if ($newEnd->lessThanOrEqualTo($beforeEnd)) {
+                $newEnd = $beforeEnd->copy()->addDays($days);
+            }
+
+            $companyPlan->forceFill([
+                'trial_ends_at' => $newEnd,
+                'updated_by' => $actor->id,
+            ])->save();
+
+            XControlAudit::query()->create([
+                'company_id' => $company->id,
+                'actor_id' => $actor->id,
+                'control_area' => self::CONTROL_AREA,
+                'action' => 'trial_extended',
+                'before_state' => ['trial_ends_at' => $beforeEnd->toDateTimeString()],
+                'after_state' => [
+                    'trial_ends_at' => $newEnd->toDateTimeString(),
+                    'added_days' => $days,
+                ],
+                'reason' => $reason,
+                'ip_address' => $ip,
+                'created_at' => now(),
+            ]);
+
+            $this->resolver->forget($company->id);
+
+            return $companyPlan;
+        });
+    }
+
+    /**
+     * Phase 30.2 — Convert an active (non-expired) trial into a paid start.
+     *
+     * @throws SuperAdminException
+     */
+    public function convertTrial(Company $company, User $actor, string $reason, ?string $ip = null): XCompanyPlan
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new SuperAdminException('A change reason is required to convert a trial.');
+        }
+
+        $companyPlan = XCompanyPlan::query()->where('company_id', $company->id)->first();
+        if ($companyPlan === null || $companyPlan->trial_ends_at === null) {
+            throw new SuperAdminException('This company does not have an active trial to convert.');
+        }
+
+        if ($companyPlan->trialExpired()) {
+            throw new SuperAdminException('This trial has already expired — re-assign a plan instead of converting.');
+        }
+
+        return DB::transaction(function () use ($company, $companyPlan, $actor, $reason, $ip): XCompanyPlan {
+            $before = [
+                'started_at' => $companyPlan->started_at?->toDateTimeString(),
+                'trial_ends_at' => $companyPlan->trial_ends_at?->toDateTimeString(),
+            ];
+
+            $paidStart = now();
+
+            $companyPlan->forceFill([
+                'started_at' => $paidStart,
+                'trial_ends_at' => null,
+                'updated_by' => $actor->id,
+            ])->save();
+
+            XControlAudit::query()->create([
+                'company_id' => $company->id,
+                'actor_id' => $actor->id,
+                'control_area' => self::CONTROL_AREA,
+                'action' => 'trial_converted',
+                'before_state' => $before,
+                'after_state' => [
+                    'started_at' => $paidStart->toDateTimeString(),
+                    'trial_ends_at' => null,
+                ],
+                'reason' => $reason,
+                'ip_address' => $ip,
+                'created_at' => now(),
+            ]);
+
+            $this->resolver->forget($company->id);
+
+            return $companyPlan;
+        });
+    }
 }
