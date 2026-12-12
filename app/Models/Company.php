@@ -19,12 +19,16 @@ class Company extends Model
         'email',
         'tax_id',
         'is_active',
+        'suspended_at',
+        'suspended_reason',
+        'suspended_by',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'suspended_at' => 'datetime',
         ];
     }
 

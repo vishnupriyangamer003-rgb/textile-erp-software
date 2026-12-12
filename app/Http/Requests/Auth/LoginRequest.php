@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\Company;
+use App\Models\SuperAdmin\XBusinessProfile;
 use App\Models\SuperAdmin\XUserControl;
 use App\Models\User;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
@@ -108,6 +109,21 @@ class LoginRequest extends FormRequest
 
             throw ValidationException::withMessages([
                 'email' => 'Your company account is currently inactive. Please contact the platform administrator.',
+            ]);
+        }
+
+        if ($user instanceof User
+            && $user->company_id !== null
+            && ! $user->hasRole('super-admin')
+            && (
+                Company::query()->whereKey($user->company_id)->whereNotNull('suspended_at')->exists()
+                || app(SuperAdminControlResolver::class)->operationalStatus((int) $user->company_id) === XBusinessProfile::STATUS_SUSPENDED
+            )
+        ) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Your company account has been suspended by the platform administrator.',
             ]);
         }
 

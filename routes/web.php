@@ -46,9 +46,11 @@ use App\Http\Controllers\SuperAdmin\CompanyConnectionController;
 use App\Http\Controllers\SuperAdmin\CompanyUserController;
 use App\Http\Controllers\SuperAdmin\ControlPlaneController;
 use App\Http\Controllers\SuperAdmin\ImpersonationController;
+use App\Http\Controllers\SuperAdmin\LifecycleController;
 use App\Http\Controllers\SuperAdmin\LoginPolicyController;
 use App\Http\Controllers\SuperAdmin\MaintenanceController;
 use App\Http\Controllers\SuperAdmin\PlanController;
+use App\Http\Controllers\SuperAdmin\ProvisionController;
 use App\Http\Controllers\SuperAdmin\StudioController;
 use App\Http\Controllers\SuperAdmin\TemplateController;
 use App\Http\Controllers\TrashController;
@@ -806,6 +808,7 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
     ->name('superadmin.')
     ->group(function () {
         Route::get('/', [ControlPlaneController::class, 'index'])->name('index');
+        Route::post('companies/provision', [ProvisionController::class, 'store'])->name('companies.provision');
         Route::get('companies/{company}', [ControlPlaneController::class, 'show'])->name('show');
         Route::put('companies/{company}/profile', [ControlPlaneController::class, 'updateProfile'])->name('profile.update');
         Route::put('companies/{company}/modules', [ControlPlaneController::class, 'updateModules'])->name('modules.update');
@@ -819,7 +822,14 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
 
         // Phase 28.4 — plan, trial & usage (card 8) + the global plan catalogue.
         Route::put('companies/{company}/plan', [PlanController::class, 'update'])->name('plan.update');
+        Route::put('companies/{company}/plan/trial/extend', [PlanController::class, 'extendTrial'])->name('plan.trial.extend');
+        Route::put('companies/{company}/plan/trial/convert', [PlanController::class, 'convertTrial'])->name('plan.trial.convert');
         Route::post('plans', [PlanController::class, 'storePlan'])->name('plans.store');
+
+        // Phase 30.3/30.4 — company suspension, resumption, and offboarding JSON export.
+        Route::put('companies/{company}/suspend', [LifecycleController::class, 'suspend'])->name('suspend');
+        Route::put('companies/{company}/unsuspend', [LifecycleController::class, 'unsuspend'])->name('unsuspend');
+        Route::get('companies/{company}/offboard-export', [LifecycleController::class, 'export'])->name('offboard.export');
 
         Route::get('companies/{company}/studio', [StudioController::class, 'show'])->name('studio.show');
         Route::put('companies/{company}/studio/branding', [StudioController::class, 'updateBranding'])->name('studio.branding.update');

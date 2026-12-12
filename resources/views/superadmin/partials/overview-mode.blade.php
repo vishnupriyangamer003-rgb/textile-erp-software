@@ -96,5 +96,43 @@
         <p class="mt-4 text-xs text-surface-soft leading-relaxed">
             Every profile change writes an immutable audit row to <code>x_control_audits</code> and takes effect across all branches and users of {{ $company->name }} immediately.
         </p>
+
+        {{-- Phase 30 Lifecycle Actions: Suspend / Unsuspend + Offboard Export --}}
+        @php($isSuspended = $controls['operational_status'] === 'suspended' || $company->suspended_at !== null)
+        <div class="mt-5 space-y-4 border-t border-surface-line pt-4">
+            @if ($isSuspended)
+                <form method="POST" action="{{ route('superadmin.unsuspend', $company) }}" class="flex flex-wrap items-end gap-2">
+                    @csrf
+                    @method('PUT')
+                    @if (!empty($studioTab))
+                        <input type="hidden" name="_studio_tab" value="{{ $studioTab }}">
+                    @endif
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="label" for="studio_unsuspend_reason">Resume reason</label>
+                        <input id="studio_unsuspend_reason" name="reason" type="text" required maxlength="500" placeholder="Reason to unsuspend" class="field">
+                    </div>
+                    <button type="submit" class="btn-primary">Unsuspend</button>
+                </form>
+            @else
+                <form method="POST" action="{{ route('superadmin.suspend', $company) }}" class="flex flex-wrap items-end gap-2"
+                      data-confirm="Suspend {{ $company->name }}? Sign-ins and writes will be blocked immediately.">
+                    @csrf
+                    @method('PUT')
+                    @if (!empty($studioTab))
+                        <input type="hidden" name="_studio_tab" value="{{ $studioTab }}">
+                    @endif
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="label" for="studio_suspend_reason">Suspend reason</label>
+                        <input id="studio_suspend_reason" name="reason" type="text" required maxlength="500" placeholder="Reason to suspend" class="field">
+                    </div>
+                    <button type="submit" class="btn-danger">Suspend</button>
+                </form>
+            @endif
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-xs text-surface-soft">Export all company-scoped tables as JSON (secrets excluded):</span>
+                <a href="{{ route('superadmin.offboard.export', $company) }}" class="btn-secondary">Download offboarding JSON</a>
+            </div>
+        </div>
     </x-card>
 </div>
