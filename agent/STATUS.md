@@ -9,7 +9,7 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–30 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.61) — Roadmap 0–30 finished** |
+| Phase | **0–30 ✅ COMPLETE (`PLAN.md` v1.62) — Phase 31 (System Pages) PLANNED (needs R1)** |
 | Code written | Phase 1–30 complete. Phase 30 (this session): one-step `CompanyProvisionService` (`POST superadmin/companies/provision` + UI card), `CompanyPlanService::extendTrial()`/`convertTrial()` (`PUT .../plan/trial/extend|convert` + Card 8 controls), `CompanyLifecycleService::suspend()`/`unsuspend()` + additive `companies.suspended_*` migration (`2026_12_10_500008`) + `LoginRequest` suspension refusal + Card 9/Overview controls, `CompanyOffboardService::export()` (`GET .../offboard-export` manifest + secret-free JSON bundle), and `CompanyLifecycleTest` (6 tests / 56 assertions). |
 | Tests | **690 passed / 12,310 assertions**, Pint clean, `npm run build` green, all 114 migrations `Ran` (`textilerp`) |
 | Blockers | none |
