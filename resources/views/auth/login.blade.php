@@ -1,14 +1,37 @@
 <x-guest-layout>
+    @php
+        // Phase 29 — branded sign-in copy: tenant headline/subtext/logo from
+        // the company theme row, falling back to today's default wording when
+        // unset. All values are escaped on output; the logo URL only ever
+        // resolves for a stored branding/{companyId}/… image path.
+        $loginTheme = erp_theme();
+        $loginBranding = app(\App\Support\SuperAdmin\SuperAdminStudioResolver::class)->forCompany(erp_theme_company_id())['branding'] ?? [];
+        $loginLogoUrl = erp_branding_image_url($loginTheme['login_logo_path'] ?? null);
+        $loginHeadline = $loginTheme['login_headline'] ?? null;
+        $loginSubtext = $loginTheme['login_subtext'] ?? null;
+        $tenantName = $loginBranding['display_name'] ?? null;
+    @endphp
+
     {{-- Page heading --}}
     <div class="mb-5">
+        @if ($loginLogoUrl)
+            <img src="{{ $loginLogoUrl }}"
+                 alt="{{ ($tenantName ?: config('app.name')).' logo' }}"
+                 class="mb-3 h-12 w-auto"
+                 decoding="async">
+        @endif
+
         <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">
             Sign in
+            @if ($tenantName)
+                <span class="font-medium normal-case tracking-normal text-surface-soft">· {{ $tenantName }}</span>
+            @endif
         </p>
         <h1 class="mt-1 text-2xl font-bold tracking-tight text-surface-ink">
-            Welcome back
+            {{ $loginHeadline ?? 'Welcome back' }}
         </h1>
         <p class="mt-1 text-sm text-surface-soft">
-            Enter your username or email to access your workspace.
+            {{ $loginSubtext ?? 'Enter your username or email to access your workspace.' }}
         </p>
     </div>
 

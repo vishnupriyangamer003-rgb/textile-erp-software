@@ -1,5 +1,13 @@
+@php
+    // Phase 29 — presentation bundle for the sign-in screen (defaults when
+    // no theme row exists, so unthemed installs render exactly as before).
+    $uiTheme = erp_theme();
+    // Branded background, if any: server-generated branding/{companyId}/…
+    // path only — hostile URLs are refused and render as no background.
+    $loginBackgroundUrl = erp_branding_image_url($uiTheme['login_background_path'] ?? null);
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', $uiTheme['exists'] ? (string) $uiTheme['locale'] : app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,11 +20,19 @@
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         {{-- Apply the stored theme before paint so there is no white flash.
-             Same localStorage key as the main application shell. --}}
+             Same localStorage key as the main application shell.
+             Phase 29: the company's server-side default_theme wins over the
+             OS preference until the visitor toggles it themselves. --}}
         <script>
             (() => {
+                const serverDefault = @json($uiTheme['exists'] ? $uiTheme['default_theme'] : null);
+                window.__ERP_DEFAULT_THEME = serverDefault;
+
                 const stored = localStorage.getItem('erp-theme');
-                const dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const dark = stored ? stored === 'dark'
+                    : serverDefault === 'dark' ? true
+                    : serverDefault === 'light' ? false
+                    : window.matchMedia('(prefers-color-scheme: dark)').matches;
                 document.documentElement.classList.toggle('dark', dark);
                 document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
             })();
@@ -24,9 +40,33 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+        {{-- Phase 29 — company theme block (CSS custom properties only; see
+             layouts/app.blade.php). Emitted only when a theme row exists.
+             The font string is config-sourced (server controlled), hence the
+             raw echo. --}}
+        @if ($uiTheme['exists'])
+            <style>
+                :root {
+                    --brand-primary: {{ erp_brand_primary() }};
+                    --brand-accent: {{ erp_brand_accent() }};
+                    --font-ui: {!! config("superadmin.ui_theme_presets.{$uiTheme['theme_preset']}.font") ?: "'Inter', ui-sans-serif, system-ui, sans-serif" !!};
+                    --density-row: {{ $uiTheme['density'] === 'compact' ? '0.375rem' : '0.75rem' }};
+                    --swal2-confirm-button-background-color: var(--brand-primary);
+                }
+            </style>
+        @endif
     </head>
     <body class="font-sans">
         <div class="relative min-h-dvh lg:h-dvh overflow-x-hidden lg:overflow-hidden bg-surface-base text-surface-ink">
+            {{-- Phase 29 — branded sign-in backdrop (behind every other layer,
+                 with a surface wash so the card always stays readable). --}}
+            @if ($loginBackgroundUrl)
+                <div class="pointer-events-none absolute inset-0 bg-cover bg-center"
+                     style="background-image: url('{{ $loginBackgroundUrl }}');" aria-hidden="true"></div>
+                <div class="pointer-events-none absolute inset-0 bg-surface-base/70 dark:bg-surface-base/80" aria-hidden="true"></div>
+            @endif
+
             {{-- Subtle atmospheric backdrop across the viewport --}}
             <div class="mesh-bg pointer-events-none absolute inset-0 opacity-75 dark:opacity-90" aria-hidden="true"></div>
             <div class="pointer-events-none absolute inset-0 bg-surface-base/55 dark:bg-surface-base/70" aria-hidden="true"></div>
