@@ -329,9 +329,10 @@ class OnboardingAndTraceabilityTest extends TestCase
             ->assertDontSee('PKG-FOREIGN');
 
         // Bounded query count (no N+1). Raised 35 → 36 for the Phase 28 plan
-        // lookup: ONE indexed joined row read per cold control resolve (the
-        // request itself is still constant, not per-row), never an N+1.
-        $this->assertLessThan(36, $queryCount);
+        // lookup, then 36 → 38 for the Phase 29 theme resolve: ONE schema
+        // existence check + ONE row read on the first cold resolve per test
+        // (the request itself is still constant, not per-row), never an N+1.
+        $this->assertLessThan(38, $queryCount);
 
         // Package & MO trace endpoints also succeed
         $this->actingAs($adminA)->get(route('packages.trace', $pkg))->assertOk()->assertSee('DSP-TRC-1');

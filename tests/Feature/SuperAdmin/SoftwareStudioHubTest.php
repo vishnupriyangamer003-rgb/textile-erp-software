@@ -67,7 +67,7 @@ class SoftwareStudioHubTest extends TestCase
         $response->assertDontSee('>Configure<', false);
     }
 
-    public function test_software_studio_renders_all_seven_chip_tabs_and_company_switcher(): void
+    public function test_software_studio_renders_all_eight_chip_tabs_and_company_switcher(): void
     {
         $expectedTabs = [
             'overview' => 'Business Mode &amp; Operational Freeze',
@@ -77,6 +77,8 @@ class SoftwareStudioHubTest extends TestCase
             'templates' => 'Live preview',
             'users' => 'Every login of this company',
             'database' => 'Per-Company Database Connection',
+            // Phase 29 — Custom UI Studio II.
+            'theme' => 'Company Theme &amp; Sign-in',
         ];
 
         foreach ($expectedTabs as $tab => $expectedHeading) {
@@ -91,6 +93,7 @@ class SoftwareStudioHubTest extends TestCase
             $response->assertSee('Print Templates', false);
             $response->assertSee('Users &amp; Access', false);
             $response->assertSee('Database &amp; Backups', false);
+            $response->assertSee('Theme &amp; Layout', false);
             $response->assertSee('studio-company-switcher', false);
             $response->assertSee($expectedHeading, false);
         }
