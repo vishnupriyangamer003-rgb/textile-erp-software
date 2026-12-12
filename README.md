@@ -1,14 +1,14 @@
 # TextileERP — Comprehensive Operational & Architecture Guide
 
-> **Platform Status:** Phases 0–26 Complete (`agent/PLAN.md` v1.56 · `agent/STATUS.md`)  
-> **Verification Baseline:** 649 automated tests / 11,922 assertions passing, 107 migrations applied, Laravel Pint clean, Vite production build green.
+> **Platform Status:** Phases 0–27 Complete (`agent/PLAN.md` v1.57 · `agent/STATUS.md`)  
+> **Verification Baseline:** 663 automated tests / 12,047 assertions passing, 109 migrations applied, Laravel Pint clean, Vite production build green.
 
 ## Table of Contents
 
 1. [Executive Overview & Quantity-Only Operational Scope Guardrails](#1-executive-overview--quantity-only-operational-scope-guardrails)
 2. [How Your Mill Runs End-to-End](#2-how-your-mill-runs-end-to-end)
 3. [Role-by-Role Daily Mill Handbook](#3-role-by-role-daily-mill-handbook)
-4. [Complete Phase 0–26 Feature & Module Catalog](#4-complete-phase-026-feature--module-catalog)
+4. [Complete Phase 0–27 Feature & Module Catalog](#4-complete-phase-027-feature--module-catalog)
 5. [Core Domain Engines & Mathematical Invariants](#5-core-domain-engines--mathematical-invariants)
 6. [Super-Admin Control Plane & Studio](#6-super-admin-control-plane--studio)
 7. [Staff Management, Shop-Floor Console, Onboarding Wizard & Traceability](#7-staff-management-shop-floor-console-onboarding-wizard--traceability)
@@ -368,7 +368,7 @@ In `Database\Seeders\RolePermissionSeeder`, TextileERP defines **5 technical RBA
 
 ---
 
-## 4. Complete Phase 0–26 Feature & Module Catalog
+## 4. Complete Phase 0–27 Feature & Module Catalog
 
 ### The 13 Core Modules (`agent/PLAN.md` §3)
 
@@ -390,7 +390,7 @@ In `Database\Seeders\RolePermissionSeeder`, TextileERP defines **5 technical RBA
 
 ---
 
-### Complete Phase 0–26 Catalog
+### Complete Phase 0–27 Catalog
 
 | Phase | Title | Status | Plain-English Summary & Key Deliverables |
 |---|---|---|---|
@@ -421,6 +421,7 @@ In `Database\Seeders\RolePermissionSeeder`, TextileERP defines **5 technical RBA
 | **Phase 24** | Human-Error Sweep & Ergonomics Pass | ✅ Complete | `PreventBackHistory` cache-control headers after logout, friendly `419` CSRF-expired redirect, deactivated-company login guard, **Display-only mode** banner, and `HumanLoginMatrixTest` + `HumanInteractionTest`. |
 | **Phase 25** | Company Login Detail Control Center | ✅ Complete | `users.last_login_at` / `must_change_password` / `is_active` / `password_changed_at` (additive), `x_user_controls` block & lockout counters, and `/superadmin/companies/{company}/users` — create, edit, reset password (shown once), change role, block/unblock, revoke sessions, and force a password change, every action reason-stamped into `x_control_audits` (`control_area = login`). |
 | **Phase 26** | Per-Company Login Policies & Session Rules | ✅ Complete | `x_login_policies` per company (minimum password length, password expiry, wrong-attempt lockout, session length, "Remember me", change-on-first-login) read through `SuperAdminControlResolver::loginPolicy()` and enforced by `LoginRequest`, `PasswordPolicyService`, the `EnforceLoginPolicy` middleware and a friendly `/force-password` screen — edited from card **"7. Login & Session Policy"** with a `control_area = login_policy` audit. |
+| **Phase 27** | Super-Admin "Login As" (Impersonation) | ✅ Complete | `POST /superadmin/companies/{company}/users/{user}/login-as` opens any company login behind rails (never a Super-Admin, never cross-company, never a suspended company, never a blocked login) and records the visit in `x_impersonations` with a permanent banner + one-click leave. `EndImpersonation` denies the whole console while visiting, `impersonation.leave` can never be trapped by a frozen/display-only/suspended company, and every change is dual-audited: `x_control_audits` (`control_area = impersonation`) plus `audit_logs.acting_as` naming the real Super-Admin as author. |
 
 ---
 
@@ -444,8 +445,8 @@ Phases 13 through 15 make the software effortless for non-technical mill staff. 
 #### 6. Super-Admin Control Plane, Studio & Print Presets (Phases 16–18)
 Phases 16 through 18 give the platform Super-Admin a dedicated `/superadmin/*` control room backed by `x_*` tables. Super-Admin can switch business modes (`standard_mill`, `b2b_wholesale`, `job_work`), enforce quotas and module kill-switches, customize tenant branding, custom menus, custom fields, and dashboard widgets in the Software Studio, and switch operational printouts between 4 quantity-only presets (`classic_a4`, `modern_minimal_saas`, `thermal_80mm`, `detailed_traceability`) in a live split-screen previewer.
 
-#### 7. Governance, Staff HR, Display-Only Mode, Ergonomics & Login Rules (Phases 19–26)
-Phases 19 through 26 complete enterprise governance and daily reliability: `/trash` restores soft-deleted records or saves permanent JSON backups before `forceDelete()`/`trash:purge`; `x_company_connections` supports manual per-company DB routing with a read-only Test Connection probe; one-click cache clear refreshes resolvers safely; every login gets sidebar menu search (`/`) while Super-Admin gets a 3-month unified Activity Log; the `Staff` module tracks salaries (`net = basic + allowances - deductions`) and expenses with optional login links; `allow_crud` toggles Display-Only Mode; Phase 24 hardens logout cache headers (`PreventBackHistory`), `419` CSRF recovery, and deactivated-company login guards; Phase 25 gives Super-Admin a full **Company Login Detail Control Center** (`/superadmin/companies/{company}/users`) to create, edit, reset passwords, change roles, block/unblock, revoke sessions, and force password changes — every action reason-stamped into `x_control_audits`; and Phase 26 lets Super-Admin set **per-company sign-in rules** (`x_login_policies`: password length and expiry, wrong-attempt lockout, session length, "Remember me", change-on-first-login) enforced on the login path, on every authenticated request, and on every password form.
+#### 7. Governance, Staff HR, Display-Only Mode, Ergonomics & Login Rules (Phases 19–27)
+Phases 19 through 27 complete enterprise governance and daily reliability: `/trash` restores soft-deleted records or saves permanent JSON backups before `forceDelete()`/`trash:purge`; `x_company_connections` supports manual per-company DB routing with a read-only Test Connection probe; one-click cache clear refreshes resolvers safely; every login gets sidebar menu search (`/`) while Super-Admin gets a 3-month unified Activity Log; the `Staff` module tracks salaries (`net = basic + allowances - deductions`) and expenses with optional login links; `allow_crud` toggles Display-Only Mode; Phase 24 hardens logout cache headers (`PreventBackHistory`), `419` CSRF recovery, and deactivated-company login guards; Phase 25 gives Super-Admin a full **Company Login Detail Control Center** (`/superadmin/companies/{company}/users`) to create, edit, reset passwords, change roles, block/unblock, revoke sessions, and force password changes — every action reason-stamped into `x_control_audits`; Phase 26 lets Super-Admin set **per-company sign-in rules** (`x_login_policies`: password length and expiry, wrong-attempt lockout, session length, "Remember me", change-on-first-login) enforced on the login path, on every authenticated request, and on every password form; and Phase 27 adds **"Login As"** — open any company login, work as that person behind hard rails, and always come back, with every visit reason-stamped into `x_impersonations` and every change still attributed to the real Super-Admin.
 
 ---
 
@@ -1148,6 +1149,8 @@ trait UsesSuperAdminConnection
 | `x_company_connections` | [`XCompanyConnection`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XCompanyConnection.php) | Encrypted per-company database connection credentials and probe status |
 | `x_user_controls` | [`XUserControl`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XUserControl.php) | Per-login block reason/time/actor, failed-attempt counter and lockout window (Phase 25; lockout enforced by Phase 26) |
 | `x_control_audits` | [`XControlAudit`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XControlAudit.php) | Immutable audit log of all Super-Admin control-plane changes |
+| `x_login_policies` | [`XLoginPolicy`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XLoginPolicy.php) | Per-company sign-in rules (password length/expiry, lockout, session window, remember-me, change-on-first-login), created lazily on first save (Phase 26) |
+| `x_impersonations` | [`XImpersonation`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XImpersonation.php) | One row per Super-Admin "Login As" visit: actor, target, company, `started_at` / `ended_at`, `end_reason`, IP and user agent (Phase 27) |
 
 ---
 
@@ -1404,7 +1407,7 @@ Sessions, queues, jobs, and stored files remain untouched so no user is signed o
 Super-Admin finally has a screen for a company's sign-ins at [`/superadmin/companies/{company}/users`](file:///d:/xampp/htdocs/mywork/textlieserp/resources/views/superadmin/users.blade.php) (card **"6. Company Logins & Access"** on the company control panel), backed by [`CompanyUserControlService`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Support/SuperAdmin/CompanyUserControlService.php) and [`CompanyUserController`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Http/Controllers/SuperAdmin/CompanyUserController.php):
 
 - **Additive `users` columns** (`2026_12_10_500000`): `last_login_at`, `must_change_password`, `is_active`, `password_changed_at` — the R1-protected `create_users_table` migration is never edited.
-- **`x_user_controls`** (`2026_12_10_500001`, model `XUserControl`): one row per login, created lazily on the first block/lock, holding `blocked_reason` / `blocked_at` / `blocked_by` plus the `failed_attempts` / `locked_until` counters that Phase 26 will enforce.
+- **`x_user_controls`** (`2026_12_10_500001`, model `XUserControl`): one row per login, created lazily on the first block/lock, holding `blocked_reason` / `blocked_at` / `blocked_by` plus the `failed_attempts` / `locked_until` counters that Phase 26 enforces.
 - **Nine routes** behind `EnsureSuperAdmin`: `superadmin.users.index`, `.store`, `.update`, `.password`, `.role`, `.block`, `.unblock`, `.revoke-sessions`, `.force-change`.
 - **Behaviour:** reset password generates a random password shown **once** in the UI (never written to an audit row) and sets `must_change_password`; block sets `is_active = false` **and** ends the target's open sessions in the same transaction; revoke sessions deletes only the target's `sessions` rows (revoking your own is refused); role changes can never grant `super-admin`; every method `abort_unless($user->company_id === $company->id, 403)` so a cross-company id is a refusal, not a silent no-op.
 - **Audit:** one immutable `x_control_audits` row per action with `control_area = 'login'` and a non-empty `reason` (`user.created`, `user.updated`, `password.reset`, `role.changed`, `login.blocked`, `login.unblocked`, `sessions.revoked`, `force_change.set` / `force_change.cleared`). Users are not resolver-cached, so — unlike company-level control writes — no resolver `forget()` is required.
@@ -1425,6 +1428,21 @@ Super-Admin now decides **per company** how people sign in — card **"7. Login 
   - **Session window** — each sign-in stamps `login_policy_at`; after `session_minutes` the user is signed out with a plain-English reason instead of the tab living forever.
   - **"Remember me"** — when the company turns it off the checkbox is hidden from the login form (once the identifier resolves to that company) *and* the POST is refused server-side.
 - **Isolation:** a policy written for Company A never touches Company B — asserted on both validation and login.
+
+---
+
+### 6.13 Super-Admin "Login As" (Impersonation) (Phase 27)
+
+One click on **"Login as {name}"** (on the Company Logins & Access screen) opens that company login and works as that person until one click brings you back. Everything is reason-stamped, rails-checked and double-audited:
+
+- **`x_impersonations`** (`2026_12_10_500003`, model [`XImpersonation`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Models/SuperAdmin/XImpersonation.php)): `company_id`, `actor_id` (the real Super-Admin), `impersonated_user_id`, `started_at`, nullable `ended_at` + `end_reason`, `ip_address`, `user_agent`. **"At most one open row per session" is enforced in code, not by a partial unique index** — MySQL ignores `WHERE` on unique indexes while SQLite supports them, so the schema would mean different things on the two engines. [`ImpersonationService`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Support/SuperAdmin/ImpersonationService.php) closes anything left open (`Superseded by a newer Login As visit`) before opening the next one.
+- **Start / leave:** `POST /superadmin/companies/{company}/users/{user}/login-as` (`superadmin.users.login-as`, inside `EnsureSuperAdmin`) validates a required `reason`, runs every rail, writes the row + its audit in one `DB::transaction`, then swaps the session identity — the swap itself sits **outside** the transaction so a failed write can never leave a half-switched session. `POST /impersonation/leave` (`impersonation.leave`) deliberately lives **outside** the Super-Admin group: while visiting, the operator *is* the target user, so the exit must be reachable with that identity.
+- **[`EndImpersonation`](file:///d:/xampp/htdocs/mywork/textlieserp/app/Http/Middleware/EndImpersonation.php)** runs **first** in the `web` group (before `ResolveTabAccount`, which would otherwise hop the session straight back to the real Super-Admin on page two) and refuses `/superadmin` plus every `superadmin.*` route with *"You are inside a company login right now — leave the Login As view before opening the Super-Admin console."*
+- **Permanent banner** at the top of `layouts/app.blade.php` naming the person, role and company, with a one-click **"Leave and return to the console"**. It is read through `impersonationContext()` rather than `View::share()` so it can never outlive the visit inside a long-lived process.
+- **Rails (Phase 27.3), all checked before anything is written:** never a `super-admin` target, never a cross-company id (`403`), never a `suspended` company, never a blocked login, never without `EnsureSuperAdmin`. Impersonation grants **identity, never privilege** — `crudEnabled()` and `EnforceTenantControls` still apply to the visitor, and `EnforceLoginPolicy` skips only the *forced password change* so the visitor is never pushed into the target's credentials.
+- **Nobody gets trapped:** `impersonation.leave` is exempt from the display-only / read-only-freeze / suspended gates, and **logout now ends the whole session** while visiting instead of hopping to the tab vault (which used to re-appear as the Super-Admin and leave the visit dangling). The row is also closed from the `Logout` event, so the Phase 26 `session_minutes` window and the session-settings screen close it too.
+- **Dual audit:** one immutable `x_control_audits` row per state change with `control_area = 'impersonation'` and a required `reason` (`impersonation.started`, `impersonation.ended`, `impersonation.superseded`), **plus** every business `audit_logs` row keeps `user_id` = the real Super-Admin and carries a new nullable `acting_as` JSON (`2026_12_11_500000`) naming the login being viewed — so the trail never mistakes the viewed login for the author.
+- **Helper functions:** `impersonating()` / `impersonationContext()` in `app/helpers.php` read the session snapshot for middleware, views and the audit logger, and return `false` / `null` outside a request so callers never have to guard.
 
 ---
 
@@ -1633,7 +1651,7 @@ This section is the authoritative map of the physical database. It lists every m
 
 ### 9.1 Schema Conventions
 
-Every table in TextileERP follows the same small set of rules, which is why 107 migrations can be reasoned about as one coherent model:
+Every table in TextileERP follows the same small set of rules, which is why 109 migrations can be reasoned about as one coherent model:
 
 | Convention | Rule |
 |---|---|
@@ -2556,7 +2574,7 @@ On Windows with XAMPP, the same flow through the provided scripts:
 | `APP_DEBUG` | `true` locally | **Must be `false` in production**; stack traces can expose tenant data. |
 | `DB_CONNECTION` | `mysql` (or `mariadb`) | `sqlite` is supported for throwaway demos. |
 | `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3306` | XAMPP defaults. |
-| `DB_DATABASE` | `textilerp` | The schema all 107 migrations target. |
+| `DB_DATABASE` | `textilerp` | The schema all 109 migrations target. |
 | `DB_USERNAME` / `DB_PASSWORD` | `root` / empty on XAMPP | Use a dedicated user in production. |
 | `SESSION_DRIVER` | `database` | Required for the per-tab session vault and company scoping. |
 | `CACHE_STORE` | `database` | Resolvers cache tenant controls for 10 minutes here. |
@@ -2594,7 +2612,7 @@ This is a deliberate safety rail: the suite can never truncate the development M
 ### 11.5 Migrations, Seeders & Demo Data
 
 ```bash
-php artisan migrate              # apply all 107 migrations
+php artisan migrate              # apply all 109 migrations
 php artisan migrate --seed       # apply + run DatabaseSeeder
 php artisan migrate:fresh --seed # rebuild from scratch (destroys dev data)
 php artisan db:seed              # re-run seeders only (idempotent)
@@ -2694,7 +2712,7 @@ vendor/bin/pint --test                 # code style only
 | Super-Admin | `SuperAdminControlPlaneTest`, `SuperAdminStudioTest`, `SuperAdminPrintTemplateTest`, `CompanyCrudSwitchTest`, `CompanyConnectionTest`, `CacheClearTest`, `SuperAdminActivityLogTest` | Every `x_*` control and its audit trail. |
 | Seeding | `DemoDataSeederTest`, `MasterSeederTest`, `UnitCatalogueSeederTest` | Idempotency and demo-story integrity. |
 
-**Baseline.** The documented baseline is **649 tests / 11,922 assertions passing**, Pint clean, `npm run build` green, and all 107 migrations applied. Treat any number below that as a regression.
+**Baseline.** The documented baseline is **663 tests / 12,047 assertions passing**, Pint clean, `npm run build` green, and all 109 migrations applied. Treat any number below that as a regression.
 
 ### 11.9 One-Shot Health Check
 
@@ -2811,7 +2829,7 @@ which runs, via `npx concurrently`: `php artisan serve` · `php artisan queue:li
 - [ ] **`storage/logs` rotated/pruned** — `laravel.log` grows unbounded on `LOG_CHANNEL=stack`.
 - [ ] **`trash:purge` reviewed** — §12.4; confirm the JSON backups it needs actually exist.
 - [ ] **`failed_jobs` table empty** (or triaged) — `SELECT COUNT(*) FROM failed_jobs;`
-- [ ] **Test baseline re-run** — `.\agent\general-check.ps1` must report **649 passed / 11,922 assertions**.
+- [ ] **Test baseline re-run** — `.\agent\general-check.ps1` must report **663 passed / 12,047 assertions**.
 - [ ] **`npm ls --depth=0`** — no missing/extraneous packages after any branch switch.
 - [ ] **Super-Admin activity log skimmed** — `/super-admin` → 3-month activity log (§6.10).
 
@@ -3045,7 +3063,7 @@ soft delete ──► /trash (list) ──► restore  ──► row comes back 
 | 3 | `artisan migrate:status` | **Pending migrations** → schema out of sync |
 | 4 | `artisan route:list --except-vendor` | Route/config fatal error (boot failure) |
 | 5 | `vendor/bin/pint --test` | Formatting drift → run `vendor/bin/pint` |
-| 6 | `php artisan test` | Domain or UI regression vs. **649 / 11,922** |
+| 6 | `php artisan test` | Domain or UI regression vs. **663 / 12,047** |
 
 ```powershell
 # Full gate (all six stages, includes the whole PHPUnit suite)
@@ -3244,7 +3262,7 @@ This is an **invariant** problem, not a display problem. Work the chain in order
 ```text
 START      XAMPP (Apache+MySQL) → migrate:status → route:list → queue:work → /login
 HEALTH     .\agent\general-check.ps1          (-Quick to skip PHPUnit)
-TEST       php artisan test                   baseline: 649 passed / 11,922 assertions
+TEST       php artisan test                   baseline: 663 passed / 12,047 assertions
 STYLE      vendor/bin/pint --test             (fix: vendor/bin/pint)
 BUILD      npm run build                      (prebuild removes public/hot)
 BACKUP     mysqldump -u root --single-transaction --routines --triggers textilerp > backup-<stamp>.sql
@@ -3392,7 +3410,7 @@ The binding rules live in `agent/PLAN.md` §0 and `.agents/rules/`. Summary:
 
 | File | Role | Updated when |
 |---|---|---|
-| `agent/PLAN.md` | Master plan + CHANGE log (v1.56) | Scope changes, phase open/close |
+| `agent/PLAN.md` | Master plan + CHANGE log (v1.57) | Scope changes, phase open/close |
 | `agent/STATUS.md` | Task board + "Where I stopped" / "Next action" | **Every session stop** (R5) |
 | `agent/TESTPLAN.md` | Living test matrix (PLAN §8) | Tests added/changed per phase |
 | `README.md` | This guide — module/phase status | Phase completes |
@@ -3417,7 +3435,7 @@ The binding rules live in `agent/PLAN.md` §0 and `.agents/rules/`. Summary:
 **This README is a living document.** When you ship a phase:
 
 1. Update the **Platform Status** banner (line 3–4) with the new test/assertion/migration counts.
-2. Add the phase row to **§4 Complete Phase 0–26 Catalog** (and extend the heading if phases exceed 25).
+2. Add the phase row to **§4 Complete Phase 0–27 Catalog** (and extend the heading if phases exceed 25).
 3. If the phase touched a domain engine, update the matching **§5.x** subsection.
 4. If it added tables, add them to **§9** and bump the migration count in §9.2.
 5. If it added routes, update **§10.3** and the permission matrix in §10.7.
@@ -3638,7 +3656,7 @@ UI (reports/index) ──POST reports.export──► ExportJob row (queued)
 | HTTP health | `GET /up` | `200` | Check Apache + `.env` + `storage` permissions |
 | Migration state | `php artisan migrate:status` | 0 `Pending` | `php artisan migrate` (§12.8.2) |
 | Route boot | `php artisan route:list --except-vendor` | exit `0` | Read the exception — usually a service-provider/config error |
-| Test baseline | `.\agent\general-check.ps1` | **649 / 11,922** | A lower count is a regression — find the failing suite |
+| Test baseline | `.\agent\general-check.ps1` | **663 / 12,047** | A lower count is a regression — find the failing suite |
 | Code style | `vendor/bin/pint --test` | clean | `vendor/bin/pint` then re-run |
 | Frontend build | `npm run build` | green | §12.8.3 |
 | Queue depth | `SELECT COUNT(*) FROM jobs;` | ~0 | Worker not running (D1) |
@@ -3658,7 +3676,7 @@ The suite is the project's most valuable monitoring tool because it asserts **do
 | Math/domain | `StockPostingServiceTest`, `WipPostingServiceTest`, `FormulaLexerParserTest` | No negative stock, no `eval()`, balance ≡ Σ entries |
 | Super-Admin | 7 suites covering every `x_*` control | Every control switch and its audit row |
 
-**Baseline discipline:** treat **649 tests / 11,922 assertions** as a floor. A drop is always a regression, never an improvement — unless a test was deliberately deleted with owner approval (R1), in which case `PLAN.md` must record why.
+**Baseline discipline:** treat **663 tests / 12,047 assertions** as a floor. A drop is always a regression, never an improvement — unless a test was deliberately deleted with owner approval (R1), in which case `PLAN.md` must record why.
 
 #### 14.5.3 Production hardening checklist
 
@@ -3767,10 +3785,10 @@ Every phase follows the same seven-beat rhythm. Phase 24 is the worked example:
 | **1. Open** | Owner approves (R1) → plan written into `agent/PLAN.md` with tasks, decisions, and commit subjects | 24.1 / 24.2 / 24.3 tasks defined |
 | **2. Build** | Production-quality code only (R6) — services, form requests, migrations, seeders, views | `PreventBackHistory`, 419 handler, `LoginRequest` guard |
 | **3. Test** | Tests written **with** the feature (R2), on in-memory SQLite | `HumanLoginMatrixTest` + `HumanInteractionTest` (10 tests / 91 assertions) |
-| **4. Gate** | `.\agent\general-check.ps1` must be green (R8) | **649 passed / 11,922 assertions**, Pint clean, build green, 107 migrations `Ran` |
+| **4. Gate** | `.\agent\general-check.ps1` must be green (R8) | **663 passed / 12,047 assertions**, Pint clean, build green, 109 migrations `Ran` |
 | **5. Commit** | Task-wise commits in R7 format, then push (R9) | `feat(phase-24.1): …`, `feat(phase-24.2): …`, `docs(phase-24.3): …` |
 | **6. Sync docs** | `PLAN.md` (CHANGE + heading DONE), `STATUS.md` (task board), `TESTPLAN.md` (row ✓), `README.md` (phase row) | All four updated in 24.3 |
-| **7. Handoff** | `STATUS.md` → "Where I stopped" + "Next action" (R5), committed | *"ALL PHASES 0–26 COMPLETE"* |
+| **7. Handoff** | `STATUS.md` → "Where I stopped" + "Next action" (R5), committed | *"ALL PHASES 0–27 COMPLETE"* |
 
 #### 15.2.1 Definition of Done (DoD)
 
@@ -3779,7 +3797,7 @@ A phase/task is **DONE** only when all of the following are true:
 - [ ] All planned tasks implemented with production patterns (R6)
 - [ ] Test cases written with the feature and passing (R2)
 - [ ] `.\agent\general-check.ps1` exits `0` (R8)
-- [ ] Full suite at or above baseline: **649 tests / 11,922 assertions**
+- [ ] Full suite at or above baseline: **663 tests / 12,047 assertions**
 - [ ] `vendor/bin/pint --test` clean
 - [ ] `npm run build` green
 - [ ] All **104** migrations `Ran` on the target database, 0 `Pending`
@@ -3876,7 +3894,7 @@ After every phase, these four files move together:
 **Banner numbers that must stay truthful:**
 
 ```text
-649 automated tests / 11,922 assertions passing, 107 migrations applied,
+663 automated tests / 12,047 assertions passing, 109 migrations applied,
 Laravel Pint clean, Vite production build green.
 ```
 
@@ -3928,11 +3946,11 @@ Plus, in the same commit:
 
 ## Closing Notes
 
-This guide covers the system as of **Phases 0–26 complete** (`agent/PLAN.md` v1.56):
+This guide covers the system as of **Phases 0–27 complete** (`agent/PLAN.md` v1.57):
 
 | | |
 |---|---|
-| **Tests** | 649 passing / 11,922 assertions |
+| **Tests** | 663 passing / 12,047 assertions |
 | **Migrations** | 104 applied, 0 pending |
 | **Routes** | 310 application routes |
 | **Test files** | 88 (86 Feature + 2 Unit) |
