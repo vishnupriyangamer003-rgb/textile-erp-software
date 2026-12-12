@@ -206,6 +206,15 @@
                         <x-icon name="history" :size="18" />
                         <span class="sidebar-label truncate">Activity Log</span>
                     </a>
+
+                    <a href="{{ route('superadmin.system-status') }}"
+                       title="System Status"
+                       data-menu-label="System Status"
+                       @class(['nav-item', 'is-active' => request()->routeIs('superadmin.system-status')])
+                       @if (request()->routeIs('superadmin.system-status')) aria-current="page" @endif>
+                        <x-icon name="check" :size="18" />
+                        <span class="sidebar-label truncate">System Status</span>
+                    </a>
                 </div>
             </div>
         @endif

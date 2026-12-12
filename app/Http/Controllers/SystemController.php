@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use Throwable;
+
+/**
+ * Phase 31 — System utility pages: Coming Soon, Tenant Notices, and Super-Admin System Status.
+ */
+class SystemController extends Controller
+{
+    public function comingSoon(?string $feature = null): View
+    {
+        $title = $feature !== null && trim($feature) !== ''
+            ? ucwords(str_replace(['-', '_'], ' ', trim($feature)))
+            : 'Upcoming Module';
+
+        return view('system.coming-soon', [
+            'featureTitle' => $title,
+            'featureSlug' => $feature,
+        ]);
+    }
+
+    public function suspended(): View
+    {
+        return view('system.suspended');
+    }
+
+    public function maintenance(): View
+    {
+        return view('system.maintenance');
+    }
+
+    public function systemStatus(): View
+    {
+        $dbOk = false;
+        $dbError = null;
+        $ranMigrations = 0;
+
+        try {
+            DB::select('SELECT 1');
+            $dbOk = true;
+            $ranMigrations = (int) DB::table('migrations')->count();
+        } catch (Throwable $e) {
+            $dbError = $e->getMessage();
+        }
+
+        $migrationFiles = glob(database_path('migrations/*.php')) ?: [];
+        $totalMigrationFiles = count($migrationFiles);
+        $pendingCount = max(0, $totalMigrationFiles - $ranMigrations);
+
+        $freeBytes = @disk_free_space(base_path());
+        $diskFreeGb = is_numeric($freeBytes) ? round(((float) $freeBytes) / 1073741824, 2) : null;
+
+        return view('superadmin.system-status', [
+            'checks' => [
+                'php_version' => PHP_VERSION,
+                'laravel_version' => app()->version(),
+                'environment' => app()->environment(),
+                'db_ok' => $dbOk,
+                'db_error' => $dbError,
+                'db_connection' => (string) config('database.default'),
+                'migrations_ran' => $ranMigrations,
+                'migrations_files' => $totalMigrationFiles,
+                'migrations_pending' => $pendingCount,
+                'cache_driver' => (string) config('cache.default'),
+                'session_driver' => (string) config('session.driver'),
+                'queue_driver' => (string) config('queue.default'),
+                'storage_linked' => file_exists(public_path('storage')),
+                'disk_free_gb' => $diskFreeGb,
+            ],
+        ]);
+    }
+}

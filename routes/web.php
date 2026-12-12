@@ -53,6 +53,7 @@ use App\Http\Controllers\SuperAdmin\PlanController;
 use App\Http\Controllers\SuperAdmin\ProvisionController;
 use App\Http\Controllers\SuperAdmin\StudioController;
 use App\Http\Controllers\SuperAdmin\TemplateController;
+use App\Http\Controllers\SystemController;
 use App\Http\Controllers\TrashController;
 use App\Http\Controllers\Ui\FloorConsoleController;
 use App\Http\Controllers\Ui\GlobalSearchController;
@@ -860,6 +861,9 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
         // Phase 21 — 3-month Super-Admin activity diary (both audit trails).
         Route::get('activity', [ActivityController::class, 'index'])->name('activity');
 
+        // Phase 31.3 — Super-Admin live system health & environment status.
+        Route::get('system-status', [SystemController::class, 'systemStatus'])->name('system-status');
+
         // Phase 25 — Company Login Detail Control Center (per-company logins).
         Route::get('companies/{company}/users', [CompanyUserController::class, 'index'])->name('users.index');
         Route::post('companies/{company}/users', [CompanyUserController::class, 'store'])->name('users.store');
@@ -883,3 +887,10 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
 Route::post('impersonation/leave', [ImpersonationController::class, 'leave'])
     ->middleware('auth')
     ->name('impersonation.leave');
+
+// Phase 31.2/31.3 — System utility pages (Coming Soon, Suspended & Maintenance notices).
+Route::middleware(['auth'])->group(function () {
+    Route::get('coming-soon/{feature?}', [SystemController::class, 'comingSoon'])->name('system.coming-soon');
+    Route::get('system/suspended', [SystemController::class, 'suspended'])->name('system.suspended');
+    Route::get('system/maintenance', [SystemController::class, 'maintenance'])->name('system.maintenance');
+});
