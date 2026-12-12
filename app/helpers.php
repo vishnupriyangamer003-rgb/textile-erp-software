@@ -1,7 +1,13 @@
 <?php
 
+use App\Models\Company;
 use App\Support\CurrentCompany;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
+use App\Support\SuperAdmin\SuperAdminException;
+use App\Support\SuperAdmin\SuperAdminStudioResolver;
+use App\Support\SuperAdmin\SuperAdminUiThemeResolver;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 if (! function_exists('crudEnabled')) {
     /**
@@ -58,5 +64,156 @@ if (! function_exists('impersonationContext')) {
         $context = $request->session()->get('erp_impersonation');
 
         return is_array($context) ? $context : null;
+    }
+}
+
+if (! function_exists('erp_theme_company_id')) {
+    /**
+     * Phase 29 — the company whose presentation bundle applies to this
+     * request. Normally the active company; outside any company scope
+     * (sign-in screen, console) it falls back to the ONLY company when the
+     * install has exactly one, so a single-tenant mill's login page is
+     * branded. Multi-company installs stay neutral (null = defaults).
+     */
+    function erp_theme_company_id(): ?int
+    {
+        $companyId = app(CurrentCompany::class)->id();
+        if ($companyId !== null) {
+            return $companyId;
+        }
+
+        $ids = Company::query()->limit(2)->pluck('id');
+
+        return $ids->count() === 1 ? (int) $ids->first() : null;
+    }
+}
+
+if (! function_exists('erp_theme')) {
+    /**
+     * Phase 29 — resolved presentation bundle (x_ui_themes) for this
+     * request: preset, density, light/dark default, branded sign-in
+     * copy/images, locale and date/number formats. Safe defaults when the
+     * company has no theme row, so unthemed installs render exactly as
+     * before. PRESENTATION ONLY — never a source of truth for stored values.
+     *
+     * @return array<string, mixed>
+     */
+    function erp_theme(): array
+    {
+        return app(SuperAdminUiThemeResolver::class)
+            ->forCompany(erp_theme_company_id());
+    }
+}
+
+if (! function_exists('erp_brand_primary')) {
+    /**
+     * Effective primary colour: tenant branding override → theme preset →
+     * the original indigo. Used by the layouts, the sign-in screen and the
+     * Studio live preview so every surface agrees on one value.
+     */
+    function erp_brand_primary(?int $companyId = null): string
+    {
+        $companyId ??= erp_theme_company_id();
+        $branding = app(SuperAdminStudioResolver::class)->forCompany($companyId)['branding'] ?? [];
+        $presetKey = app(SuperAdminUiThemeResolver::class)->forCompany($companyId)['theme_preset'] ?? 'default';
+        $preset = config("superadmin.ui_theme_presets.{$presetKey}") ?: config('superadmin.ui_theme_presets.default');
+
+        return $branding['primary_color'] ?? $preset['primary'] ?? '#4f46e5';
+    }
+}
+
+if (! function_exists('erp_brand_accent')) {
+    /**
+     * Effective accent colour (same precedence chain as erp_brand_primary).
+     */
+    function erp_brand_accent(?int $companyId = null): string
+    {
+        $companyId ??= erp_theme_company_id();
+        $branding = app(SuperAdminStudioResolver::class)->forCompany($companyId)['branding'] ?? [];
+        $presetKey = app(SuperAdminUiThemeResolver::class)->forCompany($companyId)['theme_preset'] ?? 'default';
+        $preset = config("superadmin.ui_theme_presets.{$presetKey}") ?: config('superadmin.ui_theme_presets.default');
+
+        return $branding['accent_color'] ?? $preset['accent'] ?? '#0d9488';
+    }
+}
+
+if (! function_exists('erp_date')) {
+    /**
+     * Phase 29 — render-time date formatting through the company's
+     * `date_format` (or an explicit $format). Presentation only: stored
+     * values are never rewritten. Unparseable input is echoed verbatim
+     * rather than crashing a screen.
+     */
+    function erp_date(mixed $value, ?string $format = null): string
+    {
+        if ($value === null || $value === '') {
+            return '—';
+        }
+
+        $format ??= (string) (erp_theme()['date_format'] ?? 'd M Y');
+
+        try {
+            $date = $value instanceof DateTimeInterface
+                ? Carbon::createFromInterface($value)
+                : Carbon::parse($value);
+        } catch (Throwable) {
+            return (string) $value;
+        }
+
+        return $date->format($format);
+    }
+}
+
+if (! function_exists('erp_number')) {
+    /**
+     * Phase 29 — render-time number formatting through the company's
+     * `number_format` (or an explicit $format). PRESENTATION ONLY: the
+     * quantity-only invariant is untouched — this never writes back, never
+     * rounds a stored value, and non-numeric input passes through as-is.
+     */
+    function erp_number(mixed $value, ?int $decimals = null, ?string $format = null): string
+    {
+        if ($value === null || $value === '') {
+            return '—';
+        }
+
+        if (! is_numeric($value)) {
+            return (string) $value;
+        }
+
+        $format ??= (string) (erp_theme()['number_format'] ?? '1,234.56');
+
+        [$thousands, $decimal] = match ($format) {
+            '1.234,56' => ['.', ','],
+            '1 234,56' => [' ', ','],
+            default => [',', '.'],
+        };
+
+        return number_format((float) $value, $decimals ?? 2, $decimal, $thousands);
+    }
+}
+
+if (! function_exists('erp_branding_image_url')) {
+    /**
+     * Phase 29 — public URL for a stored branding image (sign-in logo or
+     * background), or null when the path is empty or is NOT a
+     * server-generated `branding/{companyId}/…` image path. Hostile
+     * `javascript:` / `data:` / absolute URLs are refused by
+     * `sanitizeAssetPath()`, so nothing user-controlled can ever be echoed
+     * into `src` / `href` / `url()` (§6.6).
+     */
+    function erp_branding_image_url(?string $path): ?string
+    {
+        try {
+            $clean = app(SuperAdminUiThemeResolver::class)->sanitizeAssetPath($path);
+        } catch (SuperAdminException) {
+            return null;
+        }
+
+        if ($clean === null) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($clean);
     }
 }

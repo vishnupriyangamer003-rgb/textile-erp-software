@@ -1,5 +1,12 @@
+@php
+    // Phase 29 — one resolved presentation bundle for this request (safe
+    // defaults when the company has no theme row, so unthemed installs
+    // render exactly as before).
+    $uiTheme = erp_theme();
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', $uiTheme['exists'] ? (string) $uiTheme['locale'] : app()->getLocale()) }}"
+      @if ($uiTheme['exists'] && $uiTheme['density'] === 'compact') data-density="compact" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,15 +20,26 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet">
 
-    {{-- Apply stored theme and sidebar state before paint so there is no flash or jump. --}}
+    {{-- Apply stored theme and sidebar state before paint so there is no flash or jump.
+         Phase 29: when the company set a server-side default (default_theme),
+         it wins over the OS preference but the user's own toggle (localStorage)
+         still wins for that session. --}}
     <script>
         (() => {
+            const serverDefault = @json($uiTheme['exists'] ? $uiTheme['default_theme'] : null);
+            window.__ERP_DEFAULT_THEME = serverDefault;
+
             const stored = localStorage.getItem('erp-theme');
-            const dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const dark = stored ? stored === 'dark'
+                : serverDefault === 'dark' ? true
+                : serverDefault === 'light' ? false
+                : window.matchMedia('(prefers-color-scheme: dark)').matches;
             document.documentElement.classList.toggle('dark', dark);
             document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
 
-            if (localStorage.getItem('erp-sidebar') === 'collapsed') {
+            const storedSidebar = localStorage.getItem('erp-sidebar');
+            window.__ERP_SIDEBAR_DEFAULT = @json($uiTheme['exists'] && $uiTheme['sidebar_collapsed_default']);
+            if (storedSidebar === 'collapsed' || (storedSidebar !== 'expanded' && window.__ERP_SIDEBAR_DEFAULT)) {
                 document.documentElement.classList.add('sidebar-collapsed');
             }
 
@@ -69,6 +87,26 @@
                 @if (! empty($studioBranding['accent_color']))
                 --studio-accent: {{ $studioBranding['accent_color'] }};
                 @endif
+            }
+        </style>
+    @endif
+
+    {{-- Phase 29 — company theme block: CSS custom properties only, so one
+         `npm run build` serves every theme (§11.6). Tailwind tokens stay
+         authoritative; presets merely remap variables consumed by the rules
+         in app.css. Emitted only when a theme row exists (no row = today's
+         markup). The font string comes from config/superadmin.php (server
+         controlled), never from user input. --}}
+    @if ($uiTheme['exists'])
+        {{-- The font string comes from config/superadmin.php (server
+             controlled, never user input), hence the raw echo. --}}
+        <style>
+            :root {
+                --brand-primary: {{ erp_brand_primary() }};
+                --brand-accent: {{ erp_brand_accent() }};
+                --font-ui: {!! config("superadmin.ui_theme_presets.{$uiTheme['theme_preset']}.font") ?: "'Inter', ui-sans-serif, system-ui, sans-serif" !!};
+                --density-row: {{ $uiTheme['density'] === 'compact' ? '0.375rem' : '0.75rem' }};
+                --swal2-confirm-button-background-color: var(--brand-primary);
             }
         </style>
     @endif

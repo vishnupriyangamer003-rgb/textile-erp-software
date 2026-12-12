@@ -18,6 +18,15 @@
     --surface-soft: 100 116 139;   /* secondary text  */
     --brand-glow: 99 102 241 / 0.14;
 
+    /* Phase 29 — themeable presentation tokens. Defaults reproduce today's
+       look exactly. --brand-primary / --brand-accent deliberately have NO
+       default here: consumers read var(--brand-primary, var(--studio-primary,
+       #4f46e5)) so tenant branding colours and the Studio theme presets can
+       override at runtime while an unthemed company keeps the original
+       indigo — and `npm run build` never has to run per theme (§11.6). */
+    --font-ui: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --density-row: 0.75rem;
+
     /* SweetAlert2 (toasts + confirms) rides the same tokens. The library CSS
        is @import-ed at the top of this file, so these overrides win. */
     --swal2-background: rgb(var(--surface-card));
@@ -162,6 +171,13 @@
 
     .btn-primary {
         @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:bg-brand-800;
+    }
+
+    /* Phase 29 — primary actions follow the company theme at runtime. Same
+       layer, later rule wins over the @apply above; the hover/active
+       utilities live in the utilities layer and still win on interaction. */
+    .btn-primary {
+        background-color: var(--brand-primary, var(--studio-primary, #4f46e5));
     }
 
     .btn-secondary {
@@ -331,6 +347,14 @@
 
     .erp-table .num {
         @apply font-mono text-right tabular-nums;
+    }
+
+    /* Phase 29 density — a compact company gets data-density="compact" on
+       <html> (plus a tighter --density-row from the injected theme block)
+       and its tables shed row padding; comfortable keeps the py-3 default. */
+    html[data-density="compact"] .erp-table tbody td {
+        padding-top: var(--density-row, 0.375rem);
+        padding-bottom: var(--density-row, 0.375rem);
     }
 
     /* ---------------- Forms ---------------- */
@@ -583,4 +607,15 @@ html.no-motion *::after {
     animation: none !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+}
+
+/* ------------------------------------------------------------------
+   Phase 29 — font hook. Unlayered on purpose: <body> carries the
+   `font-sans` utility (utilities layer) and only unlayered CSS can
+   outrank a cascade layer regardless of specificity. The default
+   --font-ui equals the Inter stack Tailwind already applied, so an
+   unthemed company sees zero change until a preset swaps the variable.
+------------------------------------------------------------------- */
+body.font-sans {
+    font-family: var(--font-ui);
 }

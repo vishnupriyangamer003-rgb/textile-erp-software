@@ -50,4 +50,40 @@ return [
         'reports' => 'Reports & Exports',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Phase 29 — UI Theme Presets (x_ui_themes.theme_preset)
+    |--------------------------------------------------------------------------
+    | Each preset is a CSS-variable pack: primary/accent hex + UI font,
+    | emitted as `--brand-primary` / `--brand-accent` / `--font-ui` so one
+    | `npm run build` serves every theme (Tailwind tokens stay authoritative,
+    | PLAN §11.6 — presets only remap variables, never fork the design system).
+    */
+    'ui_theme_presets' => [
+        'default' => [
+            'label' => 'Default Indigo',
+            'primary' => '#4f46e5',
+            'accent' => '#0d9488',
+            'font' => "'Inter', ui-sans-serif, system-ui, sans-serif",
+        ],
+        'soft' => [
+            'label' => 'Soft Violet',
+            'primary' => '#7c3aed',
+            'accent' => '#0891b2',
+            'font' => "'Inter', ui-sans-serif, system-ui, sans-serif",
+        ],
+        'contrast' => [
+            'label' => 'High Contrast Blue',
+            'primary' => '#1d4ed8',
+            'accent' => '#b45309',
+            'font' => "'Inter', ui-sans-serif, system-ui, sans-serif",
+        ],
+        'compact_dense' => [
+            'label' => 'Slate Compact',
+            'primary' => '#334155',
+            'accent' => '#0f766e',
+            'font' => "'Inter', ui-sans-serif, system-ui, sans-serif",
+        ],
+    ],
+
 ];

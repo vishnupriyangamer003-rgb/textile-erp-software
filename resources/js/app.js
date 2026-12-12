@@ -15,8 +15,12 @@ Alpine.store('theme', {
     init() {
         const stored = localStorage.getItem('erp-theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        // Phase 29 — company server-side default (set by the layout before
+        // paint) beats the OS preference, but the user's own choice wins.
+        const serverDefault = window.__ERP_DEFAULT_THEME || null;
 
-        this.mode = stored ?? (prefersDark ? 'dark' : 'light');
+        this.mode = stored
+            ?? ((serverDefault === 'dark' || serverDefault === 'light') ? serverDefault : (prefersDark ? 'dark' : 'light'));
         this.apply();
     },
 
@@ -70,7 +74,11 @@ Alpine.store('sidebar', {
     mobileOpen: false,
 
     init() {
-        this.collapsed = localStorage.getItem('erp-sidebar') === 'collapsed';
+        const stored = localStorage.getItem('erp-sidebar');
+        // Phase 29 — sidebar_collapsed_default from the company theme applies
+        // until the user collapses/expands it themselves (stored value wins).
+        this.collapsed = stored === 'collapsed'
+            || (stored !== 'expanded' && window.__ERP_SIDEBAR_DEFAULT === true);
         this.syncHtmlClass();
     },
 
