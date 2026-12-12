@@ -480,6 +480,228 @@
         </x-card>
     </div>
 
+    {{-- 8. Plan, Trial & Usage (Phase 28) --}}
+    <x-card title="8. Plan, Trial & Usage (x_subscription_plans)" class="mt-6">
+        @if (session('error'))
+            <p class="mb-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{{ session('error') }}</p>
+        @endif
+
+        <div class="grid gap-6 lg:grid-cols-2">
+            {{-- Current plan + assignment --}}
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                    @if ($companyPlan?->plan)
+                        <span class="pill pill-info">{{ $companyPlan->plan->code }} · {{ $companyPlan->plan->name }}</span>
+                        @if ($companyPlan->isTrial())
+                            <span class="pill {{ $companyPlan->trialExpired() ? 'pill-danger' : 'pill-warning' }}">
+                                Trial {{ $companyPlan->trialExpired() ? 'expired' : $companyPlan->daysLeft().' day(s) left' }}
+                                @if ($companyPlan->trial_ends_at)
+                                    · ends {{ $companyPlan->trial_ends_at->format('d M Y') }}
+                                @endif
+                            </span>
+                        @else
+                            <span class="pill">No trial countdown</span>
+                        @endif
+                        @if ($companyPlan->trialExpired() && $controls['operational_status'] === 'read_only_freeze')
+                            <span class="pill pill-danger">Freeze applied: writes refused until a plan is renewed.</span>
+                        @endif
+                    @else
+                        <span class="text-surface-soft">No plan assigned — the company keeps the manual controls above.</span>
+                    @endif
+                </div>
+
+                @if (! empty($controls['manual_overrides']['modules']) || ! empty($controls['manual_overrides']['limits']))
+                    <p class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                        Manual override wins for:
+                        @if (! empty($controls['manual_overrides']['modules']))
+                            modules <strong>{{ implode(', ', $controls['manual_overrides']['modules']) }}</strong>
+                        @endif
+                        @if (! empty($controls['manual_overrides']['limits']))
+                            {{ ! empty($controls['manual_overrides']['modules']) ? 'and' : '' }}
+                            limits <strong>{{ implode(', ', $controls['manual_overrides']['limits']) }}</strong>
+                        @endif
+                        — the plan never re-enables or re-quotas a manual setting.
+                    </p>
+                @endif
+
+                @if ($plans->isEmpty())
+                    <p class="text-sm text-surface-soft">No plans defined yet — create one at the bottom of this card first.</p>
+                @else
+                    <form method="POST" action="{{ route('superadmin.plan.update', $company) }}" class="space-y-4">
+                        @csrf
+                        @method('PUT')
+
+                        <fieldset class="space-y-2">
+                            <legend class="label">Choose a plan</legend>
+                            @foreach ($plans as $plan)
+                                <label class="flex items-start gap-2 rounded-lg border border-surface-line px-3 py-2 text-sm {{ $plan->is_active ? '' : 'opacity-50' }}">
+                                    <input type="radio" name="plan_id" value="{{ $plan->id }}" class="mt-0.5"
+                                           @checked(old('plan_id', $companyPlan?->plan_id) == $plan->id)
+                                           @disabled(! $plan->is_active)>
+                                    <span>
+                                        <span class="font-semibold">{{ $plan->code }} · {{ $plan->name }}</span>
+                                        @if ($plan->description)
+                                            <span class="block text-xs text-surface-soft">{{ $plan->description }}</span>
+                                        @endif
+                                        <span class="block text-xs text-surface-soft">
+                                            Modules: {{ $plan->bundle() === [] ? 'none' : collect($plan->bundle())->map(fn ($on, $key) => ($on ? '✓ ' : '✗ ').$key)->implode(' · ') }}
+                                            @if ($plan->quotaLimits() !== [])
+                                                — Limits: {{ collect($plan->quotaLimits())->map(fn ($v, $k) => $k.'='.$v)->implode(' · ') }}
+                                            @endif
+                                        </span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </fieldset>
+
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label class="label" for="plan_started_at">Started on</label>
+                                <input id="plan_started_at" name="started_at" type="date"
+                                       value="{{ old('started_at', $companyPlan?->started_at?->format('Y-m-d')) }}" class="field">
+                            </div>
+                            <div>
+                                <label class="label" for="plan_trial_ends_at">Trial ends (blank = paid plan)</label>
+                                <input id="plan_trial_ends_at" name="trial_ends_at" type="date"
+                                       value="{{ old('trial_ends_at', $companyPlan?->trial_ends_at?->format('Y-m-d')) }}" class="field">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="label" for="plan_notes">Notes</label>
+                            <input id="plan_notes" name="notes" type="text" maxlength="500" class="field"
+                                   value="{{ old('notes', $companyPlan?->notes) }}" placeholder="e.g. annual contract, 12 seats">
+                        </div>
+
+                        <div>
+                            <label class="label" for="plan_reason">Change reason (required)</label>
+                            <input id="plan_reason" name="reason" type="text" required class="field"
+                                   placeholder="e.g. Move to Standard after demo">
+                        </div>
+
+                        <button type="submit" class="btn-primary">Save plan & trial</button>
+                    </form>
+                @endif
+            </div>
+
+            {{-- Usage panel --}}
+            <div>
+                <h3 class="mb-2 text-sm font-semibold">Usage this period</h3>
+                <p class="mb-3 text-xs text-surface-soft">Soft warning from {{ \App\Support\SuperAdmin\UsageMeterService::WARNING_PERCENT }}% and a hard refusal at 100% through the existing quota guard — counters are advisory, the live count is the gate.</p>
+                <div class="space-y-3">
+                    @foreach ($usage as $metric => $row)
+                        <div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-medium">{{ $row['label'] }} <span class="text-surface-soft">({{ $row['period'] }})</span></span>
+                                <span class="{{ $row['state'] === 'blocked' ? 'text-red-600' : ($row['state'] === 'warning' ? 'text-amber-600' : 'text-surface-soft') }}">
+                                    {{ $row['used'] }}{{ $row['limit'] !== null ? ' / '.$row['limit'] : ' / ∞' }}
+                                    @if ($row['percent'] !== null) · {{ $row['percent'] }}% @endif
+                                </span>
+                            </div>
+                            <div class="mt-1 h-2 overflow-hidden rounded-full bg-surface-line">
+                                <div class="h-full rounded-full {{ $row['state'] === 'blocked' ? 'bg-red-500' : ($row['state'] === 'warning' ? 'bg-amber-500' : 'bg-emerald-500') }}"
+                                     style="width: {{ $row['percent'] ?? 0 }}%"></div>
+                            </div>
+                            @if ($row['state'] === 'blocked')
+                                <p class="mt-1 text-xs text-red-600">Limit reached — new {{ strtolower($row['label']) }} writes are refused.</p>
+                            @elseif ($row['state'] === 'warning')
+                                <p class="mt-1 text-xs text-amber-600">Close to the plan limit.</p>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- Global plan catalogue (create or update by code) --}}
+        <div class="mt-6 border-t border-surface-line pt-4">
+            <h3 class="mb-2 text-sm font-semibold">Plan catalogue</h3>
+            <form method="POST" action="{{ route('superadmin.plans.store') }}" class="space-y-4">
+                @csrf
+
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <label class="label" for="plan_code">Code</label>
+                        <input id="plan_code" name="code" type="text" required maxlength="40" class="field" placeholder="STANDARD">
+                    </div>
+                    <div>
+                        <label class="label" for="plan_name">Name</label>
+                        <input id="plan_name" name="name" type="text" required maxlength="120" class="field" placeholder="Standard">
+                    </div>
+                    <div>
+                        <label class="label" for="plan_sort">Sort order</label>
+                        <input id="plan_sort" name="sort_order" type="number" min="0" max="9999" value="0" class="field">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="label" for="plan_description">Description</label>
+                    <input id="plan_description" name="description" type="text" maxlength="500" class="field">
+                </div>
+
+                <div>
+                    <span class="label">Modules in this plan</span>
+                    <div class="grid gap-2 sm:grid-cols-4">
+                        @foreach ($planModules as $key => $label)
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="module_bundle[]" value="{{ $key }}" class="rounded border-surface-line">
+                                <span>{{ $label }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="mt-1 text-xs text-surface-soft">Unchecked = the plan turns that module off. A manual kill-switch above always wins.</p>
+                </div>
+
+                <div>
+                    <span class="label">Quotas (blank = unlimited)</span>
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        @foreach ($planLimitKeys as $limitKey)
+                            <div>
+                                <label class="label" for="plan_limit_{{ $limitKey }}">{{ str_replace('_', ' ', $limitKey) }}</label>
+                                <input id="plan_limit_{{ $limitKey }}" name="limits[{{ $limitKey }}]" type="number" min="0" class="field">
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 text-sm">
+                    <input type="hidden" name="is_active" value="0">
+                    <input type="checkbox" name="is_active" value="1" checked class="rounded border-surface-line">
+                    <span>Active (can be assigned to a company)</span>
+                </label>
+
+                <button type="submit" class="btn-secondary">Save plan (create or update by code)</button>
+            </form>
+
+            @if ($plans->isNotEmpty())
+                <div class="mt-4 overflow-x-auto">
+                    <table class="erp-table w-full text-left text-xs">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Modules on</th>
+                                <th>Limits</th>
+                                <th>Active</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($plans as $plan)
+                                <tr>
+                                    <td class="font-mono">{{ $plan->code }}</td>
+                                    <td>{{ $plan->name }}</td>
+                                    <td>{{ collect($plan->bundle())->filter()->keys()->implode(', ') ?: '—' }}</td>
+                                    <td>{{ collect($plan->quotaLimits())->map(fn ($v, $k) => $k.'='.$v)->implode(', ') ?: '—' }}</td>
+                                    <td>{{ $plan->is_active ? 'Yes' : 'No' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </x-card>
+
     {{-- Immutable x_control_audits trail --}}
     <x-card title="Recent Super-Admin Control Audits (x_control_audits)" class="mt-6">
         @if ($audits->isEmpty())

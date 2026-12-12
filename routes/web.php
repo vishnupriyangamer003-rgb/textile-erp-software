@@ -48,6 +48,7 @@ use App\Http\Controllers\SuperAdmin\ControlPlaneController;
 use App\Http\Controllers\SuperAdmin\ImpersonationController;
 use App\Http\Controllers\SuperAdmin\LoginPolicyController;
 use App\Http\Controllers\SuperAdmin\MaintenanceController;
+use App\Http\Controllers\SuperAdmin\PlanController;
 use App\Http\Controllers\SuperAdmin\StudioController;
 use App\Http\Controllers\SuperAdmin\TemplateController;
 use App\Http\Controllers\TrashController;
@@ -815,6 +816,10 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
 
         // Phase 26.4 — per-company login & session policy (card 7).
         Route::put('companies/{company}/login-policy', [LoginPolicyController::class, 'update'])->name('login-policy.update');
+
+        // Phase 28.4 — plan, trial & usage (card 8) + the global plan catalogue.
+        Route::put('companies/{company}/plan', [PlanController::class, 'update'])->name('plan.update');
+        Route::post('plans', [PlanController::class, 'storePlan'])->name('plans.store');
 
         Route::get('companies/{company}/studio', [StudioController::class, 'show'])->name('studio.show');
         Route::put('companies/{company}/studio/branding', [StudioController::class, 'updateBranding'])->name('studio.branding.update');

@@ -8,13 +8,16 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Models\SuperAdmin\XBusinessProfile;
 use App\Models\SuperAdmin\XCompanyConnection;
+use App\Models\SuperAdmin\XCompanyPlan;
 use App\Models\SuperAdmin\XControlAudit;
 use App\Models\SuperAdmin\XRetentionSetting;
+use App\Models\SuperAdmin\XSubscriptionPlan;
 use App\Services\TrashService;
 use App\Support\SuperAdmin\CompanyUserControlService;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
 use App\Support\SuperAdmin\SuperAdminControlService;
 use App\Support\SuperAdmin\SuperAdminException;
+use App\Support\SuperAdmin\UsageMeterService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -122,6 +125,13 @@ class ControlPlaneController extends Controller
             'loginSummary' => $this->userControlService->summary($company),
             // Phase 26.4 — card 7 (defaults when the company has no row yet).
             'loginPolicy' => $this->resolver->loginPolicy($company->id),
+            // Phase 28.4 — card 8.
+            'plans' => XSubscriptionPlan::query()->orderBy('sort_order')->orderBy('name')->get(),
+            'companyPlan' => XCompanyPlan::query()->with('plan')->where('company_id', $company->id)->first(),
+            'planSummary' => $this->resolver->plan($company->id),
+            'usage' => app(UsageMeterService::class)->snapshot($company->id, $controls['limits']),
+            'planModules' => config('superadmin.toggleable_modules', []),
+            'planLimitKeys' => XSubscriptionPlan::LIMIT_KEYS,
         ]);
     }
 
