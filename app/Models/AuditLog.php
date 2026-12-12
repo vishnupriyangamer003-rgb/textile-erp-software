@@ -21,6 +21,7 @@ class AuditLog extends Model
     protected $fillable = [
         'company_id',
         'user_id',
+        'acting_as',
         'auditable_type',
         'auditable_id',
         'action',
@@ -38,6 +39,7 @@ class AuditLog extends Model
             'before' => 'array',
             'after' => 'array',
             'changed' => 'array',
+            'acting_as' => 'array',
         ];
     }
 
