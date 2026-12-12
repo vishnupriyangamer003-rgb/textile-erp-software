@@ -9,18 +9,24 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–30 ✅ COMPLETE (`PLAN.md` v1.62) — Phase 31 (System Pages) PLANNED (needs R1)** |
-| Code written | Phase 1–30 complete. Phase 30 (this session): one-step `CompanyProvisionService` (`POST superadmin/companies/provision` + UI card), `CompanyPlanService::extendTrial()`/`convertTrial()` (`PUT .../plan/trial/extend|convert` + Card 8 controls), `CompanyLifecycleService::suspend()`/`unsuspend()` + additive `companies.suspended_*` migration (`2026_12_10_500008`) + `LoginRequest` suspension refusal + Card 9/Overview controls, `CompanyOffboardService::export()` (`GET .../offboard-export` manifest + secret-free JSON bundle), and `CompanyLifecycleTest` (6 tests / 56 assertions). |
-| Tests | **690 passed / 12,310 assertions**, Pint clean, `npm run build` green, all 114 migrations `Ran` (`textilerp`) |
+| Phase | **0–31 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.63)** |
+| Code written | Phase 1–31 complete. Phase 31 (this session): branded error layout & pages (`401`, `403`, `404`, `419`, `429`, `500`, `503`), `SystemController` (`coming-soon`, `suspended`, `maintenance`, `systemStatus`), `superadmin/system-status.blade.php` + sidebar `System Status` link, and `SystemPagesTest` (4 tests / 48 assertions). |
+| Tests | **694 passed / 12,362 assertions**, Pint clean, `npm run build` green, all 114 migrations `Ran` (`textilerp`) |
 | Blockers | none |
 | Last updated | 2026-12-12 |
 
 ## WHERE I STOPPED
-> **2026-12-12 · PLAN v1.61 — Phase 30 COMPLETE (Company Lifecycle: Provisioning, Trials, Suspension & Offboarding Export, 30.1 → 30.5).** `.\agent\general-check.ps1` (full mode) run to close the phase — **690 passed / 12,310 assertions**, Pint clean, `npm run build` green, 114 migrations `Ran` on `textilerp`. All phases **0–30** are now complete and pushed (R5/R7/R9).
+> **2026-12-12 · PLAN v1.63 — Phase 31 COMPLETE (System Pages: Branded Error Pages, Coming Soon, Maintenance & System Status, 31.1 → 31.4).** `.\agent\general-check.ps1` (full mode) run to close the phase — **694 passed / 12,362 assertions**, Pint clean, `npm run build` green, 114 migrations `Ran` on `textilerp`.
 
-**ALL PHASES 0–30 ✅ COMPLETE — `CompanyLifecycleTest` (6 tests / 56 assertions) green, full suite 690/12,310, Pint clean, `npm run build` green, all 114 migrations `Ran` on `textilerp`.**
+**ALL PHASES 0–31 ✅ COMPLETE — `SystemPagesTest` (4 tests / 48 assertions) green, full suite 694/12,362, Pint clean, `npm run build` green, all 114 migrations `Ran` on `textilerp`.**
 
-### Phase 30 — Company Lifecycle: Provisioning, Trials, Suspension & Offboarding Export — ✅ COMPLETE (this checkpoint)
+### Phase 31 — System Pages: Branded Error Pages, Coming Soon, Maintenance & System Status — ✅ COMPLETE (this checkpoint)
+- **31.1 Branded Error Pages:** `resources/views/errors/layout.blade.php` (dark/light aware, safe recovery links, zero stack-trace/SQL leaks) + dedicated `401`, `403`, `404`, `419`, `429`, `500`, `503` Blade templates.
+- **31.2 Coming Soon & Notices:** `SystemController` (`GET /coming-soon/{feature?}`, `GET /system/suspended`, `GET /system/maintenance`) + `resources/views/system/{coming-soon,suspended,maintenance}.blade.php`.
+- **31.3 System Health & Status:** `SystemController::systemStatus()` (`GET /superadmin/system-status`, `EnsureSuperAdmin`) + `resources/views/superadmin/system-status.blade.php` + **System Status** link in `Platform Control` (`sidebar.blade.php`).
+- **31.4 Tests & docs:** `tests/Feature/Ui/SystemPagesTest.php` (**4 tests / 48 assertions**); full `.\agent\general-check.ps1` green (**694 passed / 12,362 assertions**).
+
+### Phase 30 — Company Lifecycle: Provisioning, Trials, Suspension & Offboarding Export — ✅ COMPLETE
 - **30.1 One-step provisioning:** `CompanyProvisionService::provision()` creates `Company`, `x_business_profiles`, first `admin` `User` (`must_change_password = true`, `forceFill` for `company_id`), optional Phase 28 plan/trial, optional starter `XUiTheme`, and ONE `control_area = 'provisioning'` audit in ONE `DB::transaction` (full rollback on duplicate/validation error). `ProvisionController::store()` (`POST superadmin/companies/provision`) + **"Provision new company"** collapsible card in `resources/views/superadmin/index.blade.php` (passed `$plans`/`$themePresets` via `ControlPlaneController::index()`).
 - **30.2 Trial lifecycle:** `CompanyPlanService::extendTrial()` (1–90 days forward only, never backward) and `convertTrial()` (clears `trial_ends_at`, stamps `started_at = now()`, refuses expired trials), audited under `control_area = 'plan'` (`trial_extended`/`trial_converted`). `PlanController::extendTrial`/`convertTrial` (`PUT superadmin/companies/{company}/plan/trial/extend|convert`) + inline controls beside the countdown in Card 8 (`superadmin/show.blade.php`).
 - **30.3 Suspension:** `2026_12_10_500008_add_suspension_metadata_to_companies_table` (nullable `suspended_at`, `suspended_reason`, `suspended_by` on `companies` — reusing `x_business_profiles.operational_status = 'suspended'`), `CompanyLifecycleService::suspend()`/`unsuspend()` (`control_area = 'suspension'`), `LoginRequest` sign-in refusal for non-`super-admin` users of suspended companies, `EnforceTenantControls` 403 block, `LifecycleController` (`PUT .../suspend|unsuspend`), Card 9 on `superadmin/show.blade.php` and lifecycle controls in `superadmin/partials/overview-mode.blade.php`.
