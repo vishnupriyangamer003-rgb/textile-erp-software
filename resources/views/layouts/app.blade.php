@@ -6,6 +6,7 @@
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', $uiTheme['exists'] ? (string) $uiTheme['locale'] : app()->getLocale()) }}"
+      data-design-style="{{ $uiTheme['exists'] ? ($uiTheme['design_style'] ?? 'default') : 'default' }}"
       @if ($uiTheme['exists'] && $uiTheme['density'] === 'compact') data-density="compact" @endif>
 <head>
     <meta charset="utf-8">

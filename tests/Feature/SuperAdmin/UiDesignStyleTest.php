@@ -1,0 +1,191 @@
+<?php
+
+namespace Tests\Feature\SuperAdmin;
+
+use App\Models\Company;
+use App\Models\SuperAdmin\XControlAudit;
+use App\Models\SuperAdmin\XUiTheme;
+use App\Models\User;
+use App\Support\SuperAdmin\SuperAdminException;
+use App\Support\SuperAdmin\SuperAdminUiThemeResolver;
+use App\Support\SuperAdmin\SuperAdminUiThemeService;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Phase 32 — Super-Admin Custom Full Theme Design System.
+ */
+class UiDesignStyleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Company $company;
+
+    private User $superAdmin;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RolePermissionSeeder::class);
+
+        $this->company = Company::create([
+            'code' => 'STYLE1',
+            'name' => 'Design Style Mills',
+            'is_active' => true,
+        ]);
+
+        $this->superAdmin = User::factory()->create();
+        $this->superAdmin->forceFill(['company_id' => $this->company->id])->save();
+        $this->superAdmin->assignRole('super-admin');
+
+        $this->admin = User::factory()->create();
+        $this->admin->forceFill(['company_id' => $this->company->id])->save();
+        $this->admin->assignRole('admin');
+    }
+
+    public function test_unthemed_company_defaults_to_default_design_style_in_app_and_guest_layouts(): void
+    {
+        $resolver = app(SuperAdminUiThemeResolver::class);
+        $this->assertSame('default', $resolver->defaults()['design_style']);
+        $this->assertSame('default', $resolver->forCompany($this->company->id)['design_style']);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('data-design-style="default"', false);
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('data-design-style="default"', false);
+    }
+
+    public function test_super_admin_can_apply_all_five_design_styles_and_renders_them_globally(): void
+    {
+        foreach (XUiTheme::DESIGN_STYLES as $style) {
+            $response = $this->actingAs($this->superAdmin)
+                ->put(route('superadmin.studio.theme.update', $this->company), [
+                    'theme_preset' => 'default',
+                    'design_style' => $style,
+                    'density' => 'comfortable',
+                    'default_theme' => 'light',
+                    'locale' => 'en',
+                    'date_format' => 'd M Y',
+                    'number_format' => '1,234.56',
+                    'reason' => "Switch design style to {$style}",
+                ]);
+
+            $response->assertRedirect();
+            $response->assertSessionHasNoErrors();
+
+            $this->assertDatabaseHas('x_ui_themes', [
+                'company_id' => $this->company->id,
+                'design_style' => $style,
+            ]);
+
+            $this->actingAs($this->admin)
+                ->get('/dashboard')
+                ->assertOk()
+                ->assertSee("data-design-style=\"{$style}\"", false);
+        }
+
+        $this->assertGreaterThanOrEqual(
+            count(XUiTheme::DESIGN_STYLES),
+            XControlAudit::query()->where('company_id', $this->company->id)->where('control_area', 'ui_theme')->count(),
+        );
+    }
+
+    public function test_guest_login_renders_company_design_style_for_single_company(): void
+    {
+        app(SuperAdminUiThemeService::class)->upsert(
+            $this->company,
+            ['theme_preset' => 'soft', 'design_style' => 'claymorphism'],
+            $this->superAdmin,
+            'Apply Claymorphism for login',
+        );
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('data-design-style="claymorphism"', false);
+    }
+
+    public function test_invalid_design_style_or_blank_reason_is_rejected_and_non_super_admin_is_forbidden(): void
+    {
+        $this->actingAs($this->admin)
+            ->put(route('superadmin.studio.theme.update', $this->company), [
+                'theme_preset' => 'default',
+                'design_style' => 'flat',
+                'density' => 'comfortable',
+                'default_theme' => 'light',
+                'locale' => 'en',
+                'date_format' => 'd M Y',
+                'number_format' => '1,234.56',
+                'reason' => 'Unauthorized',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($this->superAdmin)
+            ->put(route('superadmin.studio.theme.update', $this->company), [
+                'theme_preset' => 'default',
+                'design_style' => 'brutalist_invalid',
+                'density' => 'comfortable',
+                'default_theme' => 'light',
+                'locale' => 'en',
+                'date_format' => 'd M Y',
+                'number_format' => '1,234.56',
+                'reason' => 'Invalid style test',
+            ])
+            ->assertSessionHasErrors('design_style');
+
+        $this->expectException(SuperAdminException::class);
+        app(SuperAdminUiThemeService::class)->upsert(
+            $this->company,
+            ['design_style' => 'invalid_style'],
+            $this->superAdmin,
+            'Should fail enum guard',
+        );
+    }
+
+    public function test_design_styles_are_isolated_per_company_and_studio_tab_lists_all_five(): void
+    {
+        $otherCompany = Company::create([
+            'code' => 'STYLE2',
+            'name' => 'Second Mill',
+            'is_active' => true,
+        ]);
+
+        $otherAdmin = User::factory()->create();
+        $otherAdmin->forceFill(['company_id' => $otherCompany->id])->save();
+        $otherAdmin->assignRole('admin');
+
+        app(SuperAdminUiThemeService::class)->upsert(
+            $this->company,
+            ['design_style' => 'dimensional'],
+            $this->superAdmin,
+            'Apply dimensional only to company 1',
+        );
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('data-design-style="dimensional"', false);
+
+        $this->actingAs($otherAdmin)
+            ->withSession(['current_company_id' => $otherCompany->id])
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('data-design-style="default"', false);
+
+        $this->actingAs($this->superAdmin)
+            ->get(route('superadmin.studio.show', ['company' => $this->company, 'tab' => 'theme']))
+            ->assertOk()
+            ->assertSee('Default Current')
+            ->assertSee('Flat Design')
+            ->assertSee('Claymorphism')
+            ->assertSee('Soft UI Evolution')
+            ->assertSee('Dimensional Layering');
+    }
+}

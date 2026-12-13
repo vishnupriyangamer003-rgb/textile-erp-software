@@ -22,6 +22,9 @@ class XUiTheme extends Model
     /** CSS-variable preset packs (config/superadmin.php `ui_theme_presets`). */
     public const PRESETS = ['default', 'soft', 'contrast', 'compact_dense'];
 
+    /** Full UI surface & component design styles (Phase 32). */
+    public const DESIGN_STYLES = ['default', 'flat', 'claymorphism', 'soft_ui', 'dimensional'];
+
     /** Row spacing modes consumed by the `.erp-table` density rules. */
     public const DENSITIES = ['comfortable', 'compact'];
 
@@ -42,6 +45,7 @@ class XUiTheme extends Model
     protected $fillable = [
         'company_id',
         'theme_preset',
+        'design_style',
         'density',
         'default_theme',
         'sidebar_collapsed_default',

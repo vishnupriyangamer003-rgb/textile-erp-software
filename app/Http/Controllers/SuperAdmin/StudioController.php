@@ -105,6 +105,7 @@ class StudioController extends Controller
         // Phase 29.4 — "Theme & Dashboard Layout" panel data.
         $uiTheme = XUiTheme::query()->where('company_id', $company->id)->first();
         $uiThemePresets = config('superadmin.ui_theme_presets', []);
+        $uiDesignStyles = config('superadmin.ui_design_styles', []);
 
         return view('superadmin.studio', [
             'company' => $company,
@@ -139,6 +140,7 @@ class StudioController extends Controller
             'uiTheme' => $uiTheme,
             'uiThemePresets' => $uiThemePresets,
             'uiThemePresetsJson' => json_encode($uiThemePresets),
+            'uiDesignStyles' => $uiDesignStyles,
             'widgetAreas' => XDashboardWidget::AREAS,
         ]);
     }
@@ -334,6 +336,7 @@ class StudioController extends Controller
     {
         $validated = $request->validate([
             'theme_preset' => ['required', Rule::in(XUiTheme::PRESETS)],
+            'design_style' => ['nullable', 'string', Rule::in(XUiTheme::DESIGN_STYLES)],
             'density' => ['required', Rule::in(XUiTheme::DENSITIES)],
             'default_theme' => ['required', Rule::in(XUiTheme::DEFAULT_THEMES)],
             'sidebar_collapsed_default' => ['nullable', 'boolean'],

@@ -9,16 +9,22 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–31 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.63)** |
-| Code written | Phase 1–31 complete. Phase 31 (this session): branded error layout & pages (`401`, `403`, `404`, `419`, `429`, `500`, `503`), `SystemController` (`coming-soon`, `suspended`, `maintenance`, `systemStatus`), `superadmin/system-status.blade.php` + sidebar `System Status` link, and `SystemPagesTest` (4 tests / 48 assertions). |
-| Tests | **694 passed / 12,362 assertions**, Pint clean, `npm run build` green, all 114 migrations `Ran` (`textilerp`) |
+| Phase | **0–32 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.64)** |
+| Code written | Phase 1–32 complete. Phase 32 (this session): Super-Admin Custom Full Theme Design System (`default`, `flat`, `claymorphism`, `soft_ui`, `dimensional`) with `x_ui_themes.design_style` migration, CSS `[data-design-style]` surface/shadow/border rules in Light & Dark modes, `app.blade.php` & `guest.blade.php` hooks, Studio Tab 9 visual card picker + live preview, and `UiDesignStyleTest` (5 tests / 49 assertions). |
+| Tests | **699 passed / 12,411 assertions** (`admin` 151/1,494 + `smoke` verified), Pint clean, `npm run build` green, all 115 migrations `Ran` (`textilerp`) |
 | Blockers | none |
-| Last updated | 2026-12-12 |
+| Last updated | 2026-12-13 |
 
 ## WHERE I STOPPED
-> **2026-12-12 · PLAN v1.63 — Phase 31 COMPLETE (System Pages: Branded Error Pages, Coming Soon, Maintenance & System Status, 31.1 → 31.4).** `.\agent\general-check.ps1` (full mode) run to close the phase — **694 passed / 12,362 assertions**, Pint clean, `npm run build` green, 114 migrations `Ran` on `textilerp`.
+> **2026-12-13 · PLAN v1.64 — Phase 32 COMPLETE (Super-Admin Custom Full Theme Design System, 32.1 → 32.4).** `.\agent\general-check.ps1 -Mode admin` (**151 passed / 1,494 assertions**) and `smoke` green, Pint clean, `npm run build` green, 115 migrations `Ran` on `textilerp`.
 
-**ALL PHASES 0–31 ✅ COMPLETE — `SystemPagesTest` (4 tests / 48 assertions) green, full suite 694/12,362, Pint clean, `npm run build` green, all 114 migrations `Ran` on `textilerp`.**
+**ALL PHASES 0–32 ✅ COMPLETE — `UiDesignStyleTest` (5 tests / 49 assertions) green, `admin` check 151/1,494, Pint clean, `npm run build` green, all 115 migrations `Ran` on `textilerp`.**
+
+### Phase 32 — Super-Admin Custom Full Theme Design System — ✅ COMPLETE (this checkpoint)
+- **32.1 Schema & Config:** `2026_12_13_100000_add_design_style_to_x_ui_themes_table` (`design_style` string(32) default `'default'`), `XUiTheme::DESIGN_STYLES`, `config/superadmin.php` `ui_design_styles`, `SuperAdminUiThemeResolver` + `SuperAdminUiThemeService` + `StudioController` validation & `control_area='ui_theme'` auditing.
+- **32.2 CSS & Layouts:** `data-design-style` emitted on `<html>` in `layouts/app.blade.php` and `layouts/guest.blade.php`; `resources/css/app.css` adds Light & Dark rules for `flat`, `claymorphism`, `soft_ui`, and `dimensional` across `.erp-card`, `.kpi`, `.btn*`, `.field`, and `.badge`.
+- **32.3 Studio Tab 9 UI:** `resources/views/superadmin/partials/theme-dashboard.blade.php` adds the 5-card visual Design Style selector synced to the interactive live preview frame.
+- **32.4 Tests & docs:** `tests/Feature/SuperAdmin/UiDesignStyleTest.php` (**5 tests / 49 assertions**).
 
 ### Phase 31 — System Pages: Branded Error Pages, Coming Soon, Maintenance & System Status — ✅ COMPLETE (this checkpoint)
 - **31.1 Branded Error Pages:** `resources/views/errors/layout.blade.php` (dark/light aware, safe recovery links, zero stack-trace/SQL leaks) + dedicated `401`, `403`, `404`, `419`, `429`, `500`, `503` Blade templates.

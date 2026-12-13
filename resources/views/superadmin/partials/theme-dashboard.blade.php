@@ -18,6 +18,7 @@
      x-data="studioThemePreview({
          presets: @json($uiThemePresets),
          preset: old('theme_preset', $uiTheme?->theme_preset ?? 'default'),
+         designStyle: @js(old('design_style', $uiTheme?->design_style ?? 'default')),
          density: old('density', $uiTheme?->density ?? 'comfortable'),
          headline: old('login_headline', $uiTheme?->login_headline ?? ''),
          subtext: old('login_subtext', $uiTheme?->login_subtext ?? '')
@@ -29,6 +30,32 @@
               enctype="multipart/form-data" class="space-y-4">
             @csrf
             @method('PUT')
+
+            <div class="border-t border-surface-line pt-4">
+                <div class="mb-2 flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Full UI Design Style (Phase 32)</span>
+                    <span class="text-[11px] text-surface-soft">Applies across login, sidebar, cards, tables &amp; buttons</span>
+                </div>
+                <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach (($uiDesignStyles ?? []) as $styleKey => $styleMeta)
+                        <label class="group relative flex cursor-pointer flex-col rounded-xl border p-3 transition"
+                               :class="designStyle === '{{ $styleKey }}'
+                                   ? 'border-brand-600 bg-brand-500/5 ring-2 ring-brand-500/30'
+                                   : 'border-surface-line bg-surface-card hover:border-brand-400/60'">
+                            <input type="radio" name="design_style" value="{{ $styleKey }}"
+                                   class="sr-only" x-model="designStyle" data-live
+                                   @checked(old('design_style', $uiTheme?->design_style ?? 'default') === $styleKey)>
+                            <div class="mb-1.5 flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-surface-ink">{{ $styleMeta['label'] ?? $styleKey }}</span>
+                                <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-surface-soft">
+                                    {{ $styleMeta['badge'] ?? '' }}
+                                </span>
+                            </div>
+                            <p class="text-[11px] leading-snug text-surface-soft">{{ $styleMeta['description'] ?? '' }}</p>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -53,6 +80,32 @@
                             </option>
                         @endforeach
                     </select>
+                </div>
+            </div>
+
+            <div class="border-t border-surface-line pt-4">
+                <div class="mb-2 flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Full UI Design Style (Phase 32)</span>
+                    <span class="text-[11px] text-surface-soft">Applies across login, sidebar, cards, tables &amp; buttons</span>
+                </div>
+                <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach (($uiDesignStyles ?? []) as $styleKey => $styleMeta)
+                        <label class="group relative flex cursor-pointer flex-col rounded-xl border p-3 transition"
+                               :class="designStyle === '{{ $styleKey }}'
+                                   ? 'border-brand-600 bg-brand-500/5 ring-2 ring-brand-500/30'
+                                   : 'border-surface-line bg-surface-card hover:border-brand-400/60'">
+                            <input type="radio" name="design_style" value="{{ $styleKey }}"
+                                   class="sr-only" x-model="designStyle" data-live
+                                   @checked(old('design_style', $uiTheme?->design_style ?? 'default') === $styleKey)>
+                            <div class="mb-1.5 flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-surface-ink">{{ $styleMeta['label'] ?? $styleKey }}</span>
+                                <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-surface-soft">
+                                    {{ $styleMeta['badge'] ?? '' }}
+                                </span>
+                            </div>
+                            <p class="text-[11px] leading-snug text-surface-soft">{{ $styleMeta['description'] ?? '' }}</p>
+                        </label>
+                    @endforeach
                 </div>
             </div>
 
@@ -98,7 +151,33 @@
                                placeholder="e.g. Enter your credentials to open the mill workspace.">
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="border-t border-surface-line pt-4">
+                <div class="mb-2 flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Full UI Design Style (Phase 32)</span>
+                    <span class="text-[11px] text-surface-soft">Applies across login, sidebar, cards, tables &amp; buttons</span>
+                </div>
+                <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach (($uiDesignStyles ?? []) as $styleKey => $styleMeta)
+                        <label class="group relative flex cursor-pointer flex-col rounded-xl border p-3 transition"
+                               :class="designStyle === '{{ $styleKey }}'
+                                   ? 'border-brand-600 bg-brand-500/5 ring-2 ring-brand-500/30'
+                                   : 'border-surface-line bg-surface-card hover:border-brand-400/60'">
+                            <input type="radio" name="design_style" value="{{ $styleKey }}"
+                                   class="sr-only" x-model="designStyle" data-live
+                                   @checked(old('design_style', $uiTheme?->design_style ?? 'default') === $styleKey)>
+                            <div class="mb-1.5 flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-surface-ink">{{ $styleMeta['label'] ?? $styleKey }}</span>
+                                <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-surface-soft">
+                                    {{ $styleMeta['badge'] ?? '' }}
+                                </span>
+                            </div>
+                            <p class="text-[11px] leading-snug text-surface-soft">{{ $styleMeta['description'] ?? '' }}</p>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label class="label" for="login_logo">Logo (JPG/PNG/WebP, ≤ 2 MB)</label>
                             <input id="login_logo" name="login_logo" type="file" accept="image/jpeg,image/png,image/webp" class="field">
@@ -159,22 +238,25 @@
                 </div>
             </div>
 
-            {{-- Client-side live sample — exactly the tokens the injected
-                 :root block would emit. It never writes anything. --}}
-            <div class="rounded-xl border border-surface-line bg-surface-soft/60 p-4">
+            {{-- Client-side live sample — mirrors both the :root color tokens
+                 and the selected Phase 32 Design Style (`data-design-style`). --}}
+            <div class="rounded-xl border border-surface-line bg-surface-muted/60 p-4"
+                 :data-design-style="designStyle">
                 <div class="mb-2 flex items-center justify-between">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Live sample</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Live sample (<span x-text="designStyle"></span>)</span>
                     <span class="text-[10px] font-medium text-surface-soft">preview only — saves on submit</span>
                 </div>
-                <div class="rounded-lg border border-surface-line bg-white p-3 shadow-sm dark:bg-surface-card">
-                    <div class="flex items-center gap-2">
-                        <span class="inline-flex h-7 items-center rounded-md px-2.5 text-[11px] font-semibold text-white"
+                <div class="erp-card p-3.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="btn-primary inline-flex h-7 items-center px-3 text-[11px] font-semibold text-white"
                               :style="`background-color: ${presetInfo.primary}`">Save</span>
-                        <span class="inline-flex h-7 items-center rounded-md border px-2.5 text-[11px] font-semibold"
+                        <span class="btn-secondary inline-flex h-7 items-center border px-3 text-[11px] font-semibold"
                               :style="{ borderColor: presetInfo.primary, color: presetInfo.primary }">Cancel</span>
-                        <span class="ml-auto text-[10px]" :style="{ color: presetInfo.accent }">{{ $company->code }} · sample</span>
+                        <span class="badge ml-auto text-[10px]" :style="{ color: presetInfo.accent }">{{ $company->code }} · sample</span>
                     </div>
-                    <table class="mt-2 w-full text-[11px]">
+                    <input type="text" readonly value="Sample search / input"
+                           class="field mt-2.5 h-8 text-[11px]" />
+                    <table class="erp-table mt-2 w-full text-[11px]">
                         <thead>
                             <tr class="text-left text-surface-muted">
                                 <th class="py-1 font-semibold">Roll</th>
@@ -313,6 +395,7 @@
     function studioThemePreview(config) {
         return {
             preset: config.preset,
+            designStyle: config.designStyle || 'default',
             density: config.density,
             headline: config.headline,
             subtext: config.subtext,

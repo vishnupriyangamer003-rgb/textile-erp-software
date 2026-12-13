@@ -7,7 +7,8 @@
     $loginBackgroundUrl = erp_branding_image_url($uiTheme['login_background_path'] ?? null);
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', $uiTheme['exists'] ? (string) $uiTheme['locale'] : app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', $uiTheme['exists'] ? (string) $uiTheme['locale'] : app()->getLocale()) }}"
+      data-design-style="{{ $uiTheme['exists'] ? ($uiTheme['design_style'] ?? 'default') : 'default' }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -51,6 +51,7 @@ class SuperAdminUiThemeResolver
             return [
                 'exists' => true,
                 'theme_preset' => $theme->theme_preset,
+                'design_style' => $theme->design_style ?: 'default',
                 'density' => $theme->density,
                 'default_theme' => $theme->default_theme,
                 'sidebar_collapsed_default' => (bool) $theme->sidebar_collapsed_default,
@@ -78,6 +79,7 @@ class SuperAdminUiThemeResolver
         return [
             'exists' => false,
             'theme_preset' => 'default',
+            'design_style' => 'default',
             'density' => 'comfortable',
             'default_theme' => 'light',
             'sidebar_collapsed_default' => false,

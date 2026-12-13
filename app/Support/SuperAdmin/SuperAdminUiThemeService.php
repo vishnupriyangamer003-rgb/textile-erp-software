@@ -77,7 +77,7 @@ class SuperAdminUiThemeService
             return DB::transaction(function () use ($company, $data, $staged, $actor, $reason, $ip): XUiTheme {
                 $theme = XUiTheme::query()->firstOrNew(['company_id' => $company->id]);
                 $keys = [
-                    'theme_preset', 'density', 'default_theme', 'sidebar_collapsed_default',
+                    'theme_preset', 'design_style', 'density', 'default_theme', 'sidebar_collapsed_default',
                     'login_headline', 'login_subtext', 'login_background_path', 'login_logo_path',
                     'locale', 'date_format', 'number_format',
                 ];
@@ -114,6 +114,7 @@ class SuperAdminUiThemeService
 
                 $theme->fill([
                     'theme_preset' => (string) ($data['theme_preset'] ?? $theme->theme_preset ?? 'default'),
+                    'design_style' => (string) ($data['design_style'] ?? $theme->design_style ?? 'default'),
                     'density' => (string) ($data['density'] ?? $theme->density ?? 'comfortable'),
                     'default_theme' => (string) ($data['default_theme'] ?? $theme->default_theme ?? 'light'),
                     'sidebar_collapsed_default' => $this->toBool($data['sidebar_collapsed_default'] ?? null, $theme->sidebar_collapsed_default ?? false),
@@ -153,6 +154,7 @@ class SuperAdminUiThemeService
     {
         $checks = [
             'theme_preset' => XUiTheme::PRESETS,
+            'design_style' => XUiTheme::DESIGN_STYLES,
             'density' => XUiTheme::DENSITIES,
             'default_theme' => XUiTheme::DEFAULT_THEMES,
             'locale' => XUiTheme::LOCALES,

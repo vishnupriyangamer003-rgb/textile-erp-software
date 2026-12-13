@@ -86,4 +86,39 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Phase 32 — Full UI Design Styles (`x_ui_themes.design_style`)
+    |--------------------------------------------------------------------------
+    | Surface, shadow, border, and depth languages applied via
+    | `html[data-design-style="..."]`. Independent of color presets and dark mode.
+    */
+    'ui_design_styles' => [
+        'default' => [
+            'label' => 'Default Current',
+            'badge' => 'Classic SaaS',
+            'description' => 'Balanced borders, subtle elevation, and crisp TextileERP clarity.',
+        ],
+        'flat' => [
+            'label' => 'Flat Design',
+            'badge' => '2D Minimal',
+            'description' => 'Zero shadows, bold 2px geometric borders, and crisp solid fills.',
+        ],
+        'claymorphism' => [
+            'label' => 'Claymorphism',
+            'badge' => '3D Tactile',
+            'description' => 'Inflated rounded clay cards, pill buttons, and soft inner+outer depth.',
+        ],
+        'soft_ui' => [
+            'label' => 'Soft UI Evolution',
+            'badge' => 'Neumorphic',
+            'description' => 'Dual-tone extruded surfaces with inset inputs and accessible borders.',
+        ],
+        'dimensional' => [
+            'label' => 'Dimensional Layering',
+            'badge' => 'Multi-Plane',
+            'description' => 'Layered Z-axis elevation tiers, translucent glass depth, and edge highlights.',
+        ],
+    ],
+
 ];
