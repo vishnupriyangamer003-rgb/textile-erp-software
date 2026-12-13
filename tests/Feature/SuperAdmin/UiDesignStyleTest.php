@@ -187,7 +187,7 @@ class UiDesignStyleTest extends TestCase
             ->assertSee('Claymorphism')
             ->assertSee('Soft UI Evolution')
             ->assertSee('Dimensional Layering')
-            ->assertSee('theme-preview-lightbox')
+            ->assertSee('theme-customize-modal')
             ->assertSee('assets/themes/default.jpg')
             ->assertSee('assets/themes/flat.jpg')
             ->assertSee('assets/themes/claymorphism.jpg')
