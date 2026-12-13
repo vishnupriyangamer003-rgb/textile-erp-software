@@ -186,6 +186,16 @@ class UiDesignStyleTest extends TestCase
             ->assertSee('Flat Design')
             ->assertSee('Claymorphism')
             ->assertSee('Soft UI Evolution')
-            ->assertSee('Dimensional Layering');
+            ->assertSee('Dimensional Layering')
+            ->assertSee('theme-preview-lightbox')
+            ->assertSee('assets/themes/default.jpg')
+            ->assertSee('assets/themes/flat.jpg')
+            ->assertSee('assets/themes/claymorphism.jpg')
+            ->assertSee('assets/themes/soft_ui.jpg')
+            ->assertSee('assets/themes/dimensional.jpg');
+
+        foreach (config('superadmin.ui_design_styles', []) as $styleMeta) {
+            $this->assertFileExists(public_path($styleMeta['preview_image']));
+        }
     }
 }

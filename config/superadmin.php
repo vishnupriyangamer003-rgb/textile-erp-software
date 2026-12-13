@@ -98,26 +98,31 @@ return [
             'label' => 'Default Current',
             'badge' => 'Classic SaaS',
             'description' => 'Balanced borders, subtle elevation, and crisp TextileERP clarity.',
+            'preview_image' => 'assets/themes/default.jpg',
         ],
         'flat' => [
             'label' => 'Flat Design',
             'badge' => '2D Minimal',
             'description' => 'Zero shadows, bold 2px geometric borders, and crisp solid fills.',
+            'preview_image' => 'assets/themes/flat.jpg',
         ],
         'claymorphism' => [
             'label' => 'Claymorphism',
             'badge' => '3D Tactile',
             'description' => 'Inflated rounded clay cards, pill buttons, and soft inner+outer depth.',
+            'preview_image' => 'assets/themes/claymorphism.jpg',
         ],
         'soft_ui' => [
             'label' => 'Soft UI Evolution',
             'badge' => 'Neumorphic',
             'description' => 'Dual-tone extruded surfaces with inset inputs and accessible borders.',
+            'preview_image' => 'assets/themes/soft_ui.jpg',
         ],
         'dimensional' => [
             'label' => 'Dimensional Layering',
             'badge' => 'Multi-Plane',
             'description' => 'Layered Z-axis elevation tiers, translucent glass depth, and edge highlights.',
+            'preview_image' => 'assets/themes/dimensional.jpg',
         ],
     ],
 

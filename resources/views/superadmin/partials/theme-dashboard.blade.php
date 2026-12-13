@@ -17,12 +17,15 @@
 <div class="grid gap-6 lg:grid-cols-2"
      x-data="studioThemePreview({
          presets: @json($uiThemePresets),
-         preset: old('theme_preset', $uiTheme?->theme_preset ?? 'default'),
+         styles: @json($uiDesignStyles ?? []),
+         assetBase: @js(asset('')),
+         preset: @js(old('theme_preset', $uiTheme?->theme_preset ?? 'default')),
          designStyle: @js(old('design_style', $uiTheme?->design_style ?? 'default')),
-         density: old('density', $uiTheme?->density ?? 'comfortable'),
-         headline: old('login_headline', $uiTheme?->login_headline ?? ''),
-         subtext: old('login_subtext', $uiTheme?->login_subtext ?? '')
-     })">
+         density: @js(old('density', $uiTheme?->density ?? 'comfortable')),
+         headline: @js(old('login_headline', $uiTheme?->login_headline ?? '')),
+         subtext: @js(old('login_subtext', $uiTheme?->login_subtext ?? ''))
+     })"
+     @keydown.escape.window="closePreview()">
 
     {{-- ===================== THEME FORM ===================== --}}
     <x-card title="Company Theme & Sign-in (x_ui_themes)">
@@ -36,22 +39,39 @@
                     <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Full UI Design Style (Phase 32)</span>
                     <span class="text-[11px] text-surface-soft">Applies across login, sidebar, cards, tables &amp; buttons</span>
                 </div>
-                <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach (($uiDesignStyles ?? []) as $styleKey => $styleMeta)
-                        <label class="group relative flex cursor-pointer flex-col rounded-xl border p-3 transition"
+                        <label class="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border transition"
                                :class="designStyle === '{{ $styleKey }}'
                                    ? 'border-brand-600 bg-brand-500/5 ring-2 ring-brand-500/30'
                                    : 'border-surface-line bg-surface-card hover:border-brand-400/60'">
                             <input type="radio" name="design_style" value="{{ $styleKey }}"
                                    class="sr-only" x-model="designStyle" data-live
                                    @checked(old('design_style', $uiTheme?->design_style ?? 'default') === $styleKey)>
-                            <div class="mb-1.5 flex items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-surface-ink">{{ $styleMeta['label'] ?? $styleKey }}</span>
-                                <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-surface-soft">
-                                    {{ $styleMeta['badge'] ?? '' }}
-                                </span>
+                            @if (! empty($styleMeta['preview_image']))
+                                <div class="relative aspect-[16/10] w-full overflow-hidden border-b border-surface-line bg-surface-muted">
+                                    <img src="{{ asset($styleMeta['preview_image']) }}"
+                                         alt="{{ $styleMeta['label'] ?? $styleKey }} preview"
+                                         loading="lazy"
+                                         class="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105">
+                                    <button type="button"
+                                            @click.prevent.stop="openPreview('{{ $styleKey }}')"
+                                            class="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-slate-900/75 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-sm transition hover:bg-slate-900"
+                                            title="Zoom {{ $styleMeta['label'] ?? $styleKey }} preview">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+                                        Zoom
+                                    </button>
+                                </div>
+                            @endif
+                            <div class="p-3">
+                                <div class="mb-1 flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-surface-ink">{{ $styleMeta['label'] ?? $styleKey }}</span>
+                                    <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-surface-soft">
+                                        {{ $styleMeta['badge'] ?? '' }}
+                                    </span>
+                                </div>
+                                <p class="text-[11px] leading-snug text-surface-soft">{{ $styleMeta['description'] ?? '' }}</p>
                             </div>
-                            <p class="text-[11px] leading-snug text-surface-soft">{{ $styleMeta['description'] ?? '' }}</p>
                         </label>
                     @endforeach
                 </div>
@@ -88,22 +108,39 @@
                     <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Full UI Design Style (Phase 32)</span>
                     <span class="text-[11px] text-surface-soft">Applies across login, sidebar, cards, tables &amp; buttons</span>
                 </div>
-                <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach (($uiDesignStyles ?? []) as $styleKey => $styleMeta)
-                        <label class="group relative flex cursor-pointer flex-col rounded-xl border p-3 transition"
+                        <label class="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border transition"
                                :class="designStyle === '{{ $styleKey }}'
                                    ? 'border-brand-600 bg-brand-500/5 ring-2 ring-brand-500/30'
                                    : 'border-surface-line bg-surface-card hover:border-brand-400/60'">
                             <input type="radio" name="design_style" value="{{ $styleKey }}"
                                    class="sr-only" x-model="designStyle" data-live
                                    @checked(old('design_style', $uiTheme?->design_style ?? 'default') === $styleKey)>
-                            <div class="mb-1.5 flex items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-surface-ink">{{ $styleMeta['label'] ?? $styleKey }}</span>
-                                <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-surface-soft">
-                                    {{ $styleMeta['badge'] ?? '' }}
-                                </span>
+                            @if (! empty($styleMeta['preview_image']))
+                                <div class="relative aspect-[16/10] w-full overflow-hidden border-b border-surface-line bg-surface-muted">
+                                    <img src="{{ asset($styleMeta['preview_image']) }}"
+                                         alt="{{ $styleMeta['label'] ?? $styleKey }} preview"
+                                         loading="lazy"
+                                         class="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105">
+                                    <button type="button"
+                                            @click.prevent.stop="openPreview('{{ $styleKey }}')"
+                                            class="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-slate-900/75 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-sm transition hover:bg-slate-900"
+                                            title="Zoom {{ $styleMeta['label'] ?? $styleKey }} preview">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+                                        Zoom
+                                    </button>
+                                </div>
+                            @endif
+                            <div class="p-3">
+                                <div class="mb-1 flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-surface-ink">{{ $styleMeta['label'] ?? $styleKey }}</span>
+                                    <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-surface-soft">
+                                        {{ $styleMeta['badge'] ?? '' }}
+                                    </span>
+                                </div>
+                                <p class="text-[11px] leading-snug text-surface-soft">{{ $styleMeta['description'] ?? '' }}</p>
                             </div>
-                            <p class="text-[11px] leading-snug text-surface-soft">{{ $styleMeta['description'] ?? '' }}</p>
                         </label>
                     @endforeach
                 </div>
@@ -156,22 +193,39 @@
                     <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Full UI Design Style (Phase 32)</span>
                     <span class="text-[11px] text-surface-soft">Applies across login, sidebar, cards, tables &amp; buttons</span>
                 </div>
-                <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach (($uiDesignStyles ?? []) as $styleKey => $styleMeta)
-                        <label class="group relative flex cursor-pointer flex-col rounded-xl border p-3 transition"
+                        <label class="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border transition"
                                :class="designStyle === '{{ $styleKey }}'
                                    ? 'border-brand-600 bg-brand-500/5 ring-2 ring-brand-500/30'
                                    : 'border-surface-line bg-surface-card hover:border-brand-400/60'">
                             <input type="radio" name="design_style" value="{{ $styleKey }}"
                                    class="sr-only" x-model="designStyle" data-live
                                    @checked(old('design_style', $uiTheme?->design_style ?? 'default') === $styleKey)>
-                            <div class="mb-1.5 flex items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-surface-ink">{{ $styleMeta['label'] ?? $styleKey }}</span>
-                                <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-surface-soft">
-                                    {{ $styleMeta['badge'] ?? '' }}
-                                </span>
+                            @if (! empty($styleMeta['preview_image']))
+                                <div class="relative aspect-[16/10] w-full overflow-hidden border-b border-surface-line bg-surface-muted">
+                                    <img src="{{ asset($styleMeta['preview_image']) }}"
+                                         alt="{{ $styleMeta['label'] ?? $styleKey }} preview"
+                                         loading="lazy"
+                                         class="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105">
+                                    <button type="button"
+                                            @click.prevent.stop="openPreview('{{ $styleKey }}')"
+                                            class="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-slate-900/75 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-sm transition hover:bg-slate-900"
+                                            title="Zoom {{ $styleMeta['label'] ?? $styleKey }} preview">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+                                        Zoom
+                                    </button>
+                                </div>
+                            @endif
+                            <div class="p-3">
+                                <div class="mb-1 flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-surface-ink">{{ $styleMeta['label'] ?? $styleKey }}</span>
+                                    <span class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-surface-soft">
+                                        {{ $styleMeta['badge'] ?? '' }}
+                                    </span>
+                                </div>
+                                <p class="text-[11px] leading-snug text-surface-soft">{{ $styleMeta['description'] ?? '' }}</p>
                             </div>
-                            <p class="text-[11px] leading-snug text-surface-soft">{{ $styleMeta['description'] ?? '' }}</p>
                         </label>
                     @endforeach
                 </div>
@@ -384,13 +438,53 @@
             </form>
         @endif
     </x-card>
+
+    {{-- ===================== THEME PREVIEW LIGHTBOX ===================== --}}
+    <div id="theme-preview-lightbox"
+         x-show="previewModalStyle !== null"
+         x-cloak
+         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+         role="dialog"
+         aria-modal="true"
+         @click="closePreview()">
+        <div class="w-full max-w-4xl overflow-hidden rounded-2xl border border-surface-line bg-surface-card shadow-2xl"
+             @click.stop>
+            <div class="flex items-center justify-between gap-4 border-b border-surface-line px-5 py-3.5">
+                <div class="flex items-center gap-2.5">
+                    <h3 class="text-sm font-bold text-surface-ink" x-text="previewMeta?.label || 'Theme Preview'"></h3>
+                    <span class="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-semibold text-surface-soft"
+                          x-text="previewMeta?.badge || ''"></span>
+                </div>
+                <button type="button"
+                        @click="closePreview()"
+                        class="rounded-lg p-1.5 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
+                        aria-label="Close preview">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="bg-surface-muted p-4">
+                <template x-if="previewMeta?.preview_image">
+                    <img :src="assetBase + previewMeta.preview_image"
+                         :alt="(previewMeta?.label || '') + ' preview'"
+                         class="w-full rounded-xl border border-surface-line shadow-sm">
+                </template>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-surface-line px-5 py-3.5">
+                <p class="text-xs text-surface-soft" x-text="previewMeta?.description || ''"></p>
+                <div class="flex items-center gap-2">
+                    <button type="button" class="btn-secondary" @click="closePreview()">Close</button>
+                    <button type="button" class="btn-primary" @click="selectFromPreview()">Use this style</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
     /**
-     * Phase 29 — client-side live sample for the theme form. Pure preview:
-     * it mirrors what the server-side :root block will emit, and never
-     * touches localStorage, the DOM theme classes or any data.
+     * Phase 29/32 — client-side live sample & preview lightbox for the theme form.
+     * Pure preview: mirrors what the server-side :root block + data-design-style
+     * will emit, and never touches localStorage or any saved data.
      */
     function studioThemePreview(config) {
         return {
@@ -399,10 +493,32 @@
             density: config.density,
             headline: config.headline,
             subtext: config.subtext,
+            previewModalStyle: null,
+            styles: config.styles || {},
+            assetBase: config.assetBase || '/',
 
             get presetInfo() {
                 return this.presets[this.preset] || this.presets['default']
                     || { primary: '#4f46e5', accent: '#0d9488' };
+            },
+
+            get previewMeta() {
+                return this.previewModalStyle ? (this.styles[this.previewModalStyle] || null) : null;
+            },
+
+            openPreview(key) {
+                this.previewModalStyle = key;
+            },
+
+            closePreview() {
+                this.previewModalStyle = null;
+            },
+
+            selectFromPreview() {
+                if (this.previewModalStyle) {
+                    this.designStyle = this.previewModalStyle;
+                }
+                this.closePreview();
             },
 
             presets: config.presets,
