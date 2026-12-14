@@ -249,4 +249,17 @@ class ShellTest extends TestCase
         $adminResponse->assertSee(route('production.orders.index'), false);
         $adminResponse->assertSee(route('sales.orders.index'), false);
     }
+
+    public function test_page_render_preloader_renders_in_app_and_guest_layouts(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('id="erp-preloader"', false);
+
+        $user = User::factory()->create();
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('id="erp-preloader"', false);
+    }
 }

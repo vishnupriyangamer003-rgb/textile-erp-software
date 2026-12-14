@@ -938,3 +938,76 @@ body.font-sans {
         0 8px 20px rgba(0, 0, 0, 0.45),
         0 24px 48px -10px rgba(0, 0, 0, 0.65);
 }
+
+/* ------------------------------------------------------------------
+   Page Render Preloader (#erp-preloader)
+------------------------------------------------------------------- */
+.erp-preloader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(var(--surface-base) / 0.92);
+    backdrop-filter: blur(6px);
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.erp-preloader.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.erp-preloader-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem 1.75rem;
+    border-radius: 1rem;
+    border: 1px solid rgb(var(--surface-line));
+    background-color: rgb(var(--surface-card));
+    box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.2);
+}
+
+.erp-preloader-spinner {
+    position: relative;
+    width: 2.5rem;
+    height: 2.5rem;
+    display: grid;
+    place-items: center;
+}
+
+.erp-preloader-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    border: 3px solid rgb(var(--surface-line));
+    border-top-color: var(--brand-primary, var(--studio-primary, #4f46e5));
+    border-right-color: var(--brand-accent, var(--studio-accent, #0d9488));
+    animation: erp-spin 0.75s linear infinite;
+}
+
+.erp-preloader-core {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 9999px;
+    background: var(--brand-gradient, var(--brand-primary, var(--studio-primary, #4f46e5)));
+}
+
+.erp-preloader-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: rgb(var(--surface-soft));
+}
+
+@keyframes erp-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

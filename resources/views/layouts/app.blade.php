@@ -126,6 +126,7 @@
     @endif
 </head>
 <body class="font-sans">
+<x-preloader />
 <a href="#erp-main-content"
    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-pop">
     Skip to main content

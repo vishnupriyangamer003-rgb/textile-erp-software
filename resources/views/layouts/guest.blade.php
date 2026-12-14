@@ -72,6 +72,7 @@
         @endif
     </head>
     <body class="font-sans">
+        <x-preloader />
         <div class="relative min-h-dvh lg:h-dvh overflow-x-hidden lg:overflow-hidden bg-surface-base text-surface-ink">
             {{-- Phase 29 — branded sign-in backdrop (behind every other layer,
                  with a surface wash so the card always stays readable). --}}
