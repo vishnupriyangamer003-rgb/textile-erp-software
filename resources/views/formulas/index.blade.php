@@ -18,8 +18,16 @@
         Each <x-help-tip term="Effective window" /> decides which approved version resolves on the day you cost a job — outside it the previous approved version still applies.
     </p>
 
+    <x-list-search :term="$term" placeholder="Search formula code, name or description…" label="Search formulas" />
+
     <x-card :pad="false">
-        @if ($formulas->isEmpty())
+        @if ($formulas->isEmpty() && $term !== '')
+            <x-empty
+                title="No formulas match '{{ $term }}'"
+                description="Check the spelling, or clear the search to see every formula."
+                icon="search"
+            />
+        @elseif ($formulas->isEmpty())
             <x-empty
                 title="No formulas yet"
                 description="Define consumption rules such as “pieces × 1.8 m of fabric”, then link them to BOM lines."

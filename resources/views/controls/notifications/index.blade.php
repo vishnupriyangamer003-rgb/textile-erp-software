@@ -11,8 +11,12 @@
         </x-slot>
     </x-page-header>
 
+    <x-list-search :term="$term" placeholder="Search notification title or text…" label="Search notifications" />
+
     <x-card :pad="false">
-        @if ($notifications->isEmpty())
+        @if ($notifications->isEmpty() && $term !== '')
+            <x-empty title="No notifications match '{{ $term }}'" description="Check the spelling, or clear the search to see every alert." icon="search" />
+        @elseif ($notifications->isEmpty())
             <x-empty title="No notifications" description="You are all caught up." icon="check" />
         @else
             <ul class="divide-y divide-surface-line">

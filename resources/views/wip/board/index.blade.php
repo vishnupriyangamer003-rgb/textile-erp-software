@@ -16,6 +16,8 @@
 
     @include('wip._tabs')
 
+    <x-list-search :term="$term" placeholder="Search stage or department…" label="Search WIP board" />
+
     <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <x-kpi label="Good WIP" :value="number_format($totals['good'], 6)" />
         <x-kpi label="In rework" :value="number_format($totals['rework'], 6)" />

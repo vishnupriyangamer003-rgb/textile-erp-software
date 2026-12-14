@@ -10,15 +10,19 @@
 
     <div class="mb-4 flex flex-wrap gap-2">
         @foreach (['' => 'All', 'pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected', 'cancelled' => 'Cancelled'] as $key => $label)
-            <a href="{{ route('approvals.index', $key === '' ? [] : ['status' => $key]) }}"
+            <a href="{{ route('approvals.index', array_filter(['status' => $key, 'q' => $term], fn ($value) => (string) $value !== '')) }}"
                @class(['btn-secondary py-1.5 text-xs', 'ring-2 ring-brand-500' => $status === $key])>
                 {{ $label }}
             </a>
         @endforeach
     </div>
 
+    <x-list-search :term="$term" :keep="['status' => $status]" placeholder="Search title, module or request number…" label="Search approval requests" />
+
     <x-card :pad="false">
-        @if ($approvals->isEmpty())
+        @if ($approvals->isEmpty() && $term !== '')
+            <x-empty title="No approvals match '{{ $term }}'" description="Check the spelling, or clear the search to see every request." icon="search" />
+        @elseif ($approvals->isEmpty())
             <x-empty title="No approval requests" description="Requests submitted for manager sign-off appear here." icon="check" />
         @else
             <div class="overflow-x-auto">

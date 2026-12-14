@@ -13,8 +13,16 @@
 
     @include('wip._tabs')
 
+    <x-list-search :term="$term" placeholder="Search route code or name…" label="Search production routes" />
+
     <x-card title="Configured routes" :pad="false">
-        @if ($routes->isEmpty())
+        @if ($routes->isEmpty() && $term !== '')
+            <x-empty
+                title="No routes match '{{ $term }}'"
+                description="Check the spelling, or clear the search to see every route."
+                icon="search"
+            />
+        @elseif ($routes->isEmpty())
             <x-empty
                 title="No routes configured"
                 description="Orders fall back to your company's stage list (or a single default 'Production' stage) until you define a route here."

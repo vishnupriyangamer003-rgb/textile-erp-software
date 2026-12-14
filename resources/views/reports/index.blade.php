@@ -4,6 +4,8 @@
         subtitle="Five live KPI cards and ten operational reports matching your stock and production ledgers — export to CSV or printable PDF anytime."
     />
 
+    <x-list-search :term="$term" placeholder="Search reports by name, group or description…" label="Search reports" />
+
     @if ($kpis !== [])
         <div class="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
             @foreach ($kpis as $kpi)
@@ -21,7 +23,14 @@
         </div>
     @endif
 
-    <x-card title="10 Operational Reports" :pad="false">
+    <x-card :pad="false" :title="$catalog->count().' Operational Report'.($catalog->count() === 1 ? '' : 's')">
+        @if ($catalog->isEmpty())
+            <x-empty
+                title="No reports match '{{ $term }}'"
+                description="Check the spelling, or clear the search to see the full catalogue."
+                icon="search"
+            />
+        @else
         <div class="overflow-x-auto">
             <table class="erp-table">
                 <thead>
@@ -46,6 +55,7 @@
                 </tbody>
             </table>
         </div>
+        @endif
     </x-card>
 
     @if ($exports->isNotEmpty())

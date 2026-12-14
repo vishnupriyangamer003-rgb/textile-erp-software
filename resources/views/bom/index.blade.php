@@ -18,8 +18,16 @@
 
     @include('formulas._tabs')
 
+    <x-list-search :term="$term" placeholder="Search BOM code, name or description…" label="Search bills of materials" />
+
     <x-card :pad="false">
-        @if ($boms->isEmpty())
+        @if ($boms->isEmpty() && $term !== '')
+            <x-empty
+                title="No BOMs match '{{ $term }}'"
+                description="Check the spelling, or clear the search to see every bill of materials."
+                icon="search"
+            />
+        @elseif ($boms->isEmpty())
             <x-empty
                 title="No BOMs yet"
                 description="Describe what a finished product is made of — then explode it to see every material requirement."

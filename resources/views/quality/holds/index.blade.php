@@ -22,7 +22,17 @@
         A <x-help-tip term="QA hold" /> keeps received quantity undecided until an inspection releases, reworks or rejects it — the totals on every card below must balance.
     </p>
 
-    @if ($holds->isEmpty())
+    <x-list-search :term="$term" placeholder="Search product, code or GRN…" label="Search quality holds" />
+
+    @if ($holds->isEmpty() && $term !== '')
+        <x-card :pad="false">
+            <x-empty
+                title="No holds match '{{ $term }}'"
+                description="Check the spelling, or clear the search to see every line still on hold."
+                icon="search"
+            />
+        </x-card>
+    @elseif ($holds->isEmpty())
         <x-card :pad="false">
             <x-empty
                 title="No holds waiting"

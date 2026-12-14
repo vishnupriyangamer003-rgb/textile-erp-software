@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Ui;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class HandbookController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(Request $request): View
     {
+        $term = trim((string) $request->query('q', ''));
+
         $handbooks = [
             [
                 'role' => 'Storekeeper',
@@ -63,6 +66,20 @@ class HandbookController extends Controller
             ],
         ];
 
-        return view('handbooks.index', ['handbooks' => $handbooks]);
+        if ($term !== '') {
+            $needle = strtolower($term);
+            $handbooks = array_values(array_filter(
+                $handbooks,
+                fn (array $card): bool => str_contains(
+                    strtolower($card['role'].' '.$card['tagline'].' '.implode(' ', $card['steps']).' '.implode(' ', $card['screens'])),
+                    $needle,
+                ),
+            ));
+        }
+
+        return view('handbooks.index', [
+            'handbooks' => $handbooks,
+            'term' => $term,
+        ]);
     }
 }
