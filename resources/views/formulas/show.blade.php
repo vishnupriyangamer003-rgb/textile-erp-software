@@ -313,7 +313,7 @@
                                        class="field">
 
                                 @if ($variable->unit)
-                                    <select name="inputs[{{ $variable->code }}][unit_id]" class="field w-28 shrink-0">
+                                    <select name="inputs[{{ $variable->code }}][unit_id]" class="field w-28 shrink-0" aria-label="Unit for {{ $variable->label }}">
                                         @foreach ($units as $unit)
                                             <option value="{{ $unit->id }}"
                                                 @selected((string) data_get($previewInputs, $variable->code.'.unit_id', $variable->unit_id) === (string) $unit->id)>

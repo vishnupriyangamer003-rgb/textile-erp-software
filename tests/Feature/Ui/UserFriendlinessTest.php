@@ -122,6 +122,102 @@ class UserFriendlinessTest extends TestCase
     }
 
     /**
+     * 33.4 — every control on every detail screen has an accessible name.
+     *
+     * A placeholder is not a label (it disappears on the first keystroke), so
+     * each input/select/textarea must carry aria-label, aria-labelledby or an
+     * associated <label>. The skip link is checked on the same pass.
+     */
+    public function test_every_control_on_every_detail_screen_has_an_accessible_name(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $manager = User::query()->where('username', 'root')->firstOrFail();
+        $this->actingAs($manager);
+
+        foreach ($this->detailScreens() as [$label, $url, $step]) {
+            $response = $this->get($url)->assertOk();
+            $html = (string) $response->getContent();
+
+            $response->assertSee('Skip to main content');
+            $this->assertStringContainsString('id="erp-main-content"', $html, "Skip link target missing on {$label}");
+
+            $doc = $this->parseHtml($html);
+            $labelled = 0;
+
+            foreach ($doc->getElementsByTagName('*') as $control) {
+                if (! in_array(strtolower($control->tagName), ['input', 'select', 'textarea'], true)) {
+                    continue;
+                }
+
+                if (strtolower((string) $control->getAttribute('type')) === 'hidden') {
+                    continue;
+                }
+
+                $this->assertTrue($this->controlHasAccessibleName($control), "Unlabelled control on {$label}: <".$control->tagName.' '.$control->getAttribute('name').'>');
+
+                $labelled++;
+            }
+
+            $this->assertGreaterThan(0, $labelled, "No controls found on {$label} — the DOM parse may have failed");
+        }
+    }
+
+    private function controlHasAccessibleName(\DOMElement $control): bool
+    {
+        if (trim((string) $control->getAttribute('aria-label')) !== '') {
+            return true;
+        }
+
+        $by = trim((string) $control->getAttribute('aria-labelledby'));
+        if ($by !== '') {
+            $xpath = new \DOMXPath($control->ownerDocument);
+            $target = $xpath->query('//*[@id="'.explode(' ', $by)[0].'"]')->item(0);
+            if ($target instanceof \DOMElement && trim($target->textContent) !== '') {
+                return true;
+            }
+        }
+
+        $id = $control->getAttribute('id');
+        if ($id !== '') {
+            $xpath = new \DOMXPath($control->ownerDocument);
+            if ($xpath->query('//label[@for="'.str_replace('"', '', $id).'"]')->length > 0) {
+                return true;
+            }
+        }
+
+        for ($node = $control->parentNode; $node instanceof \DOMElement; $node = $node->parentNode) {
+            if (strtolower($node->tagName) !== 'label') {
+                continue;
+            }
+
+            if (trim($node->textContent) !== '') {
+                return true;
+            }
+
+            // Alpine may fill the label copy from x-text at runtime, which is
+            // invisible to a static parse but visible to a screen reader.
+            $xpath = new \DOMXPath($control->ownerDocument);
+            if ($xpath->query('.//*[@x-text or @x-html or @aria-label]', $node)->length > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function parseHtml(string $html): \DOMDocument
+    {
+        $doc = new \DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="utf-8" ?>'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        return $doc;
+    }
+
+    /**
      * @return array<int, array{0: string, 1: string, 2: string|null}>
      */
     private function detailScreens(): array

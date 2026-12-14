@@ -15,7 +15,7 @@
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <form method="get" action="{{ route('reports.show', $report['key']) }}" class="flex items-center gap-2">
-            <input type="text" name="q" value="{{ $q }}" class="field max-w-xs" placeholder="Search…">
+            <input type="text" name="q" value="{{ $q }}" class="field max-w-xs" placeholder="Search…" aria-label="Search within this report">
             <button type="submit" class="btn-secondary">Filter</button>
         </form>
 

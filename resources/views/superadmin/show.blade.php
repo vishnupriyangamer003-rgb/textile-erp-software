@@ -161,6 +161,7 @@
                             <input type="text" name="disabled_reasons[{{ $key }}]"
                                    value="{{ $mod['disabled_reason'] }}"
                                    placeholder="Optional reason when off"
+                                   aria-label="Reason when {{ $label }} is switched off"
                                    class="field max-w-xs py-1 text-xs">
                         </div>
                     @endforeach
