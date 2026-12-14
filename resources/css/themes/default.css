@@ -1,0 +1,8 @@
+/* ------------------------------------------------------------------
+   Theme: Default Current (Classic TextileERP SaaS)
+   Loaded per-company via Vite when design_style === 'default'.
+------------------------------------------------------------------- */
+html[data-design-style="default"] {
+    --theme-radius-card: 0.75rem;
+    --theme-radius-btn: 0.5rem;
+}

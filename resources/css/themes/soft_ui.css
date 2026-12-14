@@ -1,0 +1,73 @@
+/* ------------------------------------------------------------------
+   Theme: Soft UI Evolution (Modern Accessible Neumorphism)
+   Harmonious monochromatic surface where cards/buttons extrude with
+   dual light/dark soft shadows and inputs recess inward.
+------------------------------------------------------------------- */
+html[data-design-style="soft_ui"] {
+    --surface-base: 230 235 244;
+    --surface-card: 235 239 247;
+    --surface-muted: 222 228 239;
+    --surface-line: 203 213 225;
+}
+
+html.dark[data-design-style="soft_ui"] {
+    --surface-base: 22 30 48;
+    --surface-card: 27 37 58;
+    --surface-muted: 34 46 70;
+    --surface-line: 48 63 94;
+}
+
+html[data-design-style="soft_ui"] .erp-card,
+html[data-design-style="soft_ui"] .kpi,
+html[data-design-style="soft_ui"] #erp-form-modal-dialog,
+html[data-design-style="soft_ui"] #theme-customize-modal-dialog,
+html[data-design-style="soft_ui"] #studio-tab-bar,
+html[data-design-style="soft_ui"] .auth-card {
+    border-radius: 1.125rem !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    box-shadow:
+        7px 7px 16px rgba(15, 23, 42, 0.08),
+        -7px -7px 16px rgba(255, 255, 255, 0.88) !important;
+}
+
+html.dark[data-design-style="soft_ui"] .erp-card,
+html.dark[data-design-style="soft_ui"] .kpi,
+html.dark[data-design-style="soft_ui"] #erp-form-modal-dialog,
+html.dark[data-design-style="soft_ui"] #theme-customize-modal-dialog,
+html.dark[data-design-style="soft_ui"] #studio-tab-bar,
+html.dark[data-design-style="soft_ui"] .auth-card {
+    border-color: rgba(148, 163, 184, 0.14) !important;
+    box-shadow:
+        7px 7px 18px rgba(0, 0, 0, 0.45),
+        -5px -5px 14px rgba(255, 255, 255, 0.03) !important;
+}
+
+html[data-design-style="soft_ui"] #erp-sidebar {
+    box-shadow: 7px 0 18px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-design-style="soft_ui"] #erp-topbar {
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.05) !important;
+}
+
+html[data-design-style="soft_ui"] .btn,
+html[data-design-style="soft_ui"] .btn-primary,
+html[data-design-style="soft_ui"] .btn-secondary {
+    border-radius: 0.85rem !important;
+    box-shadow:
+        4px 4px 10px rgba(15, 23, 42, 0.1),
+        -3px -3px 8px rgba(255, 255, 255, 0.78) !important;
+}
+
+html[data-design-style="soft_ui"] .field {
+    border-radius: 0.8rem !important;
+    box-shadow:
+        inset 3px 3px 7px rgba(15, 23, 42, 0.08),
+        inset -3px -3px 7px rgba(255, 255, 255, 0.78) !important;
+}
+
+html.dark[data-design-style="soft_ui"] .field {
+    box-shadow:
+        inset 3px 3px 7px rgba(0, 0, 0, 0.48),
+        inset -2px -2px 5px rgba(255, 255, 255, 0.04) !important;
+}

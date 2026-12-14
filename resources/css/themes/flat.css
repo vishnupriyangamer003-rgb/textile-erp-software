@@ -1,0 +1,75 @@
+/* ------------------------------------------------------------------
+   Theme: Flat Design (2D Minimal / Crisp Geometric)
+   Zero drop shadows, bold 2px solid borders, sharp 4px corners,
+   flat solid-fill sidebar & topbar, zero blur/gradients.
+------------------------------------------------------------------- */
+html[data-design-style="flat"] {
+    --surface-base: 248 250 252;
+    --surface-card: 255 255 255;
+    --surface-muted: 241 245 249;
+    --surface-line: 148 163 184;
+}
+
+html.dark[data-design-style="flat"] {
+    --surface-base: 15 23 42;
+    --surface-card: 22 33 56;
+    --surface-muted: 30 41 59;
+    --surface-line: 71 85 105;
+}
+
+html[data-design-style="flat"] *,
+html[data-design-style="flat"] .erp-card,
+html[data-design-style="flat"] .kpi,
+html[data-design-style="flat"] #erp-sidebar,
+html[data-design-style="flat"] #erp-topbar,
+html[data-design-style="flat"] #erp-form-modal-dialog,
+html[data-design-style="flat"] #theme-customize-modal-dialog,
+html[data-design-style="flat"] #studio-tab-bar,
+html[data-design-style="flat"] .auth-card {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+
+html[data-design-style="flat"] .erp-card,
+html[data-design-style="flat"] .kpi,
+html[data-design-style="flat"] #erp-form-modal-dialog,
+html[data-design-style="flat"] #theme-customize-modal-dialog,
+html[data-design-style="flat"] #studio-tab-bar,
+html[data-design-style="flat"] .auth-card {
+    border-radius: 0.25rem !important;
+    border-width: 2px !important;
+}
+
+html[data-design-style="flat"] #erp-sidebar {
+    border-right-width: 2px !important;
+    background-color: rgb(var(--surface-card)) !important;
+}
+
+html[data-design-style="flat"] #erp-topbar {
+    border-bottom-width: 2px !important;
+    background-color: rgb(var(--surface-card)) !important;
+}
+
+html[data-design-style="flat"] .btn,
+html[data-design-style="flat"] .btn-primary,
+html[data-design-style="flat"] .btn-secondary,
+html[data-design-style="flat"] .btn-danger,
+html[data-design-style="flat"] .field,
+html[data-design-style="flat"] .nav-item,
+html[data-design-style="flat"] .badge,
+html[data-design-style="flat"] .pill {
+    border-radius: 0.25rem !important;
+    border-width: 2px;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+html[data-design-style="flat"] .kpi::before {
+    height: 4px;
+    background: var(--brand-primary, var(--studio-primary, #4f46e5)) !important;
+}
+
+html[data-design-style="flat"] .erp-table thead th {
+    background-color: rgb(var(--surface-muted)) !important;
+    border-bottom: 2px solid rgb(var(--surface-line)) !important;
+}

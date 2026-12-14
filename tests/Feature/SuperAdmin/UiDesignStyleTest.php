@@ -234,4 +234,47 @@ class UiDesignStyleTest extends TestCase
             $this->actingAs($this->admin)->get($url)->assertForbidden();
         }
     }
+
+    public function test_per_theme_css_and_js_bundles_exist_in_manifest_and_load_conditionally(): void
+    {
+        $manifestPath = public_path('build/manifest.json');
+        $this->assertFileExists($manifestPath);
+
+        /** @var array<string, array{file: string}> $manifest */
+        $manifest = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+
+        foreach (XUiTheme::DESIGN_STYLES as $style) {
+            $this->assertArrayHasKey("resources/css/themes/{$style}.css", $manifest);
+            $this->assertArrayHasKey("resources/js/themes/{$style}.js", $manifest);
+        }
+
+        // Unthemed company must NOT load any per-theme CSS/JS bundle.
+        $unthemedHtml = $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+        $this->assertStringNotContainsString($manifest['resources/css/themes/flat.css']['file'], (string) $unthemedHtml);
+
+        // Selecting 'flat' loads flat CSS + flat JS in both /dashboard and /login.
+        app(SuperAdminUiThemeService::class)->upsert(
+            $this->company,
+            ['design_style' => 'flat'],
+            $this->superAdmin,
+            'Load flat theme bundle',
+        );
+
+        $flatCss = $manifest['resources/css/themes/flat.css']['file'];
+        $flatJs = $manifest['resources/js/themes/flat.js']['file'];
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee($flatCss, false)
+            ->assertSee($flatJs, false);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee($flatCss, false)
+            ->assertSee($flatJs, false);
+    }
 }

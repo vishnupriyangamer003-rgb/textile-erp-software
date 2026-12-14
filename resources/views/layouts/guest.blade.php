@@ -40,7 +40,17 @@
         </script>
 
         <!-- Scripts -->
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @php
+            $viteEntries = ['resources/css/app.css', 'resources/js/app.js'];
+            if ($uiTheme['exists']) {
+                $themeStyleKey = in_array($uiTheme['design_style'] ?? 'default', \App\Models\SuperAdmin\XUiTheme::DESIGN_STYLES, true)
+                    ? $uiTheme['design_style']
+                    : 'default';
+                $viteEntries[] = "resources/css/themes/{$themeStyleKey}.css";
+                $viteEntries[] = "resources/js/themes/{$themeStyleKey}.js";
+            }
+        @endphp
+        @vite($viteEntries)
 
         {{-- Phase 29 — company theme block (CSS custom properties only; see
              layouts/app.blade.php). Emitted only when a theme row exists.

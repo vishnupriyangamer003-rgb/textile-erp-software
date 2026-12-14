@@ -72,7 +72,17 @@
         })();
     </script>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @php
+        $viteEntries = ['resources/css/app.css', 'resources/js/app.js'];
+        if ($uiTheme['exists']) {
+            $themeStyleKey = in_array($uiTheme['design_style'] ?? 'default', \App\Models\SuperAdmin\XUiTheme::DESIGN_STYLES, true)
+                ? $uiTheme['design_style']
+                : 'default';
+            $viteEntries[] = "resources/css/themes/{$themeStyleKey}.css";
+            $viteEntries[] = "resources/js/themes/{$themeStyleKey}.js";
+        }
+    @endphp
+    @vite($viteEntries)
 
     @php
         $studioBranding = app(\App\Support\SuperAdmin\SuperAdminStudioResolver::class)->forCompany(
