@@ -74,7 +74,7 @@
     {{-- Brand --}}
     <div class="sidebar-brand flex h-16 shrink-0 items-center gap-3 border-b border-surface-line px-5">
         <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3">
-            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-black text-white shadow-md shadow-brand-500/30">{{ mb_substr($brandName, 0, 1) }}</span>
+            <span class="brand-badge grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-black text-white shadow-md">{{ mb_substr($brandName, 0, 1) }}</span>
             <div class="sidebar-label min-w-0 leading-tight">
                 <div class="truncate text-sm font-bold text-surface-ink">{{ $brandName }}</div>
                 <div class="text-[11px] font-medium uppercase tracking-widest text-surface-soft">{{ $brandTagline }}</div>

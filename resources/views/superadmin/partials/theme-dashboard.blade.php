@@ -195,7 +195,8 @@
          aria-modal="true"
          aria-labelledby="theme-customize-title"
          @click="closeCustomizer()">
-        <div class="my-auto flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-surface-line bg-surface-card shadow-2xl"
+        <div id="theme-customize-modal-dialog"
+             class="my-auto flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-surface-line bg-surface-card shadow-2xl"
              @click.stop>
 
             <div class="flex shrink-0 items-center justify-between gap-4 border-b border-surface-line px-6 py-4">

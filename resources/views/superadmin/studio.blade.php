@@ -81,14 +81,14 @@
     </x-page-header>
 
     {{-- Top Chip-Style Tab Bar (e-com admin navigation) --}}
-    <nav aria-label="Software Studio sections"
+    <nav id="studio-tab-bar" aria-label="Software Studio sections"
          class="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-surface-line bg-surface-card p-2 shadow-sm">
         @foreach ($tabs as $tab)
             @php($isCurrent = $activeTab === $tab['key'])
             <a href="{{ route('superadmin.studio.show', ['company' => $company, 'tab' => $tab['key']]) }}"
                @class([
                    'inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition-all duration-150 whitespace-nowrap',
-                   'bg-brand-600 text-white shadow-sm ring-1 ring-brand-600' => $isCurrent,
+                   'studio-tab-active shadow-sm' => $isCurrent,
                    'bg-surface-muted/65 text-surface-ink hover:bg-surface-muted hover:text-brand-600' => ! $isCurrent,
                ])
                @if ($isCurrent) aria-current="page" @endif>

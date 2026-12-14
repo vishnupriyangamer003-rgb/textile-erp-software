@@ -120,7 +120,7 @@
     <div id="erp-main" class="flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out lg:pl-64">
 
         {{-- Top bar --}}
-        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-surface-line bg-surface-card/85 px-4 backdrop-blur lg:px-6">
+        <header id="erp-topbar" class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-surface-line bg-surface-card/85 px-4 backdrop-blur lg:px-6">
 
             <button type="button"
                     class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-surface-line/80 bg-surface-card text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"

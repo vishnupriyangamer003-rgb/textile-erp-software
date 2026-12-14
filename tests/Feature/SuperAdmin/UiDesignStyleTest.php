@@ -188,6 +188,9 @@ class UiDesignStyleTest extends TestCase
             ->assertSee('Soft UI Evolution')
             ->assertSee('Dimensional Layering')
             ->assertSee('theme-customize-modal')
+            ->assertSee('theme-customize-modal-dialog')
+            ->assertSee('studio-tab-bar')
+            ->assertSee('studio-tab-active')
             ->assertSee('assets/themes/default.jpg')
             ->assertSee('assets/themes/flat.jpg')
             ->assertSee('assets/themes/claymorphism.jpg')
@@ -196,6 +199,39 @@ class UiDesignStyleTest extends TestCase
 
         foreach (config('superadmin.ui_design_styles', []) as $styleMeta) {
             $this->assertFileExists(public_path($styleMeta['preview_image']));
+        }
+    }
+
+    public function test_full_shell_hooks_brand_preset_vars_and_superadmin_pages_render_cleanly(): void
+    {
+        app(SuperAdminUiThemeService::class)->upsert(
+            $this->company,
+            ['theme_preset' => 'soft', 'design_style' => 'claymorphism'],
+            $this->superAdmin,
+            'Verify full shell + soft preset',
+        );
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('data-design-style="claymorphism"', false)
+            ->assertSee('--brand-primary: #7c3aed', false)
+            ->assertSee('--brand-accent: #0891b2', false)
+            ->assertSee('id="erp-sidebar"', false)
+            ->assertSee('id="erp-topbar"', false)
+            ->assertSee('id="erp-form-modal-dialog"', false);
+
+        $superAdminRoutes = [
+            route('superadmin.index'),
+            route('superadmin.show', $this->company),
+            route('superadmin.studio.show', $this->company),
+            route('superadmin.activity'),
+            route('superadmin.system-status'),
+        ];
+
+        foreach ($superAdminRoutes as $url) {
+            $this->actingAs($this->superAdmin)->get($url)->assertOk();
+            $this->actingAs($this->admin)->get($url)->assertForbidden();
         }
     }
 }
