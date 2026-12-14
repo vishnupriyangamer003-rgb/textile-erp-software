@@ -22,10 +22,16 @@
          assetBase: @js(asset('')),
          preset: @js(old('theme_preset', $uiTheme?->theme_preset ?? 'default')),
          designStyle: @js(old('design_style', $savedStyle)),
+         colorMode: @js(old('color_mode', $uiTheme?->color_mode ?? 'preset')),
+         customPrimary: @js(old('custom_primary_color', $uiTheme?->custom_primary_color ?? '#4f46e5')),
+         customAccent: @js(old('custom_accent_color', $uiTheme?->custom_accent_color ?? '#0d9488')),
+         gradientFrom: @js(old('gradient_from', $uiTheme?->gradient_from ?? '#4f46e5')),
+         gradientTo: @js(old('gradient_to', $uiTheme?->gradient_to ?? '#06b6d4')),
+         gradientAngle: @js(old('gradient_angle', $uiTheme?->gradient_angle ?? '135deg')),
          density: @js(old('density', $uiTheme?->density ?? 'comfortable')),
          headline: @js(old('login_headline', $uiTheme?->login_headline ?? '')),
          subtext: @js(old('login_subtext', $uiTheme?->login_subtext ?? '')),
-         openOnBoot: @js($errors->hasAny(['theme_preset', 'design_style', 'density', 'default_theme', 'login_headline', 'login_subtext', 'login_logo', 'login_background', 'locale', 'date_format', 'number_format', 'reason']))
+         openOnBoot: @js($errors->hasAny(['theme_preset', 'design_style', 'color_mode', 'custom_primary_color', 'custom_accent_color', 'gradient_from', 'gradient_to', 'gradient_angle', 'density', 'default_theme', 'login_headline', 'login_subtext', 'login_logo', 'login_background', 'locale', 'date_format', 'number_format', 'reason']))
      })"
      @keydown.escape.window="closeCustomizer()">
 
@@ -195,7 +201,8 @@
          aria-modal="true"
          aria-labelledby="theme-customize-title"
          @click="closeCustomizer()">
-        <div class="my-auto flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-surface-line bg-surface-card shadow-2xl"
+        <div id="theme-customize-modal-dialog"
+             class="my-auto flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-surface-line bg-surface-card shadow-2xl"
              @click.stop>
 
             <div class="flex shrink-0 items-center justify-between gap-4 border-b border-surface-line px-6 py-4">
@@ -244,10 +251,10 @@
                         <div class="erp-card p-3.5">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="btn-primary inline-flex h-7 items-center px-3 text-[11px] font-semibold text-white"
-                                      :style="`background-color: ${presetInfo.primary}`">Save</span>
+                                      :style="`background: ${effectiveBg}`">Save</span>
                                 <span class="btn-secondary inline-flex h-7 items-center border px-3 text-[11px] font-semibold"
-                                      :style="{ borderColor: presetInfo.primary, color: presetInfo.primary }">Cancel</span>
-                                <span class="badge ml-auto text-[10px]" :style="{ color: presetInfo.accent }">{{ $company->code }} · sample</span>
+                                      :style="{ borderColor: effectivePrimary, color: effectivePrimary }">Cancel</span>
+                                <span class="badge ml-auto text-[10px]" :style="{ color: effectiveAccent }">{{ $company->code }} · sample</span>
                             </div>
                             <input type="text" readonly value="Sample search / input"
                                    class="field mt-2.5 h-8 text-[11px]" />
@@ -302,6 +309,76 @@
                                     </option>
                                 @endforeach
                             </select>
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl border border-surface-line bg-surface-muted/40 p-3.5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-surface-muted">Root Color Mode</span>
+                            <div class="inline-flex rounded-lg border border-surface-line bg-surface-card p-0.5 text-xs">
+                                @foreach (['preset' => 'Preset', 'single' => 'Single Color', 'gradient' => 'Gradient'] as $modeKey => $modeLabel)
+                                    <label class="cursor-pointer rounded-md px-2.5 py-1 font-semibold transition"
+                                           :class="colorMode === '{{ $modeKey }}' ? 'bg-brand-600 text-white' : 'text-surface-soft hover:text-surface-ink'">
+                                        <input type="radio" name="color_mode" value="{{ $modeKey }}"
+                                               class="sr-only" x-model="colorMode"
+                                               @checked(old('color_mode', $uiTheme?->color_mode ?? 'preset') === $modeKey)>
+                                        {{ $modeLabel }}
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div x-show="colorMode === 'single'" x-cloak class="grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <label class="label" for="custom_primary_color">Primary Root Color</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" x-model="customPrimary"
+                                           class="h-9 w-11 shrink-0 cursor-pointer rounded border border-surface-line bg-surface-card p-0.5">
+                                    <input id="custom_primary_color" name="custom_primary_color" type="text"
+                                           x-model="customPrimary" maxlength="7" placeholder="#4f46e5" class="field font-mono text-xs">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="label" for="custom_accent_color">Accent Root Color</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" x-model="customAccent"
+                                           class="h-9 w-11 shrink-0 cursor-pointer rounded border border-surface-line bg-surface-card p-0.5">
+                                    <input id="custom_accent_color" name="custom_accent_color" type="text"
+                                           x-model="customAccent" maxlength="7" placeholder="#0d9488" class="field font-mono text-xs">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div x-show="colorMode === 'gradient'" x-cloak class="grid gap-3 sm:grid-cols-3">
+                            <div>
+                                <label class="label" for="gradient_from">Gradient From</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" x-model="gradientFrom"
+                                           class="h-9 w-10 shrink-0 cursor-pointer rounded border border-surface-line bg-surface-card p-0.5">
+                                    <input id="gradient_from" name="gradient_from" type="text"
+                                           x-model="gradientFrom" maxlength="7" placeholder="#4f46e5" class="field font-mono text-xs">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="label" for="gradient_to">Gradient To</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="color" x-model="gradientTo"
+                                           class="h-9 w-10 shrink-0 cursor-pointer rounded border border-surface-line bg-surface-card p-0.5">
+                                    <input id="gradient_to" name="gradient_to" type="text"
+                                           x-model="gradientTo" maxlength="7" placeholder="#06b6d4" class="field font-mono text-xs">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="label" for="gradient_angle">Angle</label>
+                                <select id="gradient_angle" name="gradient_angle" x-model="gradientAngle" class="field">
+                                    @foreach (\App\Models\SuperAdmin\XUiTheme::GRADIENT_ANGLES as $angleOption)
+                                        <option value="{{ $angleOption }}"
+                                            @selected(old('gradient_angle', $uiTheme?->gradient_angle ?? '135deg') === $angleOption)>
+                                            {{ $angleOption }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -431,6 +508,12 @@
         return {
             preset: config.preset,
             designStyle: config.designStyle || 'default',
+            colorMode: config.colorMode || 'preset',
+            customPrimary: config.customPrimary || '#4f46e5',
+            customAccent: config.customAccent || '#0d9488',
+            gradientFrom: config.gradientFrom || '#4f46e5',
+            gradientTo: config.gradientTo || '#06b6d4',
+            gradientAngle: config.gradientAngle || '135deg',
             density: config.density,
             headline: config.headline,
             subtext: config.subtext,
@@ -441,6 +524,25 @@
             get presetInfo() {
                 return this.presets[this.preset] || this.presets['default']
                     || { primary: '#4f46e5', accent: '#0d9488' };
+            },
+
+            get effectivePrimary() {
+                if (this.colorMode === 'single') return this.customPrimary || this.presetInfo.primary;
+                if (this.colorMode === 'gradient') return this.gradientFrom || this.presetInfo.primary;
+                return this.presetInfo.primary;
+            },
+
+            get effectiveAccent() {
+                if (this.colorMode === 'single') return this.customAccent || this.presetInfo.accent;
+                if (this.colorMode === 'gradient') return this.gradientTo || this.presetInfo.accent;
+                return this.presetInfo.accent;
+            },
+
+            get effectiveBg() {
+                if (this.colorMode === 'gradient') {
+                    return `linear-gradient(${this.gradientAngle || '135deg'}, ${this.effectivePrimary}, ${this.effectiveAccent})`;
+                }
+                return this.effectivePrimary;
             },
 
             get activeMeta() {

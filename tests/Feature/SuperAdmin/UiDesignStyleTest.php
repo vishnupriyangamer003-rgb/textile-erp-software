@@ -188,6 +188,9 @@ class UiDesignStyleTest extends TestCase
             ->assertSee('Soft UI Evolution')
             ->assertSee('Dimensional Layering')
             ->assertSee('theme-customize-modal')
+            ->assertSee('theme-customize-modal-dialog')
+            ->assertSee('studio-tab-bar')
+            ->assertSee('studio-tab-active')
             ->assertSee('assets/themes/default.jpg')
             ->assertSee('assets/themes/flat.jpg')
             ->assertSee('assets/themes/claymorphism.jpg')
@@ -197,5 +200,154 @@ class UiDesignStyleTest extends TestCase
         foreach (config('superadmin.ui_design_styles', []) as $styleMeta) {
             $this->assertFileExists(public_path($styleMeta['preview_image']));
         }
+    }
+
+    public function test_full_shell_hooks_brand_preset_vars_and_superadmin_pages_render_cleanly(): void
+    {
+        app(SuperAdminUiThemeService::class)->upsert(
+            $this->company,
+            ['theme_preset' => 'soft', 'design_style' => 'claymorphism'],
+            $this->superAdmin,
+            'Verify full shell + soft preset',
+        );
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('data-design-style="claymorphism"', false)
+            ->assertSee('--brand-primary: #7c3aed', false)
+            ->assertSee('--brand-accent: #0891b2', false)
+            ->assertSee('id="erp-sidebar"', false)
+            ->assertSee('id="erp-topbar"', false)
+            ->assertSee('id="erp-form-modal-dialog"', false);
+
+        $superAdminRoutes = [
+            route('superadmin.index'),
+            route('superadmin.show', $this->company),
+            route('superadmin.studio.show', $this->company),
+            route('superadmin.activity'),
+            route('superadmin.system-status'),
+        ];
+
+        foreach ($superAdminRoutes as $url) {
+            $this->actingAs($this->superAdmin)->get($url)->assertOk();
+            $this->actingAs($this->admin)->get($url)->assertForbidden();
+        }
+    }
+
+    public function test_per_theme_css_and_js_bundles_exist_in_manifest_and_load_conditionally(): void
+    {
+        $manifestPath = public_path('build/manifest.json');
+        $this->assertFileExists($manifestPath);
+
+        /** @var array<string, array{file: string}> $manifest */
+        $manifest = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+
+        foreach (XUiTheme::DESIGN_STYLES as $style) {
+            $this->assertArrayHasKey("resources/css/themes/{$style}.css", $manifest);
+            $this->assertArrayHasKey("resources/js/themes/{$style}.js", $manifest);
+        }
+
+        // Unthemed company must NOT load any per-theme CSS/JS bundle.
+        $unthemedHtml = $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->getContent();
+        $this->assertStringNotContainsString($manifest['resources/css/themes/flat.css']['file'], (string) $unthemedHtml);
+
+        // Selecting 'flat' loads flat CSS + flat JS in both /dashboard and /login.
+        app(SuperAdminUiThemeService::class)->upsert(
+            $this->company,
+            ['design_style' => 'flat'],
+            $this->superAdmin,
+            'Load flat theme bundle',
+        );
+
+        $flatCss = $manifest['resources/css/themes/flat.css']['file'];
+        $flatJs = $manifest['resources/js/themes/flat.js']['file'];
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee($flatCss, false)
+            ->assertSee($flatJs, false);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee($flatCss, false)
+            ->assertSee($flatJs, false);
+    }
+
+    public function test_super_admin_can_configure_single_and_gradient_root_colors(): void
+    {
+        // Single custom color mode
+        $this->actingAs($this->superAdmin)
+            ->put(route('superadmin.studio.theme.update', $this->company), [
+                'theme_preset' => 'default',
+                'design_style' => 'flat',
+                'color_mode' => 'single',
+                'custom_primary_color' => '#e11d48',
+                'custom_accent_color' => '#0ea5e9',
+                'density' => 'comfortable',
+                'default_theme' => 'light',
+                'locale' => 'en',
+                'date_format' => 'd M Y',
+                'number_format' => '1,234.56',
+                'reason' => 'Apply single rose custom color',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('--brand-primary: #e11d48;', false)
+            ->assertSee('--brand-accent: #0ea5e9;', false)
+            ->assertDontSee('--brand-gradient:', false);
+
+        // Gradient custom color mode
+        $this->actingAs($this->superAdmin)
+            ->put(route('superadmin.studio.theme.update', $this->company), [
+                'theme_preset' => 'default',
+                'design_style' => 'claymorphism',
+                'color_mode' => 'gradient',
+                'gradient_from' => '#7c3aed',
+                'gradient_to' => '#06b6d4',
+                'gradient_angle' => '45deg',
+                'density' => 'comfortable',
+                'default_theme' => 'light',
+                'locale' => 'en',
+                'date_format' => 'd M Y',
+                'number_format' => '1,234.56',
+                'reason' => 'Apply violet-to-cyan gradient',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('--brand-primary: #7c3aed;', false)
+            ->assertSee('--brand-accent: #06b6d4;', false)
+            ->assertSee('--brand-gradient: linear-gradient(45deg, #7c3aed, #06b6d4);', false);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('--brand-gradient: linear-gradient(45deg, #7c3aed, #06b6d4);', false);
+
+        // Invalid hex rejected
+        $this->actingAs($this->superAdmin)
+            ->put(route('superadmin.studio.theme.update', $this->company), [
+                'theme_preset' => 'default',
+                'color_mode' => 'single',
+                'custom_primary_color' => 'not-a-hex',
+                'density' => 'comfortable',
+                'default_theme' => 'light',
+                'locale' => 'en',
+                'date_format' => 'd M Y',
+                'number_format' => '1,234.56',
+                'reason' => 'Bad hex test',
+            ])
+            ->assertSessionHasErrors('custom_primary_color');
     }
 }

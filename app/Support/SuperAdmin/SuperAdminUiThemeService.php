@@ -77,9 +77,10 @@ class SuperAdminUiThemeService
             return DB::transaction(function () use ($company, $data, $staged, $actor, $reason, $ip): XUiTheme {
                 $theme = XUiTheme::query()->firstOrNew(['company_id' => $company->id]);
                 $keys = [
-                    'theme_preset', 'design_style', 'density', 'default_theme', 'sidebar_collapsed_default',
-                    'login_headline', 'login_subtext', 'login_background_path', 'login_logo_path',
-                    'locale', 'date_format', 'number_format',
+                    'theme_preset', 'design_style', 'color_mode', 'custom_primary_color', 'custom_accent_color',
+                    'gradient_from', 'gradient_to', 'gradient_angle', 'density', 'default_theme',
+                    'sidebar_collapsed_default', 'login_headline', 'login_subtext', 'login_background_path',
+                    'login_logo_path', 'locale', 'date_format', 'number_format',
                 ];
                 $before = $theme->exists ? $theme->only($keys) : null;
 
@@ -115,6 +116,12 @@ class SuperAdminUiThemeService
                 $theme->fill([
                     'theme_preset' => (string) ($data['theme_preset'] ?? $theme->theme_preset ?? 'default'),
                     'design_style' => (string) ($data['design_style'] ?? $theme->design_style ?? 'default'),
+                    'color_mode' => (string) ($data['color_mode'] ?? $theme->color_mode ?? 'preset'),
+                    'custom_primary_color' => $this->nullIfEmpty($data['custom_primary_color'] ?? $theme->custom_primary_color),
+                    'custom_accent_color' => $this->nullIfEmpty($data['custom_accent_color'] ?? $theme->custom_accent_color),
+                    'gradient_from' => $this->nullIfEmpty($data['gradient_from'] ?? $theme->gradient_from),
+                    'gradient_to' => $this->nullIfEmpty($data['gradient_to'] ?? $theme->gradient_to),
+                    'gradient_angle' => (string) ($data['gradient_angle'] ?? $theme->gradient_angle ?? '135deg'),
                     'density' => (string) ($data['density'] ?? $theme->density ?? 'comfortable'),
                     'default_theme' => (string) ($data['default_theme'] ?? $theme->default_theme ?? 'light'),
                     'sidebar_collapsed_default' => $this->toBool($data['sidebar_collapsed_default'] ?? null, $theme->sidebar_collapsed_default ?? false),
@@ -155,6 +162,8 @@ class SuperAdminUiThemeService
         $checks = [
             'theme_preset' => XUiTheme::PRESETS,
             'design_style' => XUiTheme::DESIGN_STYLES,
+            'color_mode' => XUiTheme::COLOR_MODES,
+            'gradient_angle' => XUiTheme::GRADIENT_ANGLES,
             'density' => XUiTheme::DENSITIES,
             'default_theme' => XUiTheme::DEFAULT_THEMES,
             'locale' => XUiTheme::LOCALES,
@@ -169,6 +178,16 @@ class SuperAdminUiThemeService
 
             if (! in_array((string) $data[$key], $allowed, true)) {
                 throw new SuperAdminException("Unsupported value [{$data[$key]}] for {$key}.");
+            }
+        }
+
+        foreach (['custom_primary_color', 'custom_accent_color', 'gradient_from', 'gradient_to'] as $hexKey) {
+            if (! array_key_exists($hexKey, $data) || $data[$hexKey] === null || trim((string) $data[$hexKey]) === '') {
+                continue;
+            }
+
+            if (! preg_match('/^#[0-9a-fA-F]{6}$/', trim((string) $data[$hexKey]))) {
+                throw new SuperAdminException("Color {$hexKey} must be a 6-digit hex code like #4f46e5.");
             }
         }
     }

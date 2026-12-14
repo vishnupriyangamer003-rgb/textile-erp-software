@@ -337,6 +337,12 @@ class StudioController extends Controller
         $validated = $request->validate([
             'theme_preset' => ['required', Rule::in(XUiTheme::PRESETS)],
             'design_style' => ['nullable', 'string', Rule::in(XUiTheme::DESIGN_STYLES)],
+            'color_mode' => ['nullable', 'string', Rule::in(XUiTheme::COLOR_MODES)],
+            'custom_primary_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'custom_accent_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'gradient_from' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'gradient_to' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'gradient_angle' => ['nullable', 'string', Rule::in(XUiTheme::GRADIENT_ANGLES)],
             'density' => ['required', Rule::in(XUiTheme::DENSITIES)],
             'default_theme' => ['required', Rule::in(XUiTheme::DEFAULT_THEMES)],
             'sidebar_collapsed_default' => ['nullable', 'boolean'],

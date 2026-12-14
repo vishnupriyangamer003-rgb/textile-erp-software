@@ -72,7 +72,17 @@
         })();
     </script>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @php
+        $viteEntries = ['resources/css/app.css', 'resources/js/app.js'];
+        if ($uiTheme['exists']) {
+            $themeStyleKey = in_array($uiTheme['design_style'] ?? 'default', \App\Models\SuperAdmin\XUiTheme::DESIGN_STYLES, true)
+                ? $uiTheme['design_style']
+                : 'default';
+            $viteEntries[] = "resources/css/themes/{$themeStyleKey}.css";
+            $viteEntries[] = "resources/js/themes/{$themeStyleKey}.js";
+        }
+    @endphp
+    @vite($viteEntries)
 
     @php
         $studioBranding = app(\App\Support\SuperAdmin\SuperAdminStudioResolver::class)->forCompany(
@@ -105,6 +115,9 @@
             :root {
                 --brand-primary: {{ erp_brand_primary() }};
                 --brand-accent: {{ erp_brand_accent() }};
+                @if ($brandGradient = erp_brand_gradient())
+                --brand-gradient: {{ $brandGradient }};
+                @endif
                 --font-ui: {!! config("superadmin.ui_theme_presets.{$uiTheme['theme_preset']}.font") ?: "'Inter', ui-sans-serif, system-ui, sans-serif" !!};
                 --density-row: {{ $uiTheme['density'] === 'compact' ? '0.375rem' : '0.75rem' }};
                 --swal2-confirm-button-background-color: var(--brand-primary);
@@ -120,7 +133,7 @@
     <div id="erp-main" class="flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out lg:pl-64">
 
         {{-- Top bar --}}
-        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-surface-line bg-surface-card/85 px-4 backdrop-blur lg:px-6">
+        <header id="erp-topbar" class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-surface-line bg-surface-card/85 px-4 backdrop-blur lg:px-6">
 
             <button type="button"
                     class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-surface-line/80 bg-surface-card text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"

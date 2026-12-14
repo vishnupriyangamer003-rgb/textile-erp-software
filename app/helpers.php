@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Company;
+use App\Models\SuperAdmin\XUiTheme;
 use App\Support\CurrentCompany;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
 use App\Support\SuperAdmin\SuperAdminException;
@@ -114,8 +115,18 @@ if (! function_exists('erp_brand_primary')) {
     function erp_brand_primary(?int $companyId = null): string
     {
         $companyId ??= erp_theme_company_id();
+        $theme = app(SuperAdminUiThemeResolver::class)->forCompany($companyId);
+        $colorMode = $theme['color_mode'] ?? 'preset';
+
+        if ($colorMode === 'single' && ! empty($theme['custom_primary_color'])) {
+            return (string) $theme['custom_primary_color'];
+        }
+        if ($colorMode === 'gradient' && ! empty($theme['gradient_from'])) {
+            return (string) $theme['gradient_from'];
+        }
+
         $branding = app(SuperAdminStudioResolver::class)->forCompany($companyId)['branding'] ?? [];
-        $presetKey = app(SuperAdminUiThemeResolver::class)->forCompany($companyId)['theme_preset'] ?? 'default';
+        $presetKey = $theme['theme_preset'] ?? 'default';
         $preset = config("superadmin.ui_theme_presets.{$presetKey}") ?: config('superadmin.ui_theme_presets.default');
 
         return $branding['primary_color'] ?? $preset['primary'] ?? '#4f46e5';
@@ -129,11 +140,43 @@ if (! function_exists('erp_brand_accent')) {
     function erp_brand_accent(?int $companyId = null): string
     {
         $companyId ??= erp_theme_company_id();
+        $theme = app(SuperAdminUiThemeResolver::class)->forCompany($companyId);
+        $colorMode = $theme['color_mode'] ?? 'preset';
+
+        if ($colorMode === 'single' && ! empty($theme['custom_accent_color'])) {
+            return (string) $theme['custom_accent_color'];
+        }
+        if ($colorMode === 'gradient' && ! empty($theme['gradient_to'])) {
+            return (string) $theme['gradient_to'];
+        }
+
         $branding = app(SuperAdminStudioResolver::class)->forCompany($companyId)['branding'] ?? [];
-        $presetKey = app(SuperAdminUiThemeResolver::class)->forCompany($companyId)['theme_preset'] ?? 'default';
+        $presetKey = $theme['theme_preset'] ?? 'default';
         $preset = config("superadmin.ui_theme_presets.{$presetKey}") ?: config('superadmin.ui_theme_presets.default');
 
         return $branding['accent_color'] ?? $preset['accent'] ?? '#0d9488';
+    }
+}
+
+if (! function_exists('erp_brand_gradient')) {
+    /**
+     * Effective CSS linear-gradient when color_mode === 'gradient', or null.
+     */
+    function erp_brand_gradient(?int $companyId = null): ?string
+    {
+        $companyId ??= erp_theme_company_id();
+        $theme = app(SuperAdminUiThemeResolver::class)->forCompany($companyId);
+        if (($theme['color_mode'] ?? 'preset') !== 'gradient') {
+            return null;
+        }
+
+        $from = ! empty($theme['gradient_from']) ? (string) $theme['gradient_from'] : erp_brand_primary($companyId);
+        $to = ! empty($theme['gradient_to']) ? (string) $theme['gradient_to'] : erp_brand_accent($companyId);
+        $angle = in_array($theme['gradient_angle'] ?? '135deg', XUiTheme::GRADIENT_ANGLES, true)
+            ? (string) $theme['gradient_angle']
+            : '135deg';
+
+        return "linear-gradient({$angle}, {$from}, {$to})";
     }
 }
 

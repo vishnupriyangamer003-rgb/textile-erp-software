@@ -1,0 +1,82 @@
+/* ------------------------------------------------------------------
+   Theme: Claymorphism (3D Tactile Inflated Clay)
+   Pastel tinted canvas, chunky 24px rounded cards, dual outer + inner
+   clay shadows, pill-shaped buttons, buoyant hover lift.
+------------------------------------------------------------------- */
+html[data-design-style="claymorphism"] {
+    --surface-base: 238 242 255;
+    --surface-card: 255 255 255;
+    --surface-muted: 231 236 254;
+    --surface-line: 199 210 254;
+}
+
+html.dark[data-design-style="claymorphism"] {
+    --surface-base: 16 20 40;
+    --surface-card: 26 33 62;
+    --surface-muted: 35 44 82;
+    --surface-line: 55 69 118;
+}
+
+html[data-design-style="claymorphism"] .erp-card,
+html[data-design-style="claymorphism"] .kpi,
+html[data-design-style="claymorphism"] #erp-form-modal-dialog,
+html[data-design-style="claymorphism"] #theme-customize-modal-dialog,
+html[data-design-style="claymorphism"] #studio-tab-bar,
+html[data-design-style="claymorphism"] .auth-card {
+    border-radius: 1.5rem !important;
+    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    box-shadow:
+        12px 12px 26px rgba(30, 41, 59, 0.1),
+        -6px -6px 18px rgba(255, 255, 255, 0.9),
+        inset -4px -4px 10px rgba(30, 41, 59, 0.06),
+        inset 4px 4px 10px rgba(255, 255, 255, 0.8) !important;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+
+html.dark[data-design-style="claymorphism"] .erp-card,
+html.dark[data-design-style="claymorphism"] .kpi,
+html.dark[data-design-style="claymorphism"] #erp-form-modal-dialog,
+html.dark[data-design-style="claymorphism"] #theme-customize-modal-dialog,
+html.dark[data-design-style="claymorphism"] #studio-tab-bar,
+html.dark[data-design-style="claymorphism"] .auth-card {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    box-shadow:
+        12px 14px 28px rgba(0, 0, 0, 0.52),
+        -4px -4px 14px rgba(255, 255, 255, 0.04),
+        inset -4px -4px 10px rgba(0, 0, 0, 0.36),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-design-style="claymorphism"] .kpi:hover {
+    transform: translateY(-3px);
+}
+
+html[data-design-style="claymorphism"] #erp-sidebar {
+    border-right: 0 !important;
+    box-shadow: 10px 0 28px rgba(30, 41, 59, 0.08) !important;
+}
+
+html[data-design-style="claymorphism"] #erp-topbar {
+    border-bottom: 0 !important;
+    box-shadow: 0 8px 22px rgba(30, 41, 59, 0.06) !important;
+}
+
+html[data-design-style="claymorphism"] .btn,
+html[data-design-style="claymorphism"] .btn-primary,
+html[data-design-style="claymorphism"] .btn-secondary,
+html[data-design-style="claymorphism"] .btn-danger {
+    border-radius: 9999px !important;
+    box-shadow:
+        5px 7px 16px rgba(15, 23, 42, 0.16),
+        inset -2px -2px 6px rgba(0, 0, 0, 0.14),
+        inset 2px 2px 6px rgba(255, 255, 255, 0.36) !important;
+}
+
+html[data-design-style="claymorphism"] .field {
+    border-radius: 1rem !important;
+    box-shadow: inset 2px 3px 7px rgba(15, 23, 42, 0.07) !important;
+}
+
+html[data-design-style="claymorphism"] .nav-item {
+    border-radius: 1rem !important;
+}

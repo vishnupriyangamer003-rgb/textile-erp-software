@@ -178,6 +178,7 @@
        utilities live in the utilities layer and still win on interaction. */
     .btn-primary {
         background-color: var(--brand-primary, var(--studio-primary, #4f46e5));
+        background-image: var(--brand-gradient, none);
     }
 
     .btn-secondary {
@@ -276,7 +277,28 @@
     }
 
     .nav-item.is-active {
-        @apply bg-brand-600/10 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300;
+        background-color: color-mix(in srgb, var(--brand-primary, var(--studio-primary, #4f46e5)) 12%, transparent);
+        color: var(--brand-primary, var(--studio-primary, #4338ca));
+    }
+
+    .dark .nav-item.is-active {
+        background-color: color-mix(in srgb, var(--brand-primary, var(--studio-primary, #6366f1)) 20%, transparent);
+        color: color-mix(in srgb, var(--brand-primary, var(--studio-primary, #818cf8)) 45%, #ffffff);
+    }
+
+    .brand-badge {
+        background: var(--brand-gradient, linear-gradient(
+            135deg,
+            var(--brand-primary, var(--studio-primary, #6366f1)),
+            var(--brand-accent, var(--studio-accent, #4338ca))
+        ));
+    }
+
+    .studio-tab-active {
+        background-color: var(--brand-primary, var(--studio-primary, #4f46e5));
+        background-image: var(--brand-gradient, none);
+        border-color: var(--brand-primary, var(--studio-primary, #4f46e5));
+        color: #ffffff;
     }
 
     .nav-item.is-disabled {
@@ -360,7 +382,12 @@
     /* ---------------- Forms ---------------- */
     .field {
         @apply block w-full rounded-lg border-surface-line bg-surface-card text-sm text-surface-ink
-               placeholder:text-surface-soft/70 focus:border-brand-500 focus:ring-brand-500/40;
+               placeholder:text-surface-soft/70;
+    }
+
+    .field:focus {
+        border-color: var(--brand-primary, var(--studio-primary, #6366f1));
+        --tw-ring-color: color-mix(in srgb, var(--brand-primary, var(--studio-primary, #6366f1)) 38%, transparent);
     }
 
     .field-label {
@@ -401,7 +428,12 @@
 
     .kpi::before {
         content: '';
-        @apply absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-500 to-brand-300 opacity-70;
+        @apply absolute inset-x-0 top-0 h-1 opacity-80;
+        background: var(--brand-gradient, linear-gradient(
+            to right,
+            var(--brand-primary, var(--studio-primary, #6366f1)),
+            var(--brand-accent, var(--studio-accent, #a5b4fc))
+        ));
     }
 
     /* ---------------- Auth shell — asymmetric split & weave ---------------- */
@@ -770,6 +802,139 @@ body.font-sans {
 
 [data-design-style="dimensional"] .btn-primary {
     box-shadow:
-        0 4px 12px -2px rgba(79, 70, 229, 0.38),
+        0 4px 12px -2px color-mix(in srgb, var(--brand-primary, var(--studio-primary, #4f46e5)) 42%, transparent),
         inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* 5. FULL-SHELL EXTENSIONS (Sidebar, Topbar, Modals, Tables, Auth & Studio Tabs) */
+
+/* Flat Design shell */
+[data-design-style="flat"] #erp-sidebar {
+    border-right-width: 2px;
+    box-shadow: none !important;
+}
+
+[data-design-style="flat"] #erp-topbar {
+    border-bottom-width: 2px;
+    box-shadow: none !important;
+    backdrop-filter: none;
+}
+
+[data-design-style="flat"] #erp-form-modal-dialog,
+[data-design-style="flat"] #theme-customize-modal-dialog,
+[data-design-style="flat"] #studio-tab-bar,
+[data-design-style="flat"] .auth-card {
+    border-radius: 0.375rem;
+    border-width: 2px;
+    box-shadow: none !important;
+    backdrop-filter: none;
+}
+
+[data-design-style="flat"] .erp-table thead th {
+    border-bottom-width: 2px;
+}
+
+/* Claymorphism shell */
+[data-design-style="claymorphism"] #erp-sidebar {
+    border-right-color: rgba(255, 255, 255, 0.65);
+    box-shadow: 8px 0 24px rgba(15, 23, 42, 0.06);
+}
+
+.dark[data-design-style="claymorphism"] #erp-sidebar,
+.dark [data-design-style="claymorphism"] #erp-sidebar {
+    border-right-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.38);
+}
+
+[data-design-style="claymorphism"] #erp-topbar {
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+[data-design-style="claymorphism"] #erp-form-modal-dialog,
+[data-design-style="claymorphism"] #theme-customize-modal-dialog,
+[data-design-style="claymorphism"] .auth-card {
+    border-radius: 1.5rem;
+    box-shadow:
+        12px 14px 30px rgba(15, 23, 42, 0.14),
+        inset -3px -3px 10px rgba(15, 23, 42, 0.05),
+        inset 3px 3px 10px rgba(255, 255, 255, 0.72);
+}
+
+.dark[data-design-style="claymorphism"] #erp-form-modal-dialog,
+.dark[data-design-style="claymorphism"] #theme-customize-modal-dialog,
+.dark[data-design-style="claymorphism"] .auth-card {
+    box-shadow:
+        12px 14px 32px rgba(0, 0, 0, 0.55),
+        inset -3px -3px 10px rgba(0, 0, 0, 0.38),
+        inset 2px 2px 8px rgba(255, 255, 255, 0.06);
+}
+
+[data-design-style="claymorphism"] #studio-tab-bar {
+    border-radius: 1.375rem;
+    box-shadow:
+        6px 6px 16px rgba(15, 23, 42, 0.07),
+        inset 2px 2px 6px rgba(255, 255, 255, 0.65);
+}
+
+/* Soft UI Evolution shell */
+[data-design-style="soft_ui"] #erp-sidebar {
+    box-shadow: 6px 0 16px rgba(15, 23, 42, 0.05);
+}
+
+[data-design-style="soft_ui"] #erp-topbar {
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+}
+
+[data-design-style="soft_ui"] #erp-form-modal-dialog,
+[data-design-style="soft_ui"] #theme-customize-modal-dialog,
+[data-design-style="soft_ui"] #studio-tab-bar,
+[data-design-style="soft_ui"] .auth-card {
+    border-radius: 1.125rem;
+    box-shadow:
+        8px 8px 20px rgba(15, 23, 42, 0.09),
+        -6px -6px 16px rgba(255, 255, 255, 0.78);
+}
+
+.dark[data-design-style="soft_ui"] #erp-form-modal-dialog,
+.dark[data-design-style="soft_ui"] #theme-customize-modal-dialog,
+.dark[data-design-style="soft_ui"] #studio-tab-bar,
+.dark[data-design-style="soft_ui"] .auth-card {
+    box-shadow:
+        8px 8px 22px rgba(0, 0, 0, 0.48),
+        -4px -4px 12px rgba(255, 255, 255, 0.03);
+}
+
+/* Dimensional Layering shell */
+[data-design-style="dimensional"] #erp-sidebar {
+    background-color: rgb(var(--surface-card) / 0.92);
+    backdrop-filter: blur(12px);
+    box-shadow: 6px 0 24px -6px rgba(15, 23, 42, 0.1);
+}
+
+[data-design-style="dimensional"] #erp-topbar {
+    background-color: rgb(var(--surface-card) / 0.82);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.08);
+}
+
+[data-design-style="dimensional"] #erp-form-modal-dialog,
+[data-design-style="dimensional"] #theme-customize-modal-dialog,
+[data-design-style="dimensional"] #studio-tab-bar,
+[data-design-style="dimensional"] .auth-card {
+    border-radius: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(14px);
+    box-shadow:
+        0 8px 20px -4px rgba(15, 23, 42, 0.12),
+        0 24px 48px -12px rgba(15, 23, 42, 0.22);
+}
+
+.dark[data-design-style="dimensional"] #erp-form-modal-dialog,
+.dark[data-design-style="dimensional"] #theme-customize-modal-dialog,
+.dark[data-design-style="dimensional"] #studio-tab-bar,
+.dark[data-design-style="dimensional"] .auth-card {
+    border-top-color: rgba(255, 255, 255, 0.16);
+    box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.45),
+        0 24px 48px -10px rgba(0, 0, 0, 0.65);
 }

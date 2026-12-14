@@ -16,7 +16,8 @@
          @click="$store.formModal.close()"></div>
 
     {{-- Dialog panel --}}
-    <div class="relative z-10 flex w-full flex-col overflow-hidden rounded-2xl border border-surface-line bg-surface-card text-surface-ink shadow-pop transition-all"
+    <div id="erp-form-modal-dialog"
+         class="relative z-10 flex w-full flex-col overflow-hidden rounded-2xl border border-surface-line bg-surface-card text-surface-ink shadow-pop transition-all"
          :class="{
              'max-w-xl': $store.formModal.size === 'xl',
              'max-w-2xl': $store.formModal.size === '2xl',

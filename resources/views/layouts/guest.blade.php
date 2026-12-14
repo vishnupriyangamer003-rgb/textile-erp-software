@@ -40,7 +40,17 @@
         </script>
 
         <!-- Scripts -->
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @php
+            $viteEntries = ['resources/css/app.css', 'resources/js/app.js'];
+            if ($uiTheme['exists']) {
+                $themeStyleKey = in_array($uiTheme['design_style'] ?? 'default', \App\Models\SuperAdmin\XUiTheme::DESIGN_STYLES, true)
+                    ? $uiTheme['design_style']
+                    : 'default';
+                $viteEntries[] = "resources/css/themes/{$themeStyleKey}.css";
+                $viteEntries[] = "resources/js/themes/{$themeStyleKey}.js";
+            }
+        @endphp
+        @vite($viteEntries)
 
         {{-- Phase 29 — company theme block (CSS custom properties only; see
              layouts/app.blade.php). Emitted only when a theme row exists.
@@ -51,6 +61,9 @@
                 :root {
                     --brand-primary: {{ erp_brand_primary() }};
                     --brand-accent: {{ erp_brand_accent() }};
+                    @if ($brandGradient = erp_brand_gradient())
+                    --brand-gradient: {{ $brandGradient }};
+                    @endif
                     --font-ui: {!! config("superadmin.ui_theme_presets.{$uiTheme['theme_preset']}.font") ?: "'Inter', ui-sans-serif, system-ui, sans-serif" !!};
                     --density-row: {{ $uiTheme['density'] === 'compact' ? '0.375rem' : '0.75rem' }};
                     --swal2-confirm-button-background-color: var(--brand-primary);

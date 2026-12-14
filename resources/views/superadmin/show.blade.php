@@ -258,7 +258,7 @@
             </div>
 
             @if ($errors->any())
-                <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700">
+                <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300">
                     <ul class="list-inside list-disc space-y-1">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -390,7 +390,7 @@
             </p>
 
             @if ($errors->any())
-                <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700">
+                <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300">
                     <ul class="list-inside list-disc space-y-1">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -536,7 +536,7 @@
                 @endif
 
                 @if (! empty($controls['manual_overrides']['modules']) || ! empty($controls['manual_overrides']['limits']))
-                    <p class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    <p class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
                         Manual override wins for:
                         @if (! empty($controls['manual_overrides']['modules']))
                             modules <strong>{{ implode(', ', $controls['manual_overrides']['modules']) }}</strong>
@@ -827,7 +827,7 @@
         <div class="grid gap-6 lg:grid-cols-2">
             <div>
                 @if ($isSuspended)
-                    <div class="mb-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                    <div class="mb-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300">
                         <strong>Suspended</strong>
                         @if ($company->suspended_at)
                             since {{ $company->suspended_at->format('Y-m-d H:i') }}

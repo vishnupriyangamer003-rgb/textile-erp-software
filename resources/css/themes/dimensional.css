@@ -1,0 +1,73 @@
+/* ------------------------------------------------------------------
+   Theme: Dimensional Layering (Multi-Plane Z-Axis Depth)
+   Atmospheric canvas, frosted glassmorphic planes, crisp top-edge
+   light catch, and 4 distinct Z-axis elevation tiers.
+------------------------------------------------------------------- */
+html[data-design-style="dimensional"] {
+    --surface-base: 236 242 250;
+    --surface-card: 255 255 255;
+    --surface-muted: 241 246 253;
+    --surface-line: 214 224 238;
+}
+
+html.dark[data-design-style="dimensional"] {
+    --surface-base: 8 13 28;
+    --surface-card: 17 24 44;
+    --surface-muted: 26 36 62;
+    --surface-line: 45 60 92;
+}
+
+html[data-design-style="dimensional"] #erp-sidebar {
+    background-color: rgb(var(--surface-card) / 0.9) !important;
+    backdrop-filter: blur(14px);
+    box-shadow: 8px 0 28px -6px rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-design-style="dimensional"] #erp-topbar {
+    background-color: rgb(var(--surface-card) / 0.8) !important;
+    backdrop-filter: blur(16px);
+    border-bottom-color: rgba(255, 255, 255, 0.65);
+    box-shadow: 0 6px 22px -4px rgba(15, 23, 42, 0.09) !important;
+}
+
+html[data-design-style="dimensional"] .erp-card,
+html[data-design-style="dimensional"] #studio-tab-bar {
+    border-radius: 0.9rem !important;
+    background-color: rgb(var(--surface-card) / 0.88) !important;
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow:
+        0 2px 4px rgba(15, 23, 42, 0.06),
+        0 12px 28px -6px rgba(15, 23, 42, 0.13) !important;
+}
+
+html[data-design-style="dimensional"] .kpi,
+html[data-design-style="dimensional"] #erp-form-modal-dialog,
+html[data-design-style="dimensional"] #theme-customize-modal-dialog,
+html[data-design-style="dimensional"] .auth-card {
+    border-radius: 1rem !important;
+    background-color: rgb(var(--surface-card) / 0.94) !important;
+    backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(255, 255, 255, 0.9) !important;
+    box-shadow:
+        0 6px 14px -3px rgba(15, 23, 42, 0.09),
+        0 22px 44px -12px rgba(15, 23, 42, 0.2) !important;
+}
+
+html.dark[data-design-style="dimensional"] .erp-card,
+html.dark[data-design-style="dimensional"] .kpi,
+html.dark[data-design-style="dimensional"] #erp-form-modal-dialog,
+html.dark[data-design-style="dimensional"] #theme-customize-modal-dialog,
+html.dark[data-design-style="dimensional"] #studio-tab-bar,
+html.dark[data-design-style="dimensional"] .auth-card {
+    border-top-color: rgba(255, 255, 255, 0.16) !important;
+    box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.4),
+        0 22px 46px -10px rgba(0, 0, 0, 0.62) !important;
+}
+
+html[data-design-style="dimensional"] .btn-primary {
+    box-shadow:
+        0 6px 16px -3px color-mix(in srgb, var(--brand-primary, var(--studio-primary, #4f46e5)) 44%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
