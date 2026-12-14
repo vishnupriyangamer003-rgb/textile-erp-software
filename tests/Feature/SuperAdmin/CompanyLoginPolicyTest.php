@@ -103,7 +103,7 @@ class CompanyLoginPolicyTest extends TestCase
             ->assertSee('A user who types the wrong password')
             ->assertSee('is locked out for')
             ->assertSee('Save login policy')
-            ->assertSee('x_control_audits');
+            ->assertSee('platform activity log');
     }
 
     // ------------------------------------------------------------- 26.4 writer
