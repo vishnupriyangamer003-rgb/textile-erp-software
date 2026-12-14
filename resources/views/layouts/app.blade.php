@@ -115,6 +115,9 @@
             :root {
                 --brand-primary: {{ erp_brand_primary() }};
                 --brand-accent: {{ erp_brand_accent() }};
+                @if ($brandGradient = erp_brand_gradient())
+                --brand-gradient: {{ $brandGradient }};
+                @endif
                 --font-ui: {!! config("superadmin.ui_theme_presets.{$uiTheme['theme_preset']}.font") ?: "'Inter', ui-sans-serif, system-ui, sans-serif" !!};
                 --density-row: {{ $uiTheme['density'] === 'compact' ? '0.375rem' : '0.75rem' }};
                 --swal2-confirm-button-background-color: var(--brand-primary);

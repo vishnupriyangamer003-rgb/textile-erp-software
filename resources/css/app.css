@@ -178,6 +178,7 @@
        utilities live in the utilities layer and still win on interaction. */
     .btn-primary {
         background-color: var(--brand-primary, var(--studio-primary, #4f46e5));
+        background-image: var(--brand-gradient, none);
     }
 
     .btn-secondary {
@@ -286,15 +287,16 @@
     }
 
     .brand-badge {
-        background: linear-gradient(
+        background: var(--brand-gradient, linear-gradient(
             135deg,
             var(--brand-primary, var(--studio-primary, #6366f1)),
             var(--brand-accent, var(--studio-accent, #4338ca))
-        );
+        ));
     }
 
     .studio-tab-active {
         background-color: var(--brand-primary, var(--studio-primary, #4f46e5));
+        background-image: var(--brand-gradient, none);
         border-color: var(--brand-primary, var(--studio-primary, #4f46e5));
         color: #ffffff;
     }
@@ -427,11 +429,11 @@
     .kpi::before {
         content: '';
         @apply absolute inset-x-0 top-0 h-1 opacity-80;
-        background: linear-gradient(
+        background: var(--brand-gradient, linear-gradient(
             to right,
             var(--brand-primary, var(--studio-primary, #6366f1)),
             var(--brand-accent, var(--studio-accent, #a5b4fc))
-        );
+        ));
     }
 
     /* ---------------- Auth shell — asymmetric split & weave ---------------- */

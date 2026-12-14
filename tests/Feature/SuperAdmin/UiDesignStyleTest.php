@@ -277,4 +277,77 @@ class UiDesignStyleTest extends TestCase
             ->assertSee($flatCss, false)
             ->assertSee($flatJs, false);
     }
+
+    public function test_super_admin_can_configure_single_and_gradient_root_colors(): void
+    {
+        // Single custom color mode
+        $this->actingAs($this->superAdmin)
+            ->put(route('superadmin.studio.theme.update', $this->company), [
+                'theme_preset' => 'default',
+                'design_style' => 'flat',
+                'color_mode' => 'single',
+                'custom_primary_color' => '#e11d48',
+                'custom_accent_color' => '#0ea5e9',
+                'density' => 'comfortable',
+                'default_theme' => 'light',
+                'locale' => 'en',
+                'date_format' => 'd M Y',
+                'number_format' => '1,234.56',
+                'reason' => 'Apply single rose custom color',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('--brand-primary: #e11d48;', false)
+            ->assertSee('--brand-accent: #0ea5e9;', false)
+            ->assertDontSee('--brand-gradient:', false);
+
+        // Gradient custom color mode
+        $this->actingAs($this->superAdmin)
+            ->put(route('superadmin.studio.theme.update', $this->company), [
+                'theme_preset' => 'default',
+                'design_style' => 'claymorphism',
+                'color_mode' => 'gradient',
+                'gradient_from' => '#7c3aed',
+                'gradient_to' => '#06b6d4',
+                'gradient_angle' => '45deg',
+                'density' => 'comfortable',
+                'default_theme' => 'light',
+                'locale' => 'en',
+                'date_format' => 'd M Y',
+                'number_format' => '1,234.56',
+                'reason' => 'Apply violet-to-cyan gradient',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('--brand-primary: #7c3aed;', false)
+            ->assertSee('--brand-accent: #06b6d4;', false)
+            ->assertSee('--brand-gradient: linear-gradient(45deg, #7c3aed, #06b6d4);', false);
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('--brand-gradient: linear-gradient(45deg, #7c3aed, #06b6d4);', false);
+
+        // Invalid hex rejected
+        $this->actingAs($this->superAdmin)
+            ->put(route('superadmin.studio.theme.update', $this->company), [
+                'theme_preset' => 'default',
+                'color_mode' => 'single',
+                'custom_primary_color' => 'not-a-hex',
+                'density' => 'comfortable',
+                'default_theme' => 'light',
+                'locale' => 'en',
+                'date_format' => 'd M Y',
+                'number_format' => '1,234.56',
+                'reason' => 'Bad hex test',
+            ])
+            ->assertSessionHasErrors('custom_primary_color');
+    }
 }
