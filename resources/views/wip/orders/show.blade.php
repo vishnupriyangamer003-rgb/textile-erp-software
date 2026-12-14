@@ -398,7 +398,10 @@
                      own bucket — tracked INDEPENDENTLY from good WIP
                      (doc §12.4), never folded into the good column. --}}
                 @can('wip.create')
-                    <x-card title="Record a rejection / rework / scrap"
+                    <x-card title="Record a rejection / rework / scrap">
+                <p class="mb-3 text-sm text-surface-soft">
+                    A <x-help-tip term="Rework" /> and a <x-help-tip term="Scrap" /> are two different decisions — both need a reason, and only scrap is written off for good.
+                </p>
                             subtitle="Rejected, reworked and scrapped lots are tracked independently from good WIP (doc §12.4) — every decision gets its own row, its own bucket and a mandatory reason.">
                         <form method="post" action="{{ route('wip.rejections.store', $order) }}" class="space-y-4">
                             @csrf

@@ -51,6 +51,10 @@
         :tone="$isDraft ? 'info' : 'success'"
     />
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        Any quantity this inspection holds becomes a <x-help-tip term="QA hold" /> — it leaves stock undecided until the Hold Workbench releases, reworks or rejects it.
+    </p>
+
     {{-- The direct lot link, in both directions. --}}
     <div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-surface-soft">
         <span class="pill @class(['pill-success' => $inspection->status === 'completed', 'pill-neutral' => $isDraft])">

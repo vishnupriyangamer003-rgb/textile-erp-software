@@ -26,6 +26,10 @@
                hint="On-hand stays put — releasing puts it back" icon="sliders" accent="production" />
     </div>
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        A <x-help-tip term="Reservation" /> shrinks Available only — On hand never moves, so a promise can always be released.
+    </p>
+
     <x-card :pad="false">
         <div class="border-b border-surface-line p-4">
             <form method="get" class="flex flex-wrap items-center gap-2">

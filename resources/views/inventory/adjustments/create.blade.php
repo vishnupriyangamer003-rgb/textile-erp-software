@@ -12,6 +12,9 @@
         <form method="post" action="{{ route('inventory.adjustments.store') }}">
             @csrf
             <x-card title="Correction">
+                <p class="mb-4 text-sm text-surface-soft">
+                    A <x-help-tip term="Correction" /> posts a new stock row with your reason — past balances are never edited.
+                </p>
                 <div class="grid gap-5 sm:grid-cols-2">
                     <div class="sm:col-span-2">
                         <label class="input-label" for="product_id">Product <span class="text-rose-500">*</span></label>

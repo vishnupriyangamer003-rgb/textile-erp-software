@@ -14,6 +14,10 @@
 
     @include('formulas._tabs')
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        Each <x-help-tip term="Effective window" /> decides which approved version resolves on the day you cost a job — outside it the previous approved version still applies.
+    </p>
+
     <x-card :pad="false">
         @if ($formulas->isEmpty())
             <x-empty

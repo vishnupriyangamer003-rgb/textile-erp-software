@@ -1,7 +1,12 @@
 @props([
     'term',
-    'meaning',
+    'meaning' => null,
 ])
+
+@php
+    // Phase 33.3: fall back to the shared glossary so wording lives in one place.
+    $meaning ??= config('textile-terms.'.str($term)->slug()->toString());
+@endphp
 
 <span x-data="{ open: false }" class="relative inline-flex items-center">
     <button

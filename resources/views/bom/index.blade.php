@@ -12,6 +12,10 @@
         </x-slot>
     </x-page-header>
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        An <x-help-tip term="BOM explosion" /> breaks a bill down into every raw material, quantity and unit an order will need — costed with or without substitutions.
+    </p>
+
     @include('formulas._tabs')
 
     <x-card :pad="false">

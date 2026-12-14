@@ -20,6 +20,10 @@
         tone="info"
     />
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        A <x-help-tip term="Stage" /> is one step of the route — orders snapshot the whole sequence at creation, so later edits only touch future orders.
+    </p>
+
     @php
         $appliesLabel = match ($productionRoute->applies_to) {
             \App\Models\ProductionRoute::APPLIES_VARIANT => 'Variant: '.($productionRoute->variant?->sku ?? '—'),

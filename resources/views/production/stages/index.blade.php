@@ -8,6 +8,10 @@
         </x-slot>
     </x-page-header>
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        A <x-help-tip term="Stage" /> is one step of the manufacturing route — each new order snapshots the current list, so later edits only touch future orders.
+    </p>
+
     @include('production._tabs')
 
     <div class="grid gap-6 lg:grid-cols-3">

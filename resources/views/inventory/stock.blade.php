@@ -52,9 +52,9 @@
                         <th>Variant</th>
                         <th>Godown</th>
                         <th>Location</th>
-                        <th class="text-right">On hand</th>
-                        <th class="text-right">Reserved</th>
-                        <th class="text-right">Available</th>
+                        <th class="text-right">On hand <x-help-tip term="On hand" /></th>
+                        <th class="text-right">Reserved <x-help-tip term="Reserved" /></th>
+                        <th class="text-right">Available <x-help-tip term="Available" /></th>
                     </tr>
                     </thead>
                     <tbody>

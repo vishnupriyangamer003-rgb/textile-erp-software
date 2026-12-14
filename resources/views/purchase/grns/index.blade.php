@@ -14,6 +14,10 @@
 
     @include('purchase._tabs')
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        Each <x-help-tip term="GRN" /> records what arrived, what was accepted and what went to quality hold — package birth happens right here.
+    </p>
+
     <x-card :pad="false">
         <div class="border-b border-surface-line p-4">
             <form method="get" class="flex flex-wrap items-center gap-2">

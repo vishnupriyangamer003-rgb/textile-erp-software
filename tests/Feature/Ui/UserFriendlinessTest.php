@@ -76,6 +76,52 @@ class UserFriendlinessTest extends TestCase
     }
 
     /**
+     * 33.3 — the textile glossary reaches the pages where the terms first appear.
+     *
+     * Every tip resolves its wording from config/textile-terms.php, so the test
+     * asserts the shared meaning text, not a copy of it.
+     */
+    public function test_textile_glossary_tips_render_on_the_real_screens(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $manager = User::query()->where('username', 'root')->firstOrFail();
+        $this->actingAs($manager);
+
+        $onHand = (string) config('textile-terms.on-hand');
+        $qaHold = (string) config('textile-terms.qa-hold');
+        $wastage = (string) config('textile-terms.wastage');
+        $grn = (string) config('textile-terms.grn');
+        $trace = (string) config('textile-terms.traceability');
+
+        $this->get(route('inventory.stock.index'))
+            ->assertOk()
+            ->assertSee('Explain On hand')
+            ->assertSee(e($onHand));
+
+        $this->get(route('quality.holds.index'))
+            ->assertOk()
+            ->assertSee('Explain QA hold')
+            ->assertSee(e($qaHold));
+
+        $this->get(route('purchase.grns.index'))
+            ->assertOk()
+            ->assertSee('Explain GRN')
+            ->assertSee(e($grn));
+
+        $productionOrder = ProductionOrder::query()->where('order_number', 'MO-000001')->firstOrFail();
+        $this->get(route('production.orders.show', $productionOrder))
+            ->assertOk()
+            ->assertSee('Explain Wastage')
+            ->assertSee(e($wastage));
+
+        $this->get(route('packages.trace', InventoryPackage::query()->firstOrFail()))
+            ->assertOk()
+            ->assertSee('Explain Traceability')
+            ->assertSee(e($trace));
+    }
+
+    /**
      * @return array<int, array{0: string, 1: string, 2: string|null}>
      */
     private function detailScreens(): array

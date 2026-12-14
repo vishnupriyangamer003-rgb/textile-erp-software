@@ -56,7 +56,12 @@
                 </div>
                 <div class="flex items-center justify-between gap-3">
                     <dt class="text-surface-soft">Package type</dt>
-                    <dd class="font-semibold">{{ $package->packageType?->code }} {{ $package->packageType?->symbol }}</dd>
+                    <dd class="font-semibold">
+                        {{ $package->packageType?->code }} {{ $package->packageType?->symbol }}
+                        @if (in_array($package->packageType?->code, ['ROLL', 'OFFCUT'], true))
+                            <x-help-tip term="{{ $package->packageType->code === 'ROLL' ? 'Roll' : 'Offcut' }}" />
+                        @endif
+                    </dd>
                 </div>
                 <div class="flex items-center justify-between gap-3">
                     <dt class="text-surface-soft">Stock unit</dt>

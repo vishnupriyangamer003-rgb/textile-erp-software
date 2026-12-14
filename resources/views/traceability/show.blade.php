@@ -13,6 +13,10 @@
         tone="info"
     />
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        This <x-help-tip term="Traceability" /> chain links every stage from yarn intake to the buyer — every code below opens that record's own history.
+    </p>
+
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         @foreach ($tree['stages'] as $stage)
             <x-card :title="$stage['label']">

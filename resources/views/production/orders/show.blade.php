@@ -81,6 +81,10 @@
     />
     <x-next-action :message="$moNext" :tone="$order->status === 'completed' ? 'success' : 'info'" />
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        <x-help-tip term="Wastage" /> is what was used beyond plan: issued = returned + wastage + consumed, and every consumption post shows that equation on screen (doc §11).
+    </p>
+
     {{-- Summary strip --}}
     <div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-surface-soft">
         <span class="pill {{ $statusTone }}">{{ ucfirst(str_replace('_', ' ', $order->status)) }}</span>
@@ -119,7 +123,7 @@
                                 <th class="text-right">Issued</th>
                                 <th class="text-right">Returned</th>
                                 <th class="text-right">Consumed</th>
-                                <th class="text-right">Wastage</th>
+                                <th class="text-right">Wastage <x-help-tip term="Wastage" /></th>
                                 <th class="text-right">Unaccounted</th>
                             </tr>
                             </thead>

@@ -18,6 +18,10 @@
 
     @include('quality._tabs')
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        A <x-help-tip term="QA hold" /> keeps received quantity undecided until an inspection releases, reworks or rejects it — the totals on every card below must balance.
+    </p>
+
     @if ($holds->isEmpty())
         <x-card :pad="false">
             <x-empty
