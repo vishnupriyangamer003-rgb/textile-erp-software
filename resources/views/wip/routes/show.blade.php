@@ -13,6 +13,13 @@
 
     @include('wip._tabs')
 
+    <x-next-action
+        message="New orders that match this product, variant or type copy this stage sequence when they are created. Editing it now never rewrites an order that already started."
+        :action-label="auth()->user()?->can('wip.update') ? 'Edit route' : null"
+        :action-url="auth()->user()?->can('wip.update') ? route('wip.routes.edit', $productionRoute) : null"
+        tone="info"
+    />
+
     @php
         $appliesLabel = match ($productionRoute->applies_to) {
             \App\Models\ProductionRoute::APPLIES_VARIANT => 'Variant: '.($productionRoute->variant?->sku ?? '—'),

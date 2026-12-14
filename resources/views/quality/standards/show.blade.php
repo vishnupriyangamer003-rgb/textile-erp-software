@@ -33,6 +33,13 @@
 
     @include('quality._tabs')
 
+    <x-next-action
+        message="This standard sets the acceptance criteria used by incoming and final checks. Run an inspection against it, then release, rework or reject anything it holds."
+        :action-label="auth()->user()?->can('quality.create') ? 'New inspection' : null"
+        :action-url="auth()->user()?->can('quality.create') ? route('quality.inspections.create') : null"
+        tone="info"
+    />
+
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2">
             <x-card title="Criteria">

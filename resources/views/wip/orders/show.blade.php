@@ -13,6 +13,23 @@
 
     @include('wip._tabs')
 
+    @php
+        $wipNext = match ($order->status) {
+            'draft' => 'Not on the floor yet — start the order to post its planned quantity at stage one.',
+            'in_progress' => 'The batch is on the floor. Record enters, transfers and outputs as work moves stage to stage — every change posts straight to the WIP ledger.',
+            'completed' => 'Completed — every bucket was swept on close and this order has left the floor.',
+            default => 'This order was cancelled, so nothing new will post against it.',
+        };
+    @endphp
+    <x-status-stepper
+        :steps="['draft' => 'Draft', 'in_progress' => 'In Progress', 'completed' => 'Completed']"
+        :current="$order->status"
+    />
+    <x-next-action
+        :message="$wipNext"
+        :tone="$order->status === 'completed' ? 'success' : ($order->status === 'cancelled' ? 'warning' : 'info')"
+    />
+
     @if (! $hasWip)
         <x-card title="Stage by stage">
             <x-empty

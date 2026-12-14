@@ -8,6 +8,11 @@
         </x-slot>
     </x-page-header>
 
+    <x-next-action
+        message="Narrow the numbers with the search box and date filters below, then use Export to download exactly what is on screen."
+        tone="info"
+    />
+
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <form method="get" action="{{ route('reports.show', $report['key']) }}" class="flex items-center gap-2">
             <input type="text" name="q" value="{{ $q }}" class="field max-w-xs" placeholder="Search…">

@@ -12,6 +12,13 @@
         </x-slot>
     </x-page-header>
 
+    <x-next-action
+        message="Every change here applies immediately and is stamped with your reason in the platform activity log. Branding, menus, themes and print templates live in the Software Studio."
+        :action-label="'Activity log'"
+        :action-url="route('superadmin.activity')"
+        tone="info"
+    />
+
     <div class="grid gap-6 lg:grid-cols-2">
         {{-- 1. Business Model & Operational Status --}}
         <x-card title="1. Business Mode & Operational Freeze (x_business_profiles)">

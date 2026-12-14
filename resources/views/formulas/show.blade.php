@@ -36,6 +36,25 @@
 
     @include('formulas._tabs')
 
+    @php
+        $formulaNext = match ($version->status) {
+            'draft' => 'This version is still a draft. Edit it and run your stored test cases, then send it for approval — an approved version stays locked, so any change starts from a new draft.',
+            'approved' => 'Approved and in use. To change the calculation, start a new draft version — this one stays on record as history.',
+            default => 'Retired. New work no longer resolves to it — start a new draft if you need it again.',
+        };
+        $canEditFormula = $isDraft && auth()->user()?->can('formulas.update');
+    @endphp
+    <x-status-stepper
+        :steps="['draft' => 'Draft', 'approved' => 'Approved', 'retired' => 'Retired']"
+        :current="$version->status"
+    />
+    <x-next-action
+        :message="$formulaNext"
+        :action-label="$canEditFormula ? 'Edit draft' : null"
+        :action-url="$canEditFormula ? route('formulas.versions.edit', [$formula, $version]) : null"
+        :tone="$version->status === 'approved' ? 'success' : ($version->status === 'retired' ? 'warning' : 'info')"
+    />
+
     <div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-surface-soft">
         <span class="pill {{ $statusPill }}">{{ ucfirst($version->status) }} v{{ $version->version_no }}</span>
         <span>·</span>

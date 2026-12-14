@@ -8,6 +8,11 @@
         </x-slot>
     </x-page-header>
 
+    <x-next-action
+        message="Each card is one stage of the journey. Open any record to read its own history, or use Back to record to return to where you started."
+        tone="info"
+    />
+
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         @foreach ($tree['stages'] as $stage)
             <x-card :title="$stage['label']">

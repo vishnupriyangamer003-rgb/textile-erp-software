@@ -10,6 +10,24 @@
         </x-slot>
     </x-page-header>
 
+    @php
+        $pkgNext = match ($package->status) {
+            'open' => 'Open and usable — issue quantities, split, merge or transfer it. Closing the package stops any further issues but keeps its full history.',
+            'closed' => 'Closed — no more issues are possible. The quantity history stays on the package journal and the aggregate balance.',
+            default => 'Rejected — this package cannot be issued. The rejection reason is on its journal; adjust the stock if the material was moved or damaged.',
+        };
+    @endphp
+    <x-status-stepper
+        :steps="['open' => 'Open', 'closed' => 'Closed']"
+        :current="$package->status"
+    />
+    <x-next-action
+        :message="$pkgNext"
+        :action-label="'Print slip'"
+        :action-url="route('packages.slip', $package)"
+        :tone="$package->status === 'open' ? 'info' : ($package->status === 'closed' ? 'success' : 'warning')"
+    />
+
     <div class="grid gap-4 sm:grid-cols-3">
         <x-kpi label="Original quantity" :value="rtrim(rtrim(number_format((float) $package->original_quantity, 6, '.', ''), '0'), '.').' '.($package->stockUnit?->symbol ?? '')"
                :hint="$package->quantity_type === 'standard' ? 'Standard (declared)' : 'Actual (variable)'" />
