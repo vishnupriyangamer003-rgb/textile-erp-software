@@ -1,9 +1,9 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.63 — **ALL PHASES 0–31 ✅ COMPLETE** (Core ERP, Hardening, Human-First UI, Shop-Floor Console, Onboarding & Traceability, Super-Admin Control Plane, Software Studio, Printable Document Studio, Trash & JSON Backup, Separated DB & Cache Clear, Menu Search & 3-Month Activity Log, Staff Management, Company CRUD Switch, Human-Error Sweep & Ergonomics, Company Login Detail Control Center, Per-Company Login Policies & Session Rules, Super-Admin "Login As" Impersonation, Plans, Feature Bundles & Usage Metering, Custom UI Studio II, Company Lifecycle: Provisioning, Trials, Suspension & Offboarding Export, and System Pages: Branded Error Pages, Coming Soon, Maintenance & System Status).
+> **Status:** PLAN v1.65 — **ALL PHASES 0–32 ✅ COMPLETE** + **Browser Console Sweep (extra-work) ✅** (Core ERP, Hardening, Human-First UI, Shop-Floor Console, Onboarding & Traceability, Super-Admin Control Plane, Software Studio, Printable Document Studio, Trash & JSON Backup, Separated DB & Cache Clear, Menu Search & 3-Month Activity Log, Staff Management, Company CRUD Switch, Human-Error Sweep & Ergonomics, Company Login Detail Control Center, Per-Company Login Policies & Session Rules, Super-Admin "Login As" Impersonation, Plans, Feature Bundles & Usage Metering, Custom UI Studio II, Company Lifecycle: Provisioning, Trials, Suspension & Offboarding Export, and System Pages: Branded Error Pages, Coming Soon, Maintenance & System Status, plus Super-Admin Custom Full Theme Design System).
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
-> **Roadmap status (0–31):** All 32 phases (**0–31**) are now **✅ COMPLETE**.
+> **Roadmap status (0–32):** All 33 phases (**0–32**) are now **✅ COMPLETE**. The only open item is the non-phase **Browser Console Sweep** (`extra-work`), closed 2026-12-14.
 
 ---
 
@@ -18,7 +18,7 @@
 | R5 | **Handoff continuity.** | The session that stops MUST update `STATUS.md` → "Where I stopped", "Next action", and commit it. The next agent resumes from there, nothing more. |
 | R6 | **Advanced work.** | No throwaway/prototype code. Production patterns: services, form requests, policies, migrations, seeders, tests, indexed queries, UI polish. |
 | R7 | **Phase-wise dotted git commits.** | Every commit subject MUST match `<type>(phase-<N>.<point>): <summary>` (e.g. `feat(phase-9.2): ...`), or `<type>(project-setup|extra-work): <summary>` for non-phase rules/setup/tooling, enforced by `.githooks/commit-msg` and `.agents/rules/commit-phase-rule.md`. |
-| R8 | **General health check before commit/handoff.** | Before closing a phase or handing off, run `.\agent\general-check.ps1` (git, npm/build, DB migrations, PHPUnit, Pint) and resolve any pending migrations or errors. See `.agents/rules/general-check-rule.md`. |
+| R8 | **General health check before commit/handoff.** | Before closing a phase or handing off, run `.\agent\general-check.ps1` (git, npm/build, DB migrations, PHPUnit, Pint, **and — as its last task — the browser console sweep**) and resolve any pending migrations or errors. See `.agents/rules/general-check-rule.md`. |
 | R9 | **Commit & push on phase completion.** | When a phase completes and `.\agent\general-check.ps1` passes, commit all task-wise changes (Rule R7) and push to `origin/main` immediately so remote stays in sync. See `.agents/rules/phase-end-commit-push-rule.md`. |
 
 **Permission protocol:** agent proposes → owner replies `approved` / `reject` → agent executes. Only Phase 0 is pending approval now.

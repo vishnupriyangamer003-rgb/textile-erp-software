@@ -2677,10 +2677,22 @@ The login form accepts either the email or the username. `RootUserSeeder` is ide
 ### 11.6 Frontend Build, Design Tokens & Vite Notes
 
 ```bash
-npm run dev     # Vite dev server with hot reload
-npm run build   # production bundle + manifest in public/build
-npm run start   # alias for vite
+npm run dev            # Vite dev server with hot reload
+npm run build          # production bundle + manifest in public/build
+npm run start          # alias for vite
+npm run check:console  # headless-Chrome console sweep across every page (last task)
 ```
+
+`npm run check:console` (`scripts/console-check.mjs`) drives a real headless Chrome through the app — every parameterless GET route plus all Studio tabs, or only the paths you name — and **exits non-zero** on any console error, uncaught exception, failed request or non-2xx status. It logs in as `root` with `ROOT_PASSWORD` from `.env` (`CHECK_USER` / `CHECK_PASS` override), auto-detects Chrome/Edge (`CHROME_PATH` overrides), and prints the offending Alpine expression when an `x-data` fails to compile:
+
+```bash
+npm run check:console                            # full sweep (86 pages)
+npm run check:console -- /dashboard /bom/1       # targeted paths
+node scripts/console-check.mjs --guest           # logged-out pages only
+node scripts/console-check.mjs --modal           # also open each page's first modal form
+```
+
+It is wired in as the **last task** of `agent/general-check.ps1` (step 7, right before the summary): the check boots `php artisan serve --port=8000` itself if nothing is already listening, runs the sweep, and tears the server down again. Skip it with `-SkipConsole` or `-Quick`.
 
 `npm run build` is wrapped by a `prebuild` step that deletes `public/hot`:
 

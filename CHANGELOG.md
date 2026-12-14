@@ -6,6 +6,17 @@ All notable releases of TextileERP are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Added
+- **Browser console sweep (last task of the health check):** `npm run check:console`
+  (`scripts/console-check.mjs` + `puppeteer-core`) drives a real headless Chrome/Edge through every
+  parameterless `GET` route plus every Studio tab and fails on any console error, uncaught
+  exception, failed request or non-2xx status — printing the offending Alpine expression when an
+  `x-data` fails to compile. It is wired in as step 7 of `agent/general-check.ps1` (boots
+  `php artisan serve --port=8000` itself, skips with `-SkipConsole` / `-Quick`), documented in
+  `README.md` §11.6 and `agent/TESTPLAN.md` §6, and pinned by
+  `tests/Feature/Ui/ConsoleSweepToolingTest` (3 tests / 22 assertions). Baseline: **86 pages,
+  0 failed, 0 warnings**; three Blade/Alpine defects it caught are fixed
+  (`quality/inspections/show.blade.php` nested quotes in `:messages`, the sidebar `@keydown.window`
+  expression, and `theme-dashboard.blade.php` `@json` → `@js`).
 - **Phase 29 — Custom UI Studio II:** per-company presentation bundle (`x_ui_themes`) with theme
   presets, comfortable/compact density, light/dark default, sidebar default, branded sign-in
   headline/subtext/logo/background, and locale + date/number formats — rendered as CSS custom

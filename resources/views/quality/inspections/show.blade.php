@@ -156,8 +156,8 @@
                                                     {{ $numeric ? ($criterion?->unit?->code ?? $result?->unit?->code ?? '') : '' }}
                                                 </span>
                                             @endif
-                                            <x-input-error :messages="$errors->get("results.{$index}.measured_value")" class="mt-1" />
-                                            <x-input-error :messages="$errors->get("results.{$index}.measured_text")" class="mt-1" />
+                                            <x-input-error :messages="$errors->get('results.' . $index . '.measured_value')" class="mt-1" />
+                                            <x-input-error :messages="$errors->get('results.' . $index . '.measured_text')" class="mt-1" />
                                         </td>
                                         <td>
                                             @if ($isDraft)

@@ -17,8 +17,8 @@
 
 <div class="grid gap-6 lg:grid-cols-2"
      x-data="studioThemePreview({
-         presets: @json($uiThemePresets),
-         styles: @json($uiDesignStyles ?? []),
+         presets: @js($uiThemePresets),
+         styles: @js($uiDesignStyles ?? []),
          assetBase: @js(asset('')),
          preset: @js(old('theme_preset', $uiTheme?->theme_preset ?? 'default')),
          designStyle: @js(old('design_style', $savedStyle)),

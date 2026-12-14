@@ -123,8 +123,7 @@
              },
          }"
          @keydown.window="
-             if ($event.key === '/' && ! $event.metaKey && ! $event.ctrlKey && ! $event.altKey
-                 && ! ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+             if ($event.key === '/' && ! $event.metaKey && ! $event.ctrlKey && ! $event.altKey && ! ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
                  $event.preventDefault();
                  $refs.menuSearch.focus();
              }

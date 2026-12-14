@@ -3,7 +3,8 @@ param(
     [ValidateSet('full', 'ui', 'smoke', 'security', 'admin', 'stock', 'mill', 'db', 'changed', 'task', 'quick')]
     [string]$Mode = 'full',
     [string[]]$Task = @(),
-    [string]$BaseRef = 'HEAD~1'
+    [string]$BaseRef = 'HEAD~1',
+    [switch]$SkipConsole
 )
 
 $ErrorActionPreference = 'Stop'
@@ -25,6 +26,19 @@ $failures = @()
 function Write-StepHeader([string]$title) {
     Write-Host ""
     Write-Host "=== $title ===" -ForegroundColor Cyan
+}
+
+# Fast TCP probe -- Test-NetConnection costs ~1s per attempt, and the browser
+# sweep polls the dev server port while it boots.
+function Test-Port([int]$port) {
+    try {
+        $client = New-Object System.Net.Sockets.TcpClient
+        $opened = $client.ConnectAsync('127.0.0.1', $port).Wait(400)
+        $client.Close()
+        return [bool]$opened
+    } catch {
+        return $false
+    }
 }
 
 # Module test & dependency map: each task area lists its own tests AND linked/connected suites
@@ -404,6 +418,50 @@ try {
             } else {
                 Write-Host 'PHPUnit: ALL GREEN' -ForegroundColor Green
             }
+        }
+    }
+
+    # 7. Browser Console Sweep (LAST TASK -- real headless Chrome over every page)
+    #    Catches what PHPUnit cannot: Alpine/Blade expressions that only blow up
+    #    in the browser, 404s, failed asset requests and uncaught exceptions.
+    Write-StepHeader '7. Browser Console Sweep (last task)'
+    if ($SkipConsole) {
+        Write-Host '[Skipped] -SkipConsole was passed.' -ForegroundColor Yellow
+    } elseif ($Mode -eq 'quick') {
+        Write-Host '[Quick mode] Skipped the browser console sweep.' -ForegroundColor Yellow
+    } elseif (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+        $failures += 'node is not on PATH -- the browser console sweep cannot run'
+        Write-Host 'FAIL: node not found' -ForegroundColor Red
+    } else {
+        $sweepPort = 8000
+        $startedServer = $null
+        $sweepReady = $true
+
+        if (-not (Test-Port $sweepPort)) {
+            $startedServer = Start-Process -FilePath $php -ArgumentList @('artisan', 'serve', "--port=$sweepPort") -PassThru -WindowStyle Hidden
+            $sweepReady = $false
+            for ($i = 0; $i -lt 40; $i++) {
+                if (Test-Port $sweepPort) { $sweepReady = $true; break }
+                Start-Sleep -Milliseconds 500
+            }
+            if (-not $sweepReady) {
+                $failures += "artisan serve did not come up on 127.0.0.1:$sweepPort"
+                Write-Host "FAIL: no server on port $sweepPort" -ForegroundColor Red
+            }
+        }
+
+        if ($sweepReady) {
+            & npm run check:console
+            if ($LASTEXITCODE -ne 0) {
+                $failures += 'Browser console sweep reported errors (npm run check:console)'
+                Write-Host 'FAIL: console sweep found page errors' -ForegroundColor Red
+            } else {
+                Write-Host 'Browser console sweep: NO ERRORS' -ForegroundColor Green
+            }
+        }
+
+        if ($startedServer) {
+            Stop-Process -Id $startedServer.Id -Force -ErrorAction SilentlyContinue
         }
     }
 

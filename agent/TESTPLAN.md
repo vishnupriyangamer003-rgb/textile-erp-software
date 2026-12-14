@@ -17,6 +17,7 @@
 | One class | `& E:\xampp\php\php.exe artisan test --filter=RbacTest` |
 | Style (Laravel Pint) | `& E:\xampp\php\php.exe vendor\bin\pint --test` |
 | Assets | `npm run build` |
+| Browser console sweep (last task) | `npm run check:console` — headless Chrome over every parameterless GET route + all Studio tabs; **exits non-zero** on any console error, uncaught exception, failed request or non-2xx status |
 
 ### Test environment rules (do not break these)
 1. **Tests run on in-memory sqlite** (`phpunit.xml` → `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`).
@@ -191,6 +192,15 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 
 - **Style:** Pint (`vendor/bin/pint --test`) must pass in CI/pre-commit.
 - **Assets:** `npm run build` must stay green (Vite + Tailwind).
+- **Browser console sweep (last task of `agent/general-check.ps1`):** `npm run check:console`
+  (`scripts/console-check.mjs`, `puppeteer-core` + the local Chrome/Edge) drives a real headless
+  browser through every parameterless `GET` route plus every Studio tab and fails on any console
+  error, uncaught exception, failed request or non-2xx status. Alpine `x-data` compile failures
+  are printed **with the offending expression**, because Alpine swallows the `SyntaxError`. It
+  logs in as `root` (`ROOT_PASSWORD` from `.env`, `CHECK_USER`/`CHECK_PASS` to override),
+  auto-detects Chrome/Edge (`CHROME_PATH` overrides), boots `php artisan serve --port=8000` when
+  nothing is listening, and is skipped by `-SkipConsole` / `-Quick`. Baseline: **86 pages, 0 failed,
+  0 warnings**.
 - **Idempotent seeding:** `db:seed` twice is safe (RbacTest + seeder uses `updateOrCreate`).
 - **No dead navigation:** ShellTest asserts unbuilt modules render as disabled roadmap
   entries, never as `href`s (protects against 404s in the sidebar).
