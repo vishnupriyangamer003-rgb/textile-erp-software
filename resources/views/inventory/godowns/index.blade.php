@@ -1,7 +1,7 @@
 <x-app-layout title="Inventory — godowns">
     <x-page-header
         title="Godowns & locations"
-        subtitle="The stock address every movement is posted to: godown → bin/rack. Company-scoped — you only see your own stores (doc §7)."
+        subtitle="The stock address every movement is posted to: godown → bin/rack. Company-scoped — you only see your own stores."
     >
         <x-slot name="actions">
             @can('inventory.create')

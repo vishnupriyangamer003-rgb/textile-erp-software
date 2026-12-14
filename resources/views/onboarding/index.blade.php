@@ -35,8 +35,21 @@
         </div>
     </x-card>
 
-    <div class="mt-4 space-y-3">
-        @foreach ($checklist['steps'] as $step)
+    <div class="mt-4">
+        <x-list-search :term="$term" placeholder="Filter setup steps…" label="Search setup steps" />
+    </div>
+
+    @php
+        $visibleSteps = $term === ''
+            ? $checklist['steps']
+            : array_values(array_filter(
+                $checklist['steps'],
+                fn (array $s): bool => str_contains(strtolower($s['title'].' '.$s['description']), strtolower($term)),
+            ));
+    @endphp
+
+    <div class="space-y-3">
+        @forelse ($visibleSteps as $step)
             <div class="rounded-xl border border-surface-line bg-surface-card p-4 shadow-sm">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div class="flex items-start gap-3">
@@ -63,6 +76,8 @@
                     </div>
                 </div>
             </div>
-        @endforeach
+        @empty
+            <x-empty title="No matching setup steps" description="Clear the search filter to see all onboarding steps." icon="search" />
+        @endforelse
     </div>
 </x-app-layout>

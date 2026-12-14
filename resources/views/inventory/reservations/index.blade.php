@@ -1,7 +1,7 @@
 <x-app-layout title="Reservations">
     <x-page-header
         title="Reservations"
-        subtitle="Stock promised but still on the shelf: a reservation shrinks available (on-hand − reserved) and never touches on-hand, so sales can promise what production has not issued yet (doc §7)."
+        subtitle="Stock promised but still on the shelf: a reservation shrinks available (on-hand − reserved) and never touches on-hand, so sales can promise what production has not issued yet."
     >
         <x-slot name="actions">
             @can('inventory.view')
@@ -25,6 +25,10 @@
         <x-kpi label="How it behaves" value="Available ↓"
                hint="On-hand stays put — releasing puts it back" icon="sliders" accent="production" />
     </div>
+
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        A <x-help-tip term="Reservation" /> shrinks Available only — On hand never moves, so a promise can always be released.
+    </p>
 
     <x-card :pad="false">
         <div class="border-b border-surface-line p-4">

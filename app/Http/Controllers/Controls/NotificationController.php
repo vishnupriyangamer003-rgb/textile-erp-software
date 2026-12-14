@@ -16,17 +16,23 @@ class NotificationController extends Controller
     public function index(Request $request): View
     {
         $companyId = app(CurrentCompany::class)->id();
+        $term = trim((string) $request->query('q', ''));
 
         $notifications = $companyId === null
             ? collect()
             : ErpNotification::query()
                 ->forCompany($companyId)
                 ->where('user_id', $request->user()->id)
+                ->when($term !== '', fn ($query) => $query->where(fn ($where) => $where
+                    ->where('title', 'like', '%'.$term.'%')
+                    ->orWhere('body', 'like', '%'.$term.'%')))
                 ->latest('id')
-                ->paginate(25);
+                ->paginate(25)
+                ->withQueryString();
 
         return view('controls.notifications.index', [
             'notifications' => $notifications,
+            'term' => $term,
         ]);
     }
 

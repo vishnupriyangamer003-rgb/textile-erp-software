@@ -10,7 +10,13 @@
         </x-slot>
     </x-page-header>
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        <x-help-tip term="WIP" /> here means cloth on the floor — each row is a stage × department bucket valued at standard cost, swept on order close.
+    </p>
+
     @include('wip._tabs')
+
+    <x-list-search :term="$term" placeholder="Search stage or department…" label="Search WIP board" />
 
     <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <x-kpi label="Good WIP" :value="number_format($totals['good'], 6)" />

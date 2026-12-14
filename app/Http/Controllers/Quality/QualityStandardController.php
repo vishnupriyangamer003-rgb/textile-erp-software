@@ -15,6 +15,7 @@ use App\Support\CurrentCompany;
 use App\Support\Quality\QualityException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -33,12 +34,17 @@ class QualityStandardController extends Controller
         return app(CurrentCompany::class);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $companyId = $this->scope()->id();
+        $term = trim((string) $request->query('q', ''));
 
         $standards = QualityStandard::query()
             ->forCompany($companyId)
+            ->when($term !== '', fn ($query) => $query->where(fn ($where) => $where
+                ->where('code', 'like', '%'.$term.'%')
+                ->orWhere('name', 'like', '%'.$term.'%')
+                ->orWhere('description', 'like', '%'.$term.'%')))
             ->with(['productType', 'product', 'goodsReceipt', 'branch'])
             ->withCount('criteria')
             ->orderBy('code')
@@ -46,6 +52,7 @@ class QualityStandardController extends Controller
 
         return view('quality.standards.index', [
             'standards' => $standards,
+            'term' => $term,
             'appliesLabels' => [
                 QualityStandard::APPLIES_ALL => 'Every product',
                 QualityStandard::APPLIES_PRODUCT_TYPE => 'Product type',

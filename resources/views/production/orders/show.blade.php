@@ -81,6 +81,10 @@
     />
     <x-next-action :message="$moNext" :tone="$order->status === 'completed' ? 'success' : 'info'" />
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        <x-help-tip term="Wastage" /> is what was used beyond plan: issued = returned + wastage + consumed, and every consumption post shows that equation on screen.
+    </p>
+
     {{-- Summary strip --}}
     <div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-surface-soft">
         <span class="pill {{ $statusTone }}">{{ ucfirst(str_replace('_', ' ', $order->status)) }}</span>
@@ -119,7 +123,7 @@
                                 <th class="text-right">Issued</th>
                                 <th class="text-right">Returned</th>
                                 <th class="text-right">Consumed</th>
-                                <th class="text-right">Wastage</th>
+                                <th class="text-right">Wastage <x-help-tip term="Wastage" /></th>
                                 <th class="text-right">Unaccounted</th>
                             </tr>
                             </thead>
@@ -179,7 +183,7 @@
                                             <option value="{{ $req->id }}">{{ $req->product?->code }} — {{ $req->product?->name }}</option>
                                         @endforeach
                                     </select>
-                                    <input type="number" name="quantity" step="0.000001" min="0.000001" required placeholder="Quantity" class="field py-1.5 text-xs">
+                                    <input type="number" name="quantity" step="0.000001" min="0.000001" required placeholder="Quantity" class="field py-1.5 text-xs" aria-label="Quantity to issue">
                                     <select name="godown_id" x-model="issueGodown" class="field py-1.5 text-xs" required aria-label="Issue godown">
                                         @foreach ($godowns as $g)
                                             <option value="{{ $g->id }}">{{ $g->code }} — {{ $g->name }}</option>
@@ -204,7 +208,7 @@
                                             <option value="{{ $req->id }}">{{ $req->product?->code }} — {{ $req->product?->name }}</option>
                                         @endforeach
                                     </select>
-                                    <input type="number" name="quantity" step="0.000001" min="0.000001" required placeholder="Return qty" class="field py-1.5 text-xs">
+                                    <input type="number" name="quantity" step="0.000001" min="0.000001" required placeholder="Return qty" class="field py-1.5 text-xs" aria-label="Quantity to return">
                                     <select name="godown_id" x-model="returnGodown" class="field py-1.5 text-xs" required aria-label="Return godown">
                                         @foreach ($godowns as $g)
                                             <option value="{{ $g->id }}">{{ $g->code }} — {{ $g->name }}</option>
@@ -229,9 +233,9 @@
                                             <option value="{{ $req->id }}">{{ $req->product?->code }} — {{ $req->product?->name }}</option>
                                         @endforeach
                                     </select>
-                                    <input type="number" name="consumed_quantity" step="0.000001" min="0" placeholder="Consumed qty" class="field py-1.5 text-xs">
-                                    <input type="number" name="wastage_quantity" step="0.000001" min="0" placeholder="Wastage qty" class="field py-1.5 text-xs">
-                                    <input type="text" name="notes" placeholder="Notes (optional)" class="field py-1.5 text-xs">
+                                    <input type="number" name="consumed_quantity" step="0.000001" min="0" placeholder="Consumed qty" class="field py-1.5 text-xs" aria-label="Consumed quantity">
+                                    <input type="number" name="wastage_quantity" step="0.000001" min="0" placeholder="Wastage qty" class="field py-1.5 text-xs" aria-label="Wastage quantity">
+                                    <input type="text" name="notes" placeholder="Notes (optional)" class="field py-1.5 text-xs" aria-label="Notes for this consumption">
                                     <button type="submit" class="btn-secondary w-full py-1.5 text-xs">Book consumption</button>
                                 </form>
                             @endif
@@ -244,7 +248,7 @@
                                 @csrf
                                 <div class="min-w-[180px] flex-1">
                                     <label class="field-label text-xs">Add manual material requirement</label>
-                                    <select name="product_id" class="field py-1.5 text-xs" required>
+                                    <select name="product_id" class="field py-1.5 text-xs" required aria-label="Product for the manual requirement">
                                         @foreach ($components as $comp)
                                             <option value="{{ $comp->id }}">{{ $comp->code }} — {{ $comp->name }}</option>
                                         @endforeach
@@ -252,11 +256,11 @@
                                 </div>
                                 <div class="w-28">
                                     <label class="field-label text-xs">Quantity</label>
-                                    <input type="number" name="quantity" step="0.000001" min="0.000001" required class="field py-1.5 text-xs" placeholder="Qty">
+                                    <input type="number" name="quantity" step="0.000001" min="0.000001" required class="field py-1.5 text-xs" placeholder="Qty" aria-label="Manual requirement quantity">
                                 </div>
                                 <div class="w-32">
                                     <label class="field-label text-xs">Unit</label>
-                                    <select name="unit_id" class="field py-1.5 text-xs">
+                                    <select name="unit_id" class="field py-1.5 text-xs" aria-label="Manual requirement unit">
                                         <option value="">Default</option>
                                         @foreach ($units as $u)
                                             <option value="{{ $u->id }}">{{ $u->code }}</option>
@@ -297,23 +301,23 @@
                             @csrf
                             <div>
                                 <label class="field-label text-xs">Good qty</label>
-                                <input type="number" name="good_quantity" step="0.000001" min="0" value="0" class="field py-1.5 text-xs">
+                                <input type="number" name="good_quantity" step="0.000001" min="0" value="0" class="field py-1.5 text-xs" aria-label="Good output quantity">
                             </div>
                             <div>
                                 <label class="field-label text-xs">Rejected</label>
-                                <input type="number" name="rejected_quantity" step="0.000001" min="0" value="0" class="field py-1.5 text-xs">
+                                <input type="number" name="rejected_quantity" step="0.000001" min="0" value="0" class="field py-1.5 text-xs" aria-label="Rejected quantity">
                             </div>
                             <div>
                                 <label class="field-label text-xs">Rework</label>
-                                <input type="number" name="rework_quantity" step="0.000001" min="0" value="0" class="field py-1.5 text-xs">
+                                <input type="number" name="rework_quantity" step="0.000001" min="0" value="0" class="field py-1.5 text-xs" aria-label="Rework quantity">
                             </div>
                             <div>
                                 <label class="field-label text-xs">Scrap</label>
-                                <input type="number" name="scrap_quantity" step="0.000001" min="0" value="0" class="field py-1.5 text-xs">
+                                <input type="number" name="scrap_quantity" step="0.000001" min="0" value="0" class="field py-1.5 text-xs" aria-label="Scrap quantity">
                             </div>
                             <div>
                                 <label class="field-label text-xs">FG godown</label>
-                                <select name="godown_id" x-model="godownId" class="field py-1.5 text-xs" required>
+                                <select name="godown_id" x-model="godownId" class="field py-1.5 text-xs" required aria-label="Finished goods godown">
                                     @foreach ($godowns as $g)
                                         <option value="{{ $g->id }}">{{ $g->code }} — {{ $g->name }}</option>
                                     @endforeach
@@ -321,7 +325,7 @@
                             </div>
                             <div>
                                 <label class="field-label text-xs">Location</label>
-                                <select name="location_id" class="field py-1.5 text-xs">
+                                <select name="location_id" class="field py-1.5 text-xs" aria-label="Finished goods location">
                                     <option value="">Godown root</option>
                                     <template x-for="loc in (locationsByGodown[godownId] || [])" :key="loc.id">
                                         <option :value="loc.id" x-text="loc.label"></option>

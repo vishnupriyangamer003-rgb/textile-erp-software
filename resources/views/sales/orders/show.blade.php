@@ -206,6 +206,10 @@
             </x-card>
 
             <x-card title="Stock allocations" :pad="false">
+                <p class="mb-3 text-sm text-surface-soft">
+                    An <x-help-tip term="Allocation" /> promises specific godown stock to one line so no other order can take it.
+                </p>
+
                 <x-slot name="actions">
                     @can('sales.update')
                         @if ($canDispatch)

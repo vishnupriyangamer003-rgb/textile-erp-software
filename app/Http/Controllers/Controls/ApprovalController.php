@@ -22,6 +22,7 @@ class ApprovalController extends Controller
     {
         $companyId = $this->scope()->id();
         $status = $request->string('status')->trim()->toString();
+        $term = trim((string) $request->query('q', ''));
 
         $approvals = $companyId === null
             ? collect()
@@ -29,6 +30,11 @@ class ApprovalController extends Controller
                 ->forCompany($companyId)
                 ->with(['requester', 'decider'])
                 ->when($status !== '', fn ($q) => $q->where('status', $status))
+                ->when($term !== '', fn ($q) => $q->where(fn ($where) => $where
+                    ->where('title', 'like', '%'.$term.'%')
+                    ->orWhere('summary', 'like', '%'.$term.'%')
+                    ->orWhere('request_number', 'like', '%'.$term.'%')
+                    ->orWhere('module', 'like', '%'.$term.'%')))
                 ->latest('id')
                 ->paginate(20)
                 ->withQueryString();
@@ -36,6 +42,7 @@ class ApprovalController extends Controller
         return view('controls.approvals.index', [
             'approvals' => $approvals,
             'status' => $status,
+            'term' => $term,
         ]);
     }
 

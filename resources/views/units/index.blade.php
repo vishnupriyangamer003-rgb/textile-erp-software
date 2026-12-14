@@ -124,8 +124,9 @@
     <div class="mt-6">
         <x-card title="Conversion relationships">
             <p class="text-sm text-surface-soft">
+                <x-help-tip term="Conversion" />
                 A conversion only exists where a relationship row exists — and only inside one category
-                (kg ↔ g yes, kg ↔ m never). Defining one writes both directions (doc §6.2).
+                (kg ↔ g yes, kg ↔ m never). Defining one writes both directions.
             </p>
 
             @if ($errors->any())

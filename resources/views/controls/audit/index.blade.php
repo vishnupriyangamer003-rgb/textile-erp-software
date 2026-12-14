@@ -1,7 +1,7 @@
 <x-app-layout title="Audit log">
     <x-page-header
         title="Audit log"
-        subtitle="Immutable record of creates, updates, deletes, and governance overrides."
+        subtitle="Every create, update, delete and governance override, in order."
     />
 
     <form method="get" action="{{ route('audit.index') }}" class="mb-4 flex flex-wrap items-center gap-3">

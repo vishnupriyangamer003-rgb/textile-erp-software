@@ -172,7 +172,7 @@
     </div>
 
     {{-- Immutable x_control_audits trail --}}
-    <x-card title="Recent Super-Admin Control Audits (x_control_audits)">
+    <x-card title="Recent Super-Admin Control Audits">
         @if ($audits->isEmpty())
             <p class="text-sm text-surface-soft">No Super-Admin control changes recorded for this company yet.</p>
         @else

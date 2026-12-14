@@ -37,18 +37,24 @@ class FormulaController extends Controller
         return app(CurrentCompany::class);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $companyId = $this->scope()->id();
+        $term = trim((string) $request->query('q', ''));
 
         $formulas = Formula::query()
             ->forCompany($companyId)
+            ->when($term !== '', fn ($query) => $query->where(fn ($where) => $where
+                ->where('code', 'like', '%'.$term.'%')
+                ->orWhere('name', 'like', '%'.$term.'%')
+                ->orWhere('description', 'like', '%'.$term.'%')))
             ->with(['type', 'product', 'versions.outputUnit'])
             ->orderBy('code')
             ->get();
 
         return view('formulas.index', [
             'formulas' => $formulas,
+            'term' => $term,
         ]);
     }
 

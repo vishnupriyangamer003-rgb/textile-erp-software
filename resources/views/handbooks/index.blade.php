@@ -21,7 +21,11 @@
         </div>
     </div>
 
-    <div class="mt-4 grid gap-4 md:grid-cols-2">
+    <div class="mt-4">
+        <x-list-search :term="$term" placeholder="Search role, step, or screen…" label="Search role handbooks" />
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2">
         @foreach ($handbooks as $card)
             <x-card :title="$card['role']" class="break-inside-avoid">
                 <p class="text-xs text-surface-soft">{{ $card['tagline'] }}</p>

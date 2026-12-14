@@ -14,8 +14,16 @@
 
     @include('quality._tabs')
 
+    <x-list-search :term="$term" placeholder="Search standard code, name or description…" label="Search quality standards" />
+
     <x-card :pad="false">
-        @if ($standards->isEmpty())
+        @if ($standards->isEmpty() && $term !== '')
+            <x-empty
+                title="No standards match '{{ $term }}'"
+                description="Check the spelling, or clear the search to see every standard."
+                icon="search"
+            />
+        @elseif ($standards->isEmpty())
             <x-empty
                 title="No quality standards yet"
                 description="Define what “good” means per product type, item or receipt, then point inspections at it."

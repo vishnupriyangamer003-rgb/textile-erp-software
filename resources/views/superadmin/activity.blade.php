@@ -1,7 +1,7 @@
 <x-app-layout title="Activity log">
     <x-page-header
         title="Activity log"
-        subtitle="Every platform decision (x_control_audits) and business change (audit_logs) from the last 3 months, newest first. Both trails are append-only — this screen never writes."
+        subtitle="Every platform decision and business change from the last 3 months, newest first. Both trails are written once — this screen never writes."
     >
         <x-slot name="actions">
             <a href="{{ route('superadmin.index') }}" class="btn-secondary">Control Plane</a>

@@ -13,6 +13,23 @@
 
     @include('wip._tabs')
 
+    @php
+        $wipNext = match ($order->status) {
+            'draft' => 'Not on the floor yet — start the order to post its planned quantity at stage one.',
+            'in_progress' => 'The batch is on the floor. Record enters, transfers and outputs as work moves stage to stage — every change posts straight to the WIP ledger.',
+            'completed' => 'Completed — every bucket was swept on close and this order has left the floor.',
+            default => 'This order was cancelled, so nothing new will post against it.',
+        };
+    @endphp
+    <x-status-stepper
+        :steps="['draft' => 'Draft', 'in_progress' => 'In Progress', 'completed' => 'Completed']"
+        :current="$order->status"
+    />
+    <x-next-action
+        :message="$wipNext"
+        :tone="$order->status === 'completed' ? 'success' : ($order->status === 'cancelled' ? 'warning' : 'info')"
+    />
+
     @if (! $hasWip)
         <x-card title="Stage by stage">
             <x-empty
@@ -62,7 +79,7 @@
             </div>
             <p class="px-4 py-3 text-xs text-surface-soft">
                 Equation behind every row: <span class="font-semibold text-surface-ink">good WIP = entered − moved out − output − rejected − scrapped</span>
-                — the numbers are the derived balance, always equal to the sum of the immutable ledger rows behind them.
+                — the numbers are a running balance, always equal to the sum of the stock history rows behind them.
             </p>
         </x-card>
 
@@ -305,7 +322,7 @@
             @can('wip.update')
                 {{-- Signed correction: never edits a balance, always a new
                      ledger row with a mandatory reason (invariant I4). --}}
-                <x-card title="Correct a balance" subtitle="+ found / − missing. The reason is stored on the immutable ledger row.">
+                <x-card title="Correct a balance" subtitle="+ found / − missing. The reason is stored with the correction.">
                     <form method="post" action="{{ route('wip.adjustments.store', $order) }}" class="space-y-4">
                         @csrf
 
@@ -381,8 +398,11 @@
                      own bucket — tracked INDEPENDENTLY from good WIP
                      (doc §12.4), never folded into the good column. --}}
                 @can('wip.create')
-                    <x-card title="Record a rejection / rework / scrap"
-                            subtitle="Rejected, reworked and scrapped lots are tracked independently from good WIP (doc §12.4) — every decision gets its own row, its own bucket and a mandatory reason.">
+                    <x-card title="Record a rejection / rework / scrap">
+                <p class="mb-3 text-sm text-surface-soft">
+                    A <x-help-tip term="Rework" /> and a <x-help-tip term="Scrap" /> are two different decisions — both need a reason, and only scrap is written off for good.
+                </p>
+                            subtitle="Rejected, reworked and scrapped lots are tracked independently from good WIP — every decision gets its own row, its own bucket and a mandatory reason.">
                         <form method="post" action="{{ route('wip.rejections.store', $order) }}" class="space-y-4">
                             @csrf
 
@@ -449,7 +469,7 @@
                                 <button type="submit" class="btn-primary">Record decision</button>
                                 <p class="mt-2 text-xs text-surface-soft">
                                     The quantity leaves good WIP immediately — no balance is ever edited,
-                                    a new immutable ledger row explains the change.
+                                    a new history row explains the change.
                                 </p>
                             </div>
                         </form>
@@ -747,7 +767,7 @@
                 updateTransferPreview();
 
                 // Godown → location: hide bins that belong to another godown
-                // (the dependent-dropdown promise of doc §2.1).
+                // (each godown only offers its own locations).
                 const godownSelect = document.getElementById('entry_godown_id');
                 const locationSelect = document.getElementById('entry_location_id');
 

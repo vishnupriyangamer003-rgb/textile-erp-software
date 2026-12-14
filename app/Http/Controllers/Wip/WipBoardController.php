@@ -15,6 +15,7 @@ use App\Models\ProductionStageRejection;
 use App\Models\User;
 use App\Support\CurrentCompany;
 use App\Support\Wip\WipPostingService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
@@ -37,9 +38,10 @@ class WipBoardController extends Controller
     }
 
     /** The board: "Where is the unfinished cloth right now?" */
-    public function index(): View
+    public function index(Request $request): View
     {
         $companyId = $this->scope()->id();
+        $term = trim((string) $request->query('q', ''));
 
         $balances = ProductionStageBalance::query()
             ->where('company_id', $companyId)
@@ -96,14 +98,38 @@ class WipBoardController extends Controller
             ->values()
             ->all();
 
+        if ($term !== '') {
+            $needle = strtolower($term);
+            $rows = array_values(array_filter(
+                $rows,
+                fn (array $row): bool => str_contains(strtolower($row['stage'].' '.$row['department']), $needle),
+            ));
+        }
+
+        $matchedPositions = array_map(
+            fn (array $row): array => [$row['stage_id'], $row['department_id']],
+            $rows,
+        );
+
+        $orderCount = $balances
+            ->filter(fn (ProductionStageBalance $balance): bool => in_array(
+                [$balance->production_stage_id, $balance->department_id],
+                $matchedPositions,
+                true,
+            ))
+            ->pluck('production_order_id')
+            ->unique()
+            ->count();
+
         return view('wip.board.index', [
             'rows' => $rows,
+            'term' => $term,
             'totals' => [
                 'good' => round(array_sum(array_column($rows, 'good')), WipPostingService::PRECISION),
                 'rework' => round(array_sum(array_column($rows, 'rework')), WipPostingService::PRECISION),
                 'rejected' => round(array_sum(array_column($rows, 'rejected')), WipPostingService::PRECISION),
                 'scrap' => round(array_sum(array_column($rows, 'scrap')), WipPostingService::PRECISION),
-                'orders' => (int) $balances->pluck('production_order_id')->unique()->count(),
+                'orders' => (int) $orderCount,
             ],
         ]);
     }

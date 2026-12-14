@@ -17,6 +17,11 @@
         </x-slot>
     </x-page-header>
 
+    <x-next-action
+        message="Keep the profile current — salary and expense history are added from the panels below. Attach a login only if this person should sign in to TextileERP."
+        tone="info"
+    />
+
     @if ($errors->any())
         <ul class="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
             @foreach ($errors->all() as $error)

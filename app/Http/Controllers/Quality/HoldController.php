@@ -13,6 +13,7 @@ use App\Support\Inventory\InventoryException;
 use App\Support\Quality\QualityException;
 use App\Support\Quality\QualityService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -33,13 +34,20 @@ class HoldController extends Controller
         return app(CurrentCompany::class);
     }
 
-    public function index(QualityService $service): View
+    public function index(Request $request, QualityService $service): View
     {
         $companyId = $this->scope()->id();
+        $term = trim((string) $request->query('q', ''));
 
         $lines = GoodsReceiptItem::query()
             ->forCompany($companyId)
             ->where('held_quantity', '>', 0)
+            ->when($term !== '', fn ($query) => $query->where(fn ($where) => $where
+                ->whereHas('product', fn ($product) => $product
+                    ->where('name', 'like', '%'.$term.'%')
+                    ->orWhere('code', 'like', '%'.$term.'%'))
+                ->orWhereHas('goodsReceipt', fn ($receipt) => $receipt
+                    ->where('grn_number', 'like', '%'.$term.'%'))))
             ->with(['goodsReceipt.supplier', 'product', 'unit'])
             ->orderByDesc('id')
             ->get();
@@ -57,6 +65,7 @@ class HoldController extends Controller
 
         return view('quality.holds.index', [
             'holds' => $holds,
+            'term' => $term,
             'inspections' => $inspections,
             'dispositions' => $this->recentDispositions($holds),
             'godowns' => Godown::query()

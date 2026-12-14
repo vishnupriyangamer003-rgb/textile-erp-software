@@ -10,6 +10,24 @@
         </x-slot>
     </x-page-header>
 
+    @php
+        $pkgNext = match ($package->status) {
+            'open' => 'Open and usable — issue quantities, split, merge or transfer it. Closing the package stops any further issues but keeps its full history.',
+            'closed' => 'Closed — no more issues are possible. The quantity history stays on the package journal and the aggregate balance.',
+            default => 'Rejected — this package cannot be issued. The rejection reason is on its journal; adjust the stock if the material was moved or damaged.',
+        };
+    @endphp
+    <x-status-stepper
+        :steps="['open' => 'Open', 'closed' => 'Closed']"
+        :current="$package->status"
+    />
+    <x-next-action
+        :message="$pkgNext"
+        :action-label="'Print slip'"
+        :action-url="route('packages.slip', $package)"
+        :tone="$package->status === 'open' ? 'info' : ($package->status === 'closed' ? 'success' : 'warning')"
+    />
+
     <div class="grid gap-4 sm:grid-cols-3">
         <x-kpi label="Original quantity" :value="rtrim(rtrim(number_format((float) $package->original_quantity, 6, '.', ''), '0'), '.').' '.($package->stockUnit?->symbol ?? '')"
                :hint="$package->quantity_type === 'standard' ? 'Standard (declared)' : 'Actual (variable)'" />
@@ -38,7 +56,12 @@
                 </div>
                 <div class="flex items-center justify-between gap-3">
                     <dt class="text-surface-soft">Package type</dt>
-                    <dd class="font-semibold">{{ $package->packageType?->code }} {{ $package->packageType?->symbol }}</dd>
+                    <dd class="font-semibold">
+                        {{ $package->packageType?->code }} {{ $package->packageType?->symbol }}
+                        @if (in_array($package->packageType?->code, ['ROLL', 'OFFCUT'], true))
+                            <x-help-tip term="{{ $package->packageType->code === 'ROLL' ? 'Roll' : 'Offcut' }}" />
+                        @endif
+                    </dd>
                 </div>
                 <div class="flex items-center justify-between gap-3">
                     <dt class="text-surface-soft">Stock unit</dt>
@@ -214,7 +237,7 @@
     <div class="mt-4">
         <x-card title="Movement journal" :pad="false">
             <p class="border-b border-surface-line px-4 py-3 text-sm text-surface-soft">
-                Append-only: every operation records the availability before and after, and the journal reconciles with the
+                New rows only: every operation records the availability before and after, and the journal reconciles with the
                 available quantity (Σ after − before = {{ rtrim(rtrim(number_format((float) $package->available_quantity, 6, '.', ''), '0'), '.') }}).
             </p>
 

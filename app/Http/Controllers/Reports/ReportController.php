@@ -21,10 +21,17 @@ class ReportController extends Controller
         return app(CurrentCompany::class);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $companyId = $this->scope()->id();
         $reports = app(ReportService::class);
+        $term = trim((string) $request->query('q', ''));
+
+        $catalog = collect(ReportService::REPORTS)
+            ->when($term !== '', fn ($items) => $items->filter(fn (array $report) => str_contains(
+                strtolower($report['title'].' '.$report['group'].' '.($report['description'] ?? '')),
+                strtolower($term),
+            )));
 
         $kpis = $companyId === null ? [] : $reports->kpiDashboards($companyId);
         $exports = $companyId === null
@@ -33,7 +40,8 @@ class ReportController extends Controller
 
         return view('reports.index', [
             'kpis' => $kpis,
-            'catalog' => ReportService::REPORTS,
+            'catalog' => $catalog,
+            'term' => $term,
             'exports' => $exports,
         ]);
     }

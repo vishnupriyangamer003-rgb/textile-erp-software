@@ -8,12 +8,24 @@
         </x-slot>
     </x-page-header>
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        A <x-help-tip term="Stage" /> is one step of the manufacturing route — each new order snapshots the current list, so later edits only touch future orders.
+    </p>
+
     @include('production._tabs')
+
+    <x-list-search :term="$term" placeholder="Search stage name or code…" label="Search production stages" />
 
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2">
             <x-card title="Configured stages" :pad="false">
-                @if ($stages->isEmpty())
+                @if ($stages->isEmpty() && $term !== '')
+                    <x-empty
+                        title="No stages match '{{ $term }}'"
+                        description="Check the spelling, or clear the search to see every stage."
+                        icon="search"
+                    />
+                @elseif ($stages->isEmpty())
                     <x-empty
                         title="No custom stages configured"
                         description="New orders fall back to a default single 'Production' stage until you define stages here."

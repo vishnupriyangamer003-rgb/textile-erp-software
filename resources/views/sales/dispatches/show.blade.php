@@ -41,6 +41,20 @@
 
     @include('sales._tabs')
 
+    @php
+        $dispatchNext = $isDraft
+            ? 'Draft — check the items and quantities, then Post dispatch to issue the stock and progress the sales order.'
+            : 'Posted — stock has been issued against this dispatch and the sales order has moved on. Print the delivery note from the header whenever you need it.';
+    @endphp
+    <x-status-stepper
+        :steps="['draft' => 'Draft', 'posted' => 'Posted']"
+        :current="$dispatch->status"
+    />
+    <x-next-action
+        :message="$dispatchNext"
+        :tone="$isDraft ? 'info' : 'success'"
+    />
+
     <div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-surface-soft">
         <span @class(['pill', 'pill-success' => ! $isDraft, 'pill-warning' => $isDraft])>{{ ucfirst($dispatch->status) }}</span>
         <span>·</span>

@@ -1,7 +1,7 @@
 <x-app-layout title="Movement journal">
     <x-page-header
         title="Movement journal"
-        subtitle="The append-only ledger — signed quantities, balance before → after, who posted and why. Rows can never be edited or deleted (doc §7)."
+        subtitle="Stock history — signed quantities, balance before → after, who posted and why. Rows can never be edited or deleted."
     >
         <x-slot name="actions">
             <a href="{{ route('inventory.stock.index') }}" class="btn-secondary">Back to stock</a>

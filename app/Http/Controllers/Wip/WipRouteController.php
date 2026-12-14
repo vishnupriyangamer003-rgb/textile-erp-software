@@ -16,6 +16,7 @@ use App\Models\Unit;
 use App\Support\CurrentCompany;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -37,10 +38,15 @@ class WipRouteController extends Controller
         return app(CurrentCompany::class);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $term = trim((string) $request->query('q', ''));
+
         $routes = ProductionRoute::query()
             ->where('company_id', $this->scope()->id())
+            ->when($term !== '', fn ($query) => $query->where(fn ($where) => $where
+                ->where('code', 'like', '%'.$term.'%')
+                ->orWhere('name', 'like', '%'.$term.'%')))
             ->with(['variant', 'product', 'productType', 'department'])
             ->withCount(['routeStages as stage_count', 'orders as order_count'])
             ->orderByDesc('is_default')
@@ -49,6 +55,7 @@ class WipRouteController extends Controller
 
         return view('wip.routes.index', [
             'routes' => $routes,
+            'term' => $term,
         ]);
     }
 

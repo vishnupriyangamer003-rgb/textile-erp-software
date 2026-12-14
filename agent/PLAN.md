@@ -1,10 +1,9 @@
 # TEXTILE ERP — MASTER PLAN (Phase-wise)
 
-> **Status:** PLAN v1.66 — **ALL PHASES 0–32 ✅ COMPLETE** + **Browser Console Sweep (extra-work) ✅** + **Phase 33 (User-Friendliness) 📋 SPECCED, ⏳ awaiting R1 approval** (Core ERP, Hardening, Human-First UI, Shop-Floor Console, Onboarding & Traceability, Super-Admin Control Plane, Software Studio, Printable Document Studio, Trash & JSON Backup, Separated DB & Cache Clear, Menu Search & 3-Month Activity Log, Staff Management, Company CRUD Switch, Human-Error Sweep & Ergonomics, Company Login Detail Control Center, Per-Company Login Policies & Session Rules, Super-Admin "Login As" Impersonation, Plans, Feature Bundles & Usage Metering, Custom UI Studio II, Company Lifecycle: Provisioning, Trials, Suspension & Offboarding Export, and System Pages: Branded Error Pages, Coming Soon, Maintenance & System Status, plus Super-Admin Custom Full Theme Design System).
+> **Status:** PLAN v1.66 — **ALL PHASES 0–32 ✅ COMPLETE** + **Phase 33.1–33.6 ✅ COMPLETE** + **Browser Console Sweep (extra-work) ✅** (Core ERP, Hardening, Human-First UI, Shop-Floor Console, Onboarding & Traceability, Super-Admin Control Plane, Software Studio, Printable Document Studio, Trash & JSON Backup, Separated DB & Cache Clear, Menu Search & 3-Month Activity Log, Staff Management, Company CRUD Switch, Human-Error Sweep & Ergonomics, Company Login Detail Control Center, Per-Company Login Policies & Session Rules, Super-Admin "Login As" Impersonation, Plans, Feature Bundles & Usage Metering, Custom UI Studio II, Company Lifecycle: Provisioning, Trials, Suspension & Offboarding Export, System Pages, Super-Admin Custom Full Theme Design System & Custom Root Colors, and Mill-Facing Clarity + List Search).
 > **Source of truth for scope:** `doc/Textile_ERP_System_Documentation.docx` / `.pdf`
 > **Live task board / handoff log:** see `agent/STATUS.md` (both notes live in the `agent/` folder).
-> **Roadmap status (0–32):** All 33 phases (**0–32**) are now **✅ COMPLETE**. The only open item is the non-phase **Browser Console Sweep** (`extra-work`), closed 2026-12-14.
-> **Proposed next (not approved yet):** **Phase 33 — User-Friendliness Audit & Close-Out (33.1 → 33.7)**, specced 2026-12-14 in `agent/phase-33-spec.md` from a 78/100 heuristic audit + live walkthrough. Needs owner R1 reply (`approved 33.x`) before any existing view is edited.
+> **Roadmap status (0–33.6):** Phases **0–32** and **33.1–33.6** are **✅ COMPLETE**.
 
 ---
 

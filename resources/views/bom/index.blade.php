@@ -12,10 +12,22 @@
         </x-slot>
     </x-page-header>
 
+    <p class="mb-4 max-w-3xl text-sm text-surface-soft">
+        An <x-help-tip term="BOM explosion" /> breaks a bill down into every raw material, quantity and unit an order will need — costed with or without substitutions.
+    </p>
+
     @include('formulas._tabs')
 
+    <x-list-search :term="$term" placeholder="Search BOM code, name or description…" label="Search bills of materials" />
+
     <x-card :pad="false">
-        @if ($boms->isEmpty())
+        @if ($boms->isEmpty() && $term !== '')
+            <x-empty
+                title="No BOMs match '{{ $term }}'"
+                description="Check the spelling, or clear the search to see every bill of materials."
+                icon="search"
+            />
+        @elseif ($boms->isEmpty())
             <x-empty
                 title="No BOMs yet"
                 description="Describe what a finished product is made of — then explode it to see every material requirement."
