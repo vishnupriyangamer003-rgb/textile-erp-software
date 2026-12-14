@@ -1,7 +1,7 @@
 <x-app-layout title="Stock">
     <x-page-header
         title="Stock enquiry"
-        subtitle="Derived balances per address — every number here is the sum of its append-only ledger rows (doc §7)."
+        subtitle="Stock on hand at each address — every number is the running total of its own movement history."
     >
         <x-slot name="actions">
             @can('inventory.view')

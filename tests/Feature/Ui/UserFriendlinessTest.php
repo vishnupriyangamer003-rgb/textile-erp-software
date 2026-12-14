@@ -206,6 +206,75 @@ class UserFriendlinessTest extends TestCase
         return false;
     }
 
+    /**
+     * 33.5 — mill-facing copy stays plain (D3 / G5).
+     *
+     * Engineering wording is fine inside Blade comments (they never reach the
+     * browser); this asserts the rendered HTML of every list and detail screen
+     * is free of it.
+     */
+    public function test_mill_facing_copy_avoids_engineering_jargon(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $manager = User::query()->where('username', 'root')->firstOrFail();
+        $this->actingAs($manager);
+
+        $banned = [
+            'x_control_audits',
+            'audit_logs',
+            'doc §',
+            'append-only',
+            'immutable record',
+            'idempoten',
+            'payload',
+            'rollback',
+            'foreign key',
+            'cascade',
+            'invariant',
+            'sqlstate',
+            'derived balance',
+            'restricted grammar',
+            'no eval',
+        ];
+
+        foreach (array_merge($this->detailScreens(), $this->listScreens()) as [$label, $url, $step]) {
+            $html = strtolower((string) $this->get($url)->assertOk()->getContent());
+
+            foreach ($banned as $term) {
+                $this->assertFalse(
+                    str_contains($html, strtolower($term)),
+                    "Jargon '{$term}' is visible on {$label} ({$url})"
+                );
+            }
+        }
+    }
+
+    /**
+     * The 14 list screens named in gap G3 of agent/phase-33-spec.md.
+     *
+     * @return array<int, array{0: string, 1: string, 2: string|null}>
+     */
+    private function listScreens(): array
+    {
+        return [
+            ['bom list', route('bom.index'), null],
+            ['approvals list', route('approvals.index'), null],
+            ['notifications list', route('notifications.index'), null],
+            ['formulas list', route('formulas.index'), null],
+            ['handbooks', route('handbooks.index'), null],
+            ['customers', route('masters.customers.index'), null],
+            ['suppliers', route('masters.suppliers.index'), null],
+            ['onboarding', route('onboarding.index'), null],
+            ['production stages', route('production.stages.index'), null],
+            ['quality holds', route('quality.holds.index'), null],
+            ['quality standards', route('quality.standards.index'), null],
+            ['reports list', route('reports.index'), null],
+            ['wip board', route('wip.board.index'), null],
+            ['wip routes', route('wip.routes.index'), null],
+        ];
+    }
+
     private function parseHtml(string $html): \DOMDocument
     {
         $doc = new \DOMDocument;

@@ -1,7 +1,7 @@
 <x-app-layout title="Formulas">
     <x-page-header
         title="Formulas"
-        subtitle="Versioned, unit-aware calculations — restricted grammar (no eval), stored test cases, effective windows and immutable approved versions."
+        subtitle="Versioned, unit-aware calculations with saved test cases, effective windows and locked approved versions."
     >
         <x-slot name="actions">
             @can('formulas.create')

@@ -29,7 +29,7 @@
          company, followed by any company tiles pinned to the KPI area. --}}
     <div class="erp-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @if ($onHand === null)
-            <x-kpi label="On-hand stock" value="—" hint="Create a company to start the ledger" icon="box" accent="inventory" />
+            <x-kpi label="On-hand stock" value="—" hint="Add a company to start recording stock" icon="box" accent="inventory" />
         @else
             <x-kpi label="On-hand stock"
                    :value="rtrim(rtrim(number_format($onHand, 6, '.', ''), '0'), '.')"

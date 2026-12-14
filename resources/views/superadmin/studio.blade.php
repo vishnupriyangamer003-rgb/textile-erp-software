@@ -57,7 +57,7 @@
 <x-app-layout :title="'Software Studio · ' . $company->name">
     <x-page-header
         :title="'Software Studio · ' . $company->name"
-        :subtitle="'Unified e-commerce style company control hub for ' . $company->name . ' (' . $company->code . ') — every change is audited in x_control_audits.'"
+        :subtitle="'Unified e-commerce style company control hub for ' . $company->name . ' (' . $company->code . ') — every change is recorded in the platform activity log.'"
     >
         <x-slot name="actions">
             <div class="flex flex-wrap items-center gap-2">

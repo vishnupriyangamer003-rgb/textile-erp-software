@@ -103,7 +103,7 @@
             </form>
         </x-card>
 
-        <x-card title="Audit trail (x_control_audits)">
+        <x-card title="Audit trail">
             @forelse ($templateAudits as $audit)
                 <div class="border-b border-gray-100 py-2 text-sm last:border-0 dark:border-gray-800">
                     <span class="font-semibold">{{ ucfirst($audit->action) }}</span>

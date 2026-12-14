@@ -1,7 +1,7 @@
 <x-app-layout title="Post stock adjustment">
     <x-page-header
         title="Post stock adjustment"
-        subtitle="A hand-count correction: + what was found, − what is missing or damaged. The ledger row is written with a mandatory reason — balances are never edited directly (doc §7)."
+        subtitle="A hand-count correction: + what was found, − what is missing or damaged. Each correction is recorded in the stock history with a mandatory reason — balances are never edited directly."
     >
         <x-slot name="actions">
             <a href="{{ route('inventory.stock.index') }}" class="btn-secondary">Back to stock</a>
@@ -67,7 +67,7 @@
                         <label class="input-label" for="reason">Reason <span class="text-rose-500">*</span></label>
                         <input id="reason" name="reason" required value="{{ old('reason') }}"
                                class="field" placeholder="Damaged piece found in roll">
-                        <p class="mt-1 text-xs text-surface-soft">Stored on the immutable ledger row.</p>
+                        <p class="mt-1 text-xs text-surface-soft">Stored with the correction in the stock history.</p>
                     </div>
 
                     <div class="sm:col-span-2">

@@ -153,7 +153,7 @@
         </x-card>
     @endunless
 
-    <x-card title="Calculation" subtitle="Restricted grammar: numbers, variables, + − × ÷ % ^, parentheses, approved functions and IF/ELSE conditions.">
+    <x-card title="Calculation" subtitle="Allowed syntax: numbers, variables, + − × ÷ % ^, parentheses, approved functions and IF/ELSE conditions.">
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <div class="sm:col-span-2 lg:col-span-3">
                 <label class="field-label" for="expression"><span class="text-rose-500">*</span> Expression</label>

@@ -94,7 +94,7 @@
             </div>
         </div>
         <p class="mt-4 text-xs text-surface-soft leading-relaxed">
-            Every profile change writes an immutable audit row to <code>x_control_audits</code> and takes effect across all branches and users of {{ $company->name }} immediately.
+            Every profile change writes an audit row to the platform activity log and takes effect across all branches and users of {{ $company->name }} immediately.
         </p>
 
         {{-- Phase 30 Lifecycle Actions: Suspend / Unsuspend + Offboard Export --}}

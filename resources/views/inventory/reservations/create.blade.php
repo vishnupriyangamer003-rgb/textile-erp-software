@@ -1,7 +1,7 @@
 <x-app-layout title="Reserve stock">
     <x-page-header
         title="Reserve stock"
-        subtitle="Promise quantity for a sales order without moving it. On-hand is unchanged; available (on-hand − reserved) drops by the same amount until the reservation is released or the stock is issued (doc §7)."
+        subtitle="Promise quantity for a sales order without moving it. On-hand is unchanged; available (on-hand − reserved) drops by the same amount until the reservation is released or the stock is issued."
     >
         <x-slot name="actions">
             <a href="{{ route('inventory.reservations.index') }}" class="btn-secondary">Back to reservations</a>

@@ -1,7 +1,7 @@
 <x-app-layout title="Reservations">
     <x-page-header
         title="Reservations"
-        subtitle="Stock promised but still on the shelf: a reservation shrinks available (on-hand − reserved) and never touches on-hand, so sales can promise what production has not issued yet (doc §7)."
+        subtitle="Stock promised but still on the shelf: a reservation shrinks available (on-hand − reserved) and never touches on-hand, so sales can promise what production has not issued yet."
     >
         <x-slot name="actions">
             @can('inventory.view')

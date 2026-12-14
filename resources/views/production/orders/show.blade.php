@@ -82,7 +82,7 @@
     <x-next-action :message="$moNext" :tone="$order->status === 'completed' ? 'success' : 'info'" />
 
     <p class="mb-4 max-w-3xl text-sm text-surface-soft">
-        <x-help-tip term="Wastage" /> is what was used beyond plan: issued = returned + wastage + consumed, and every consumption post shows that equation on screen (doc §11).
+        <x-help-tip term="Wastage" /> is what was used beyond plan: issued = returned + wastage + consumed, and every consumption post shows that equation on screen.
     </p>
 
     {{-- Summary strip --}}

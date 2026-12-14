@@ -1,7 +1,7 @@
 <x-app-layout :title="'Super-Admin · ' . $company->name">
     <x-page-header
         :title="'Super-Admin Control · ' . $company->name"
-        :subtitle="'Company code: ' . $company->code . ' — Changes apply immediately and write an immutable row to x_control_audits.'"
+        :subtitle="'Company code: ' . $company->code . ' — Changes apply immediately and are written to the platform activity log.'"
     >
         <x-slot name="actions">
             <div class="flex flex-wrap items-center gap-2">
@@ -377,7 +377,7 @@
             <p class="mb-4 text-sm text-surface-soft">
                 Create a login, fix a name or email, reset a lost password, change a role, block or unblock somebody,
                 sign them out of every device, or require a password change at next sign-in. Every action asks for a
-                reason and is written to <code>x_control_audits</code> with <code>control_area = login</code>.
+                reason and is written to the platform activity log under the login area.
                 Temporary and reset passwords are shown once and never stored.
             </p>
 
@@ -394,7 +394,7 @@
                 <strong class="text-surface-ink">{{ $loginPolicy['lockout_minutes'] }}</strong> minutes, and a session
                 lasts <strong class="text-surface-ink">{{ $loginPolicy['session_minutes'] }}</strong> minutes.
                 Rules apply to every login of this company only — other companies are untouched.
-                Every save writes to <code>x_control_audits</code> with <code>control_area = login_policy</code>.
+                Every save writes to the platform activity log under the login policy area.
             </p>
 
             @if ($errors->any())
@@ -736,7 +736,7 @@
     </x-card>
 
     {{-- Immutable x_control_audits trail --}}
-    <x-card title="Recent Super-Admin Control Audits (x_control_audits)" class="mt-6">
+    <x-card title="Recent Super-Admin Control Audits" class="mt-6">
         @if ($audits->isEmpty())
             <p class="text-sm text-surface-soft">No Super-Admin control changes recorded for this company yet.</p>
         @else

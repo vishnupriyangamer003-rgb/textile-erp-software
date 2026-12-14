@@ -237,7 +237,7 @@
     <div class="mt-4">
         <x-card title="Movement journal" :pad="false">
             <p class="border-b border-surface-line px-4 py-3 text-sm text-surface-soft">
-                Append-only: every operation records the availability before and after, and the journal reconciles with the
+                New rows only: every operation records the availability before and after, and the journal reconciles with the
                 available quantity (Σ after − before = {{ rtrim(rtrim(number_format((float) $package->available_quantity, 6, '.', ''), '0'), '.') }}).
             </p>
 

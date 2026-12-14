@@ -39,7 +39,7 @@ class ReportService
         'stock_ledger' => [
             'title' => 'Stock Movement Ledger',
             'group' => 'Inventory',
-            'description' => 'Append-only inward, outward, transfer, correction, and reservation movements.',
+            'description' => 'Inward, outward, transfer, correction and reservation movements, in the order they happened.',
         ],
         'purchase_summary' => [
             'title' => 'Purchase & GRN Summary',
