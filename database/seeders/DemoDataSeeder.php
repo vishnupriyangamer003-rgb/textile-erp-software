@@ -34,9 +34,13 @@ use App\Models\StaffSalary;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\SuperAdmin\XBusinessProfile;
+use App\Models\SuperAdmin\XCompanyPlan;
 use App\Models\SuperAdmin\XDashboardWidget;
 use App\Models\SuperAdmin\XDocumentTemplate;
+use App\Models\SuperAdmin\XLoginPolicy;
 use App\Models\SuperAdmin\XRetentionSetting;
+use App\Models\SuperAdmin\XSubscriptionPlan;
+use App\Models\SuperAdmin\XUiTheme;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
@@ -1350,6 +1354,85 @@ class DemoDataSeeder extends Seeder
                 'tone' => 'info',
                 'sort_order' => 10,
                 'is_active' => true,
+                'updated_by' => $rootUserId,
+            ],
+        );
+
+        // Phase 26 — default login & session security policy.
+        XLoginPolicy::query()->firstOrCreate(
+            ['company_id' => $company->id],
+            array_merge(XLoginPolicy::DEFAULTS, [
+                'updated_by' => $rootUserId,
+            ]),
+        );
+
+        // Phase 28 — subscription plan catalogue & active company plan.
+        $allModulesOn = array_fill_keys(XSubscriptionPlan::MODULE_KEYS, true);
+        $plans = [
+            [
+                'code' => 'STARTER',
+                'name' => 'Starter Mill',
+                'description' => 'Core inventory, purchase, and quality operations for a single mill.',
+                'module_bundle' => array_merge($allModulesOn, ['production' => false, 'wip' => false]),
+                'limits' => ['max_branches' => 2, 'max_godowns' => 3, 'max_products' => 100, 'max_users' => 10],
+                'sort_order' => 10,
+            ],
+            [
+                'code' => 'PRO_MILL',
+                'name' => 'Pro Textile Mill',
+                'description' => 'Full 13-module ERP including formulas, BOM, production, WIP routes, and reports.',
+                'module_bundle' => $allModulesOn,
+                'limits' => ['max_branches' => 10, 'max_godowns' => 20, 'max_products' => 2500, 'max_users' => 100],
+                'sort_order' => 20,
+            ],
+            [
+                'code' => 'ENTERPRISE',
+                'name' => 'Enterprise Group',
+                'description' => 'Unlimited multi-branch textile group plan.',
+                'module_bundle' => $allModulesOn,
+                'limits' => [],
+                'sort_order' => 30,
+            ],
+        ];
+
+        $proPlan = null;
+        foreach ($plans as $planData) {
+            $plan = XSubscriptionPlan::query()->firstOrCreate(
+                ['code' => $planData['code']],
+                array_merge($planData, ['is_active' => true]),
+            );
+            if ($plan->code === 'PRO_MILL') {
+                $proPlan = $plan;
+            }
+        }
+
+        if ($proPlan !== null) {
+            XCompanyPlan::query()->firstOrCreate(
+                ['company_id' => $company->id],
+                [
+                    'plan_id' => $proPlan->id,
+                    'started_at' => now()->toDateString(),
+                    'trial_ends_at' => null,
+                    'notes' => 'Seeded default mill plan',
+                    'updated_by' => $rootUserId,
+                ],
+            );
+        }
+
+        // Phase 29 & 32 — starter per-company UI theme & design style bundle.
+        XUiTheme::query()->firstOrCreate(
+            ['company_id' => $company->id],
+            [
+                'theme_preset' => 'default',
+                'design_style' => 'default',
+                'color_mode' => 'preset',
+                'gradient_angle' => '135deg',
+                'density' => 'comfortable',
+                'default_theme' => 'light',
+                'sidebar_collapsed_default' => false,
+                'locale' => 'en',
+                'date_format' => 'd M Y',
+                'number_format' => '1,234.56',
                 'updated_by' => $rootUserId,
             ],
         );

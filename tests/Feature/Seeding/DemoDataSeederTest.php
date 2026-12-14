@@ -42,9 +42,13 @@ use App\Models\StaffSalary;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\SuperAdmin\XBusinessProfile;
+use App\Models\SuperAdmin\XCompanyPlan;
 use App\Models\SuperAdmin\XDashboardWidget;
 use App\Models\SuperAdmin\XDocumentTemplate;
+use App\Models\SuperAdmin\XLoginPolicy;
 use App\Models\SuperAdmin\XRetentionSetting;
+use App\Models\SuperAdmin\XSubscriptionPlan;
+use App\Models\SuperAdmin\XUiTheme;
 use App\Models\User;
 use App\Support\Bom\BomExplosionService;
 use App\Support\Formula\FormulaService;
@@ -524,6 +528,10 @@ class DemoDataSeederTest extends TestCase
             'x_retention_settings' => XRetentionSetting::count(),
             'x_document_templates' => XDocumentTemplate::count(),
             'x_dashboard_widgets' => XDashboardWidget::count(),
+            'x_login_policies' => XLoginPolicy::count(),
+            'x_subscription_plans' => XSubscriptionPlan::count(),
+            'x_company_plans' => XCompanyPlan::count(),
+            'x_ui_themes' => XUiTheme::count(),
         ];
 
         $this->seed(DemoDataSeeder::class);
@@ -573,6 +581,10 @@ class DemoDataSeederTest extends TestCase
             'x_retention_settings' => XRetentionSetting::count(),
             'x_document_templates' => XDocumentTemplate::count(),
             'x_dashboard_widgets' => XDashboardWidget::count(),
+            'x_login_policies' => XLoginPolicy::count(),
+            'x_subscription_plans' => XSubscriptionPlan::count(),
+            'x_company_plans' => XCompanyPlan::count(),
+            'x_ui_themes' => XUiTheme::count(),
         ]);
     }
 
