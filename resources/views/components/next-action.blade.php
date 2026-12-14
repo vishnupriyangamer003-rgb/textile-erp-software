@@ -18,6 +18,11 @@
     <div class="min-w-0">
         <p class="text-xs font-bold uppercase tracking-wide opacity-80">{{ $title }}</p>
         <p class="mt-0.5 text-sm">{{ $message }}</p>
+        {{-- Default slot: glossary <x-help-tip>s and inline notes. Rendered here,
+             otherwise the component silently swallows them (defect D1). --}}
+        @if (trim((string) $slot) !== '')
+            <div class="mt-1 flex flex-wrap items-center gap-1 text-sm">{{ $slot }}</div>
+        @endif
     </div>
 
     @if ($actionLabel && $actionUrl)
