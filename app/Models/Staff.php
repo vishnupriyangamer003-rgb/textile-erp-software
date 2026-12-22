@@ -28,6 +28,9 @@ class Staff extends Model
         'phone',
         'designation',
         'join_date',
+        'default_basic',
+        'default_allowances',
+        'bank_account_hint',
         'is_active',
     ];
 
@@ -37,6 +40,8 @@ class Staff extends Model
             'company_id' => 'integer',
             'user_id' => 'integer',
             'join_date' => 'date',
+            'default_basic' => 'decimal:2',
+            'default_allowances' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }

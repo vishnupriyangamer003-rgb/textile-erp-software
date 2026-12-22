@@ -30,10 +30,13 @@ use App\Models\GoodsReceiptPackage;
 use App\Models\Inspection;
 use App\Models\InspectionResult;
 use App\Models\InventoryPackage;
+use App\Models\Invoice;
+use App\Models\PartyPayment;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductAttributeValue;
 use App\Models\ProductionConsumptionRecord;
+use App\Models\ProductionCostSheet;
 use App\Models\ProductionMaterialIssue;
 use App\Models\ProductionMaterialRequirement;
 use App\Models\ProductionMaterialReturn;
@@ -163,6 +166,10 @@ return [
         Staff::class,
         StaffSalary::class,
         StaffExpense::class,
+        // Finance - GST invoices, party payments and batch costing
+        Invoice::class,
+        PartyPayment::class,
+        ProductionCostSheet::class,
     ],
 
     /*
@@ -255,5 +262,8 @@ return [
         Staff::class => 'staff',
         StaffSalary::class => 'staff_salary',
         StaffExpense::class => 'staff_expense',
+        Invoice::class => 'invoice',
+        PartyPayment::class => 'party_payment',
+        ProductionCostSheet::class => 'production_cost_sheet',
     ],
 ];

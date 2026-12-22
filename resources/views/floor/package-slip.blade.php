@@ -10,12 +10,22 @@
         .meta { margin-top: 12px; font-size: 13px; line-height: 1.5; }
         .bars { margin: 14px 0; display: flex; gap: 2px; height: 42px; align-items: stretch; }
         .bar { background: #111827; }
-        @media print { .no-print { display: none; } body { margin: 0; } }
+        body.thermal .slip { max-width: 3.7in; border-width: 1px; padding: 10px; }
+        @media print {
+            .no-print { display: none; }
+            body { margin: 0; }
+            body.thermal { width: 4in; }
+        }
+        @page { size: auto; }
     </style>
 </head>
-<body>
-    <div class="no-print" style="margin-bottom: 14px;">
+<body class="{{ request('format') === 'thermal' ? 'thermal' : '' }}">
+    <div class="no-print" style="margin-bottom: 14px; display: flex; gap: 8px;">
         <button onclick="window.print()">Print slip</button>
+        <a href="{{ request()->fullUrlWithQuery(['format' => request('format') === 'thermal' ? 'a4' : 'thermal']) }}"
+           style="padding: 2px 8px; border: 1px solid #d1d5db; text-decoration: none; color: #111827;">
+            {{ request('format') === 'thermal' ? 'Switch to Standard' : '4×6 Thermal Mode' }}
+        </a>
     </div>
 
     <div class="slip">

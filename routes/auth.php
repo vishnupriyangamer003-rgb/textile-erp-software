@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\SessionSettingsController;
 use App\Http\Controllers\Auth\SuperAdminSessionController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,12 @@ Route::get('super-admin', [SuperAdminSessionController::class, 'create'])
 
 Route::post('super-admin', [SuperAdminSessionController::class, 'store'])
     ->name('superadmin.login.store');
+
+Route::get('two-factor-challenge', [TwoFactorController::class, 'challenge'])
+    ->name('two-factor.challenge');
+
+Route::post('two-factor-challenge', [TwoFactorController::class, 'verifyChallenge'])
+    ->name('two-factor.verify');
 
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)
@@ -76,6 +83,13 @@ Route::middleware('auth')->group(function () {
         Route::delete('profile/sessions/{sessionId}', [SessionSettingsController::class, 'revokeSingleSession'])
             ->name('profile.sessions.revoke_one');
     });
+
+    Route::post('profile/two-factor', [TwoFactorController::class, 'enable'])
+        ->name('two-factor.enable');
+    Route::post('profile/two-factor/confirm', [TwoFactorController::class, 'confirm'])
+        ->name('two-factor.confirm');
+    Route::delete('profile/two-factor', [TwoFactorController::class, 'disable'])
+        ->name('two-factor.disable');
 
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');

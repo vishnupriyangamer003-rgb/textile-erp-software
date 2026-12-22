@@ -61,7 +61,11 @@ return [
         'label' => 'Administration',
         'items' => [
             ['label' => 'Profile', 'route' => 'profile.edit', 'icon' => 'user', 'permission' => null],
-            ['label' => 'Staff', 'route' => 'staff.index', 'active' => 'staff.*', 'icon' => 'user', 'permission' => 'staff.view', 'accent' => 'purchase'],
+            ['label' => 'Staff', 'route' => 'staff.index', 'active' => 'staff.index|staff.create|staff.edit|staff.show', 'icon' => 'user', 'permission' => 'staff.view', 'accent' => 'purchase'],
+            ['label' => 'Employee Salaries', 'route' => 'staff.salaries.index', 'active' => 'staff.salaries.*', 'icon' => 'check', 'permission' => 'staff.view', 'accent' => 'purchase'],
+            ['label' => 'GST Invoices', 'route' => 'finance.invoices.index', 'active' => 'finance.invoices.*', 'icon' => 'document', 'permission' => 'finance.view', 'accent' => 'sales'],
+            ['label' => 'Party Ledgers', 'route' => 'finance.ledgers.index', 'active' => 'finance.ledgers.*', 'icon' => 'currency', 'permission' => 'finance.view', 'accent' => 'sales'],
+            ['label' => 'Batch Costing', 'route' => 'finance.costing.index', 'active' => 'finance.costing.*', 'icon' => 'chart', 'permission' => 'finance.view', 'accent' => 'production'],
             ['label' => 'Roles & permissions', 'route' => 'settings.roles', 'active' => 'settings.*', 'icon' => 'key', 'permission' => 'settings.view', 'accent' => 'purchase'],
             ['label' => 'Trash & restore', 'route' => 'trash.index', 'active' => 'trash.*', 'icon' => 'history', 'permission' => 'settings.view', 'accent' => 'purchase'],
         ],

@@ -1458,6 +1458,9 @@ class DemoDataSeeder extends Seeder
                 'phone' => '+91 98422 11001',
                 'designation' => 'Weaving & Store Supervisor',
                 'join_date' => '2025-04-01',
+                'default_basic' => 24000.00,
+                'default_allowances' => 2500.00,
+                'bank_account_hint' => 'HDFC •••• 1001',
                 'is_active' => true,
             ],
         );
@@ -1470,6 +1473,9 @@ class DemoDataSeeder extends Seeder
                 'phone' => '+91 98422 11002',
                 'designation' => 'Senior Loom Operator',
                 'join_date' => '2025-06-15',
+                'default_basic' => 18500.00,
+                'default_allowances' => 1500.00,
+                'bank_account_hint' => 'SBI •••• 2002',
                 'is_active' => true,
             ],
         );

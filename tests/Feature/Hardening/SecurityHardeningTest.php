@@ -32,6 +32,8 @@ class SecurityHardeningTest extends TestCase
             // Public tech-themed super-admin login portal (Phase 16.4) — must stay reachable while signed out.
             'superadmin.login',
             'superadmin.login.store',
+            'two-factor.challenge',
+            'two-factor.verify',
             'password.request',
             'password.email',
             'password.reset',
@@ -141,5 +143,16 @@ class SecurityHardeningTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('error');
         $this->assertNull($notifB->fresh()->read_at);
+    }
+
+    public function test_web_responses_include_baseline_security_headers(): void
+    {
+        $response = $this->get('/login');
+
+        $response->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     }
 }

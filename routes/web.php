@@ -7,6 +7,9 @@ use App\Http\Controllers\Controls\ApprovalController;
 use App\Http\Controllers\Controls\AuditLogController;
 use App\Http\Controllers\Controls\NotificationController;
 use App\Http\Controllers\Controls\SettingsController;
+use App\Http\Controllers\Finance\InvoiceController;
+use App\Http\Controllers\Finance\PartyLedgerController;
+use App\Http\Controllers\Finance\ProductionCostController;
 use App\Http\Controllers\Formula\FormulaController;
 use App\Http\Controllers\Inventory\GodownController;
 use App\Http\Controllers\Inventory\ReservationController;
@@ -603,28 +606,67 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('staff')->name('staff.')->group(function () {
         Route::middleware('permission:staff.view')->group(function () {
             Route::get('/', [StaffController::class, 'index'])->name('index');
+            Route::get('salaries', [StaffSalaryController::class, 'index'])->name('salaries.index');
         });
 
         Route::middleware('permission:staff.create')->group(function () {
             Route::get('create', [StaffController::class, 'create'])->name('create');
             Route::post('/', [StaffController::class, 'store'])->name('store');
+            Route::post('salaries/generate', [StaffSalaryController::class, 'generate'])->name('salaries.generate');
             Route::post('{staff}/salaries', [StaffSalaryController::class, 'store'])->name('salaries.store');
             Route::post('{staff}/expenses', [StaffExpenseController::class, 'store'])->name('expenses.store');
         });
 
-        // Registered after `create` so /staff/create never binds as {staff}.
+        // Registered after `create` and `salaries` so /staff/create and /staff/salaries never bind as {staff}.
         Route::middleware('permission:staff.view')->group(function () {
             Route::get('{staff}', [StaffController::class, 'show'])->name('show');
+            Route::get('{staff}/salaries/{salary}/payslip', [StaffSalaryController::class, 'payslip'])->name('salaries.payslip');
         });
 
         Route::middleware('permission:staff.update')->group(function () {
             Route::get('{staff}/edit', [StaffController::class, 'edit'])->name('edit');
             Route::put('{staff}', [StaffController::class, 'update'])->name('update');
             Route::post('{staff}/role', [StaffController::class, 'assignRole'])->name('role.update');
+            Route::put('{staff}/salaries/{salary}', [StaffSalaryController::class, 'update'])->name('salaries.update');
+            Route::post('{staff}/salaries/{salary}/mark-paid', [StaffSalaryController::class, 'markPaid'])->name('salaries.mark-paid');
         });
 
         Route::middleware('permission:staff.delete')->group(function () {
             Route::delete('{staff}', [StaffController::class, 'destroy'])->name('destroy');
+            Route::delete('{staff}/salaries/{salary}', [StaffSalaryController::class, 'destroy'])->name('salaries.destroy');
+        });
+    });
+
+    // Finance: GST Invoicing, Party Ledgers & Batch Costing (company-scoped).
+    Route::prefix('finance')->name('finance.')->group(function () {
+        Route::middleware('permission:finance.view')->group(function () {
+            Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+            Route::get('ledgers', [PartyLedgerController::class, 'index'])->name('ledgers.index');
+            Route::get('costing', [ProductionCostController::class, 'index'])->name('costing.index');
+        });
+
+        Route::middleware('permission:finance.create')->group(function () {
+            Route::get('invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
+            Route::post('invoices', [InvoiceController::class, 'store'])->name('invoices.store');
+            Route::post('ledgers/payments', [PartyLedgerController::class, 'storePayment'])->name('ledgers.payments.store');
+        });
+
+        Route::middleware('permission:finance.view')->group(function () {
+            Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+            Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+        });
+
+        Route::middleware('permission:finance.update')->group(function () {
+            Route::post('costing/{production_order}', [ProductionCostController::class, 'store'])->name('costing.store');
+        });
+
+        Route::middleware('permission:finance.approve')->group(function () {
+            Route::post('invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->name('invoices.issue');
+            Route::post('invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');
+        });
+
+        Route::middleware('permission:finance.delete')->group(function () {
+            Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
         });
     });
 

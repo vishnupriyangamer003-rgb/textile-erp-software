@@ -101,5 +101,18 @@ class SystemPagesTest extends TestCase
         $statusPage->assertSee('System Health &amp; Status', false);
         $statusPage->assertSee('Connected');
         $statusPage->assertSee('PHP '.PHP_VERSION);
+        $statusPage->assertSee('Pending:');
+        $statusPage->assertSee('Failed:');
+    }
+
+    public function test_health_check_command_and_localization_files_exist(): void
+    {
+        $this->artisan('erp:health-check')->assertExitCode(0);
+
+        foreach (['en', 'hi', 'gu', 'ta'] as $locale) {
+            app()->setLocale($locale);
+            $this->assertNotSame('erp.gst_invoices', __('erp.gst_invoices'));
+        }
+        app()->setLocale('en');
     }
 }

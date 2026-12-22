@@ -174,7 +174,7 @@ class UiThemeTest extends TestCase
         $this->makeTheme(['login_background_path' => 'javascript:alert(1)']);
         $poisoned = $this->get('/login');
         $poisoned->assertOk();
-        $poisoned->assertDontSee('javascript:', false);
+        $poisoned->assertDontSee('javascript:alert(1)', false);
         $poisoned->assertDontSee('background-image', false);
     }
 

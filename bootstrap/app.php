@@ -5,7 +5,9 @@ use App\Http\Middleware\EnforceLoginPolicy;
 use App\Http\Middleware\EnforceTenantControls;
 use App\Http\Middleware\PreventBackHistory;
 use App\Http\Middleware\ResolveTabAccount;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetCurrentCompany;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -34,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // EnforceLoginPolicy runs LAST (PLAN Phase 26.3): by then the tab vault, company scope and
         // tenant controls have resolved the right identity, so it can apply the per-company session
         // window and the forced password-change gate to that identity.
-        $middleware->web(append: [EndImpersonation::class, ResolveTabAccount::class, SetCurrentCompany::class, EnforceTenantControls::class, PreventBackHistory::class, EnforceLoginPolicy::class]);
+        $middleware->web(append: [EndImpersonation::class, ResolveTabAccount::class, SetCurrentCompany::class, SetLocale::class, EnforceTenantControls::class, PreventBackHistory::class, SecurityHeaders::class, EnforceLoginPolicy::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Phase 24.1 — stale CSRF token (419) turns into a friendly redirect with flash

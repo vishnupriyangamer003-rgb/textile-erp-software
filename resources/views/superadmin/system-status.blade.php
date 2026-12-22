@@ -55,6 +55,12 @@
             <div class="rounded-lg border border-surface-line p-3">
                 <p class="text-xs uppercase tracking-wider text-surface-soft">Queue Driver</p>
                 <p class="mt-1 font-mono font-semibold text-surface-ink">{{ $checks['queue_driver'] }}</p>
+                <p class="mt-1 text-xs text-surface-soft">
+                    Pending: {{ $checks['queue_pending_jobs'] ?? 'N/A' }} · Failed:
+                    <span class="{{ ($checks['queue_failed_jobs'] ?? 0) > 0 ? 'font-semibold text-rose-600' : '' }}">
+                        {{ $checks['queue_failed_jobs'] ?? 'N/A' }}
+                    </span>
+                </p>
             </div>
         </div>
     </x-card>

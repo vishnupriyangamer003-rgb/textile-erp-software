@@ -18,6 +18,10 @@
                 </div>
             @endif
 
+            <a href="{{ route('staff.salaries.index') }}" class="btn-secondary">
+                Monthly salaries
+            </a>
+
             @can('staff.create')
                 <a href="{{ route('staff.create') }}"
                    data-modal-form

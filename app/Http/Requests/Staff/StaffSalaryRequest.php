@@ -17,18 +17,28 @@ class StaffSalaryRequest extends FormRequest
     public function authorize(): bool
     {
         $staff = $this->route('staff');
+        $salary = $this->route('salary');
 
-        return $staff !== null && $staff->company_id === app(CurrentCompany::class)->id();
+        if ($staff === null || $staff->company_id !== app(CurrentCompany::class)->id()) {
+            return false;
+        }
+
+        return $salary === null || $salary->staff_id === $staff->id;
     }
 
     public function rules(): array
     {
         $staff = $this->route('staff');
+        $salary = $this->route('salary');
 
         return [
             'period_ym' => [
-                'required', 'date_format:Y-m',
-                Rule::unique('staff_salaries', 'period_ym')->where('staff_id', $staff->id),
+                $salary ? 'sometimes' : 'required',
+                'required',
+                'date_format:Y-m',
+                Rule::unique('staff_salaries', 'period_ym')
+                    ->where('staff_id', $staff->id)
+                    ->ignore($salary?->id),
             ],
             'basic' => ['required', 'numeric', 'min:0'],
             'allowances' => ['nullable', 'numeric', 'min:0'],

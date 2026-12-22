@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Throwable;
 
@@ -38,11 +39,19 @@ class SystemController extends Controller
         $dbOk = false;
         $dbError = null;
         $ranMigrations = 0;
+        $queuePendingJobs = null;
+        $queueFailedJobs = null;
 
         try {
             DB::select('SELECT 1');
             $dbOk = true;
             $ranMigrations = (int) DB::table('migrations')->count();
+            if (Schema::hasTable('jobs')) {
+                $queuePendingJobs = (int) DB::table('jobs')->count();
+            }
+            if (Schema::hasTable('failed_jobs')) {
+                $queueFailedJobs = (int) DB::table('failed_jobs')->count();
+            }
         } catch (Throwable $e) {
             $dbError = $e->getMessage();
         }
@@ -68,6 +77,8 @@ class SystemController extends Controller
                 'cache_driver' => (string) config('cache.default'),
                 'session_driver' => (string) config('session.driver'),
                 'queue_driver' => (string) config('queue.default'),
+                'queue_pending_jobs' => $queuePendingJobs,
+                'queue_failed_jobs' => $queueFailedJobs,
                 'storage_linked' => file_exists(public_path('storage')),
                 'disk_free_gb' => $diskFreeGb,
             ],

@@ -122,12 +122,12 @@
                         <div>
                             <label class="field-label" for="basic">Basic <span class="text-rose-500">*</span></label>
                             <input id="basic" name="basic" type="number" step="0.01" min="0"
-                                   value="{{ old('basic') }}" class="field" placeholder="25000" required>
+                                   value="{{ old('basic', $staff->default_basic) }}" class="field" placeholder="25000" required>
                         </div>
                         <div>
                             <label class="field-label" for="allowances">Allowances</label>
                             <input id="allowances" name="allowances" type="number" step="0.01" min="0"
-                                   value="{{ old('allowances') }}" class="field" placeholder="0">
+                                   value="{{ old('allowances', $staff->default_allowances) }}" class="field" placeholder="0">
                         </div>
                         <div>
                             <label class="field-label" for="deductions">Deductions</label>
@@ -151,6 +151,7 @@
                             <th class="text-right">Net</th>
                             <th>Paid on</th>
                             <th>Recorded by</th>
+                            <th class="text-right">Actions</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -163,10 +164,34 @@
                                 <td class="text-right font-semibold">{{ number_format((float) $salary->net, 2) }}</td>
                                 <td class="text-sm">{{ $salary->paid_on?->format('d M Y') ?? '—' }}</td>
                                 <td class="text-sm text-surface-soft">{{ $salary->creator?->name ?? '—' }}</td>
+                                <td class="text-right">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <a href="{{ route('staff.salaries.payslip', [$staff, $salary]) }}" target="_blank" class="btn-ghost px-2 py-1 text-xs">Payslip</a>
+                                        @can('staff.update')
+                                            @if ($salary->paid_on === null)
+                                                <form method="post" action="{{ route('staff.salaries.mark-paid', [$staff, $salary]) }}" class="inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn-secondary px-2 py-1 text-xs">Mark paid</button>
+                                                </form>
+                                            @endif
+                                        @endcan
+                                        @can('staff.delete')
+                                            @if ($salary->paid_on === null)
+                                                <form method="post" action="{{ route('staff.salaries.destroy', [$staff, $salary]) }}" class="inline">
+                                                    @csrf
+                                                    @method('delete')
+                                                    <button type="submit"
+                                                            data-confirm="Remove {{ $salary->period_ym }} salary row?"
+                                                            class="btn-ghost px-2 py-1 text-xs text-rose-600">Delete</button>
+                                                </form>
+                                            @endif
+                                        @endcan
+                                    </div>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-5 text-center text-sm text-surface-soft">
+                                <td colspan="8" class="py-5 text-center text-sm text-surface-soft">
                                     No salary rows yet — add the first month above.
                                 </td>
                             </tr>

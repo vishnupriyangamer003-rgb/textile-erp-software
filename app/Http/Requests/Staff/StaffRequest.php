@@ -37,6 +37,9 @@ class StaffRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'designation' => ['nullable', 'string', 'max:80'],
             'join_date' => ['nullable', 'date'],
+            'default_basic' => ['nullable', 'numeric', 'min:0'],
+            'default_allowances' => ['nullable', 'numeric', 'min:0'],
+            'bank_account_hint' => ['nullable', 'string', 'max:64'],
             'is_active' => ['sometimes', 'boolean'],
             'user_id' => [
                 'nullable', 'integer',

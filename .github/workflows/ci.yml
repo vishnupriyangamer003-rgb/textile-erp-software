@@ -1,6 +1,9 @@
 name: CI
 
 on:
+  push:
+    branches: [main, master]
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -42,6 +45,12 @@ jobs:
 
       - name: Build frontend assets
         run: npm run build
+
+      - name: Verify Blade views & routes compile
+        run: |
+          php artisan view:cache
+          php artisan view:clear
+          php artisan route:list --json > /dev/null
 
       - name: Run test suite
         # phpunit.xml pins DB_CONNECTION=sqlite in-memory so no external DB is needed

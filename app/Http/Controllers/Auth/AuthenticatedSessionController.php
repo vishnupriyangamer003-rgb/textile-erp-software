@@ -37,6 +37,16 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $user = $request->user();
+        if ($user && $user->hasTwoFactorEnabled()) {
+            Auth::logout();
+            $request->session()->put([
+                '2fa.user_id' => $user->id,
+                '2fa.remember' => $request->boolean('remember'),
+            ]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         if ($user) {
             $vault[$user->id] = [
                 'id' => $user->id,

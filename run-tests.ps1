@@ -1,13 +1,10 @@
 # run-tests.ps1 — single command to run the whole test suite (R2: nothing is "done" without this)
 # Usage:  .\run-tests.ps1
-# Requires XAMPP PHP (not on PATH on this machine).
+# Auto-adapts this session to the project's PHP (agent/env.ps1) first.
 
 $ErrorActionPreference = 'Stop'
-$php = 'D:\xampp\php\php.exe'
-
-if (-not (Test-Path $php)) {
-    Write-Error "PHP not found at $php - update run-tests.ps1"
-}
+. "$PSScriptRoot\agent\env.ps1"
+$php = Use-Php
 
 Write-Host "== Artisan (config/route sanity) ==" -ForegroundColor Cyan
 & $php artisan about --only=environment | Out-Null

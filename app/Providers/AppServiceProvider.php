@@ -212,7 +212,8 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $isEmpty = ! Schema::hasTable('companies') || ! Schema::hasTable('units')
-                || ! DB::table('companies')->exists();
+                || ! DB::table('companies')->exists()
+                || ! DB::table('units')->exists();
 
             Artisan::call('db:seed', $isEmpty
                 ? ['--force' => true]

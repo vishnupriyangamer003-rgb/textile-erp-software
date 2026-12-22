@@ -18,6 +18,17 @@
         <x-select-field label="Software login (optional)" name="user_id" :options="$userOptions"
                         :value="$staff?->user_id" placeholder="No login — floor worker"
                         hint="Link only if this person signs in to the ERP; their role is managed on the detail page." />
+
+        <x-text-field label="Default basic salary" name="default_basic" type="number" step="0.01" min="0"
+                      :value="$staff?->default_basic" placeholder="25000"
+                      hint="Pre-fills monthly salary & bulk payroll generation." />
+
+        <x-text-field label="Default allowances" name="default_allowances" type="number" step="0.01" min="0"
+                      :value="$staff?->default_allowances" placeholder="0" />
+
+        <x-text-field label="Bank / UPI hint (optional)" name="bank_account_hint" :value="$staff?->bank_account_hint"
+                      placeholder="HDFC •••• 4321"
+                      hint="Last 4 digits or UPI label for payroll reference." />
     </div>
 
     <div class="mt-6 border-t border-surface-line pt-5">

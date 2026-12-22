@@ -21,6 +21,7 @@ function Get-PhpExe {
 
     # 2. Common install locations on this machine (XAMPP is the standard here).
     foreach ($candidate in @(
+            'E:\xampp\php\php.exe',
             'D:\xampp\php\php.exe',
             'C:\xampp\php\php.exe',
             'C:\wamp64\bin\php\php.exe',

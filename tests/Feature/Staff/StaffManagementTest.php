@@ -564,6 +564,110 @@ class StaffManagementTest extends TestCase
         $this->assertDatabaseMissing('staff', ['id' => $staff->id]);
     }
 
+    public function test_monthly_salary_register_bulk_generation_mark_paid_update_delete_and_payslip(): void
+    {
+        $activeWithDefault = Staff::create($this->staffRow($this->companyA, 'PAY-1', [
+            'name' => 'Suresh Weaver',
+            'default_basic' => 22000,
+            'default_allowances' => 2000,
+            'bank_account_hint' => 'HDFC •••• 9988',
+        ]));
+        $activeNoDefault = Staff::create($this->staffRow($this->companyA, 'PAY-2', [
+            'name' => 'Unconfigured Helper',
+            'default_basic' => null,
+        ]));
+        $inactive = Staff::create($this->staffRow($this->companyA, 'PAY-OFF', [
+            'name' => 'Inactive Staff',
+            'default_basic' => 15000,
+            'is_active' => false,
+        ]));
+        $foreign = Staff::create($this->staffRow($this->companyB, 'PAY-EXT', [
+            'name' => 'Foreign Staff',
+            'default_basic' => 30000,
+        ]));
+
+        // Bulk generate for 2026-12 creates only active companyA staff with default_basic > 0.
+        $this->actingAs($this->admin)
+            ->post(route('staff.salaries.generate'), ['period_ym' => '2026-12'])
+            ->assertRedirect(route('staff.salaries.index', ['period_ym' => '2026-12']))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('staff_salaries', [
+            'staff_id' => $activeWithDefault->id,
+            'period_ym' => '2026-12',
+            'basic' => '22000.00',
+            'allowances' => '2000.00',
+            'net' => '24000.00',
+        ]);
+        $this->assertDatabaseMissing('staff_salaries', ['staff_id' => $activeNoDefault->id, 'period_ym' => '2026-12']);
+        $this->assertDatabaseMissing('staff_salaries', ['staff_id' => $inactive->id, 'period_ym' => '2026-12']);
+        $this->assertDatabaseMissing('staff_salaries', ['staff_id' => $foreign->id, 'period_ym' => '2026-12']);
+
+        // Re-running generate is idempotent (no duplicate rows).
+        $this->actingAs($this->admin)
+            ->post(route('staff.salaries.generate'), ['period_ym' => '2026-12'])
+            ->assertSessionHas('info');
+
+        $salary = StaffSalary::where('staff_id', $activeWithDefault->id)->where('period_ym', '2026-12')->firstOrFail();
+
+        // Register page renders KPIs and employee row, and filters by status.
+        $this->actingAs($this->admin)
+            ->get(route('staff.salaries.index', ['period_ym' => '2026-12', 'status' => 'unpaid']))
+            ->assertOk()
+            ->assertSee('Suresh Weaver')
+            ->assertSee('24,000.00');
+
+        // Update recomputes net.
+        $this->actingAs($this->admin)
+            ->put(route('staff.salaries.update', [$activeWithDefault, $salary]), [
+                'basic' => 23000,
+                'allowances' => 2000,
+                'deductions' => 1000,
+            ])
+            ->assertRedirect();
+        $this->assertSame('24000.00', $salary->fresh()->net);
+
+        // Mark paid sets paid_on and protects row from deletion.
+        $this->actingAs($this->admin)
+            ->post(route('staff.salaries.mark-paid', [$activeWithDefault, $salary]), ['paid_on' => '2026-12-31'])
+            ->assertRedirect();
+        $this->assertSame('2026-12-31', $salary->fresh()->paid_on?->toDateString());
+
+        $this->actingAs($this->admin)
+            ->delete(route('staff.salaries.destroy', [$activeWithDefault, $salary]))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('staff_salaries', ['id' => $salary->id]);
+
+        // Printable payslip renders cleanly.
+        $this->actingAs($this->admin)
+            ->get(route('staff.salaries.payslip', [$activeWithDefault, $salary]))
+            ->assertOk()
+            ->assertSee('Suresh Weaver')
+            ->assertSee('24,000.00')
+            ->assertSee('PAID');
+
+        // Cross-company isolation on update, mark-paid, delete, and payslip.
+        $foreignSalary = StaffSalary::create([
+            'staff_id' => $foreign->id,
+            'period_ym' => '2026-12',
+            'basic' => 30000,
+        ]);
+        $this->actingAs($this->admin)->get(route('staff.salaries.payslip', [$foreign, $foreignSalary]))->assertForbidden();
+        $this->actingAs($this->admin)->post(route('staff.salaries.mark-paid', [$foreign, $foreignSalary]))->assertForbidden();
+        $this->actingAs($this->admin)->delete(route('staff.salaries.destroy', [$foreign, $foreignSalary]))->assertForbidden();
+
+        // Unpaid row can be deleted.
+        $unpaid = StaffSalary::create([
+            'staff_id' => $activeNoDefault->id,
+            'period_ym' => '2026-12',
+            'basic' => 12000,
+        ]);
+        $this->actingAs($this->admin)
+            ->delete(route('staff.salaries.destroy', [$activeNoDefault, $unpaid]))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('staff_salaries', ['id' => $unpaid->id]);
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>

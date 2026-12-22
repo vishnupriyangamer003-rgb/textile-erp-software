@@ -24,6 +24,7 @@ use App\Models\GoodsReceiptAllocation;
 use App\Models\GoodsReceiptItem;
 use App\Models\Inspection;
 use App\Models\InventoryPackage;
+use App\Models\Invoice;
 use App\Models\Location;
 use App\Models\Product;
 use App\Models\ProductAttribute;
@@ -45,6 +46,7 @@ use App\Models\SalesOrderItem;
 use App\Models\SalesProductionRequirement;
 use App\Models\Section;
 use App\Models\Staff;
+use App\Models\StaffSalary;
 use App\Models\StockBalance;
 use App\Models\Supplier;
 use App\Models\Unit;
@@ -96,7 +98,8 @@ class AuthzMatrixTest extends TestCase
         'audit' => 1,        // index
         'settings' => 4,     // roles + sequences.update + attachments.restore + attachments.destroy
         'reports' => 4,      // index + show + export + exports.download
-        'staff' => 10,       // index/create/store/edit/update/destroy/show/role.update + salaries.store + expenses.store
+        'staff' => 16,       // index/create/store/edit/update/destroy/show/role.update + salaries.(index/generate/store/update/mark-paid/destroy/payslip) + expenses.store
+        'finance' => 12,     // invoices (7) + ledgers (2) + costing (2) + print (1)
     ];
 
     /** Module namespace => the exact permission set its routes may declare. */
@@ -127,6 +130,7 @@ class AuthzMatrixTest extends TestCase
         'settings' => ['settings.update', 'settings.view'],
         'reports' => ['reports.export', 'reports.view'],
         'staff' => ['staff.create', 'staff.delete', 'staff.update', 'staff.view'],
+        'finance' => ['finance.approve', 'finance.create', 'finance.delete', 'finance.update', 'finance.view'],
     ];
 
     private Company $company;
@@ -138,6 +142,10 @@ class AuthzMatrixTest extends TestCase
     private Section $section;
 
     private Staff $staff;
+
+    private StaffSalary $salary;
+
+    private Invoice $invoice;
 
     private Supplier $supplier;
 
@@ -258,6 +266,23 @@ class AuthzMatrixTest extends TestCase
             'name' => 'Matrix Weaver',
             'designation' => 'Weaver',
             'is_active' => true,
+        ]);
+        $this->salary = StaffSalary::create([
+            'staff_id' => $this->staff->id,
+            'period_ym' => '2026-12',
+            'basic' => 20000,
+        ]);
+        $this->invoice = Invoice::create([
+            'company_id' => $this->company->id,
+            'invoice_type' => Invoice::TYPE_SALES,
+            'invoice_number' => 'INV-000001',
+            'invoice_date' => now()->toDateString(),
+            'status' => Invoice::STATUS_DRAFT,
+            'customer_id' => $this->customer->id,
+            'tax_mode' => Invoice::TAX_CGST_SGST,
+            'subtotal' => 1000,
+            'tax_total' => 50,
+            'grand_total' => 1050,
         ]);
         $this->productType = ProductType::create([
             'company_id' => $this->company->id,
@@ -729,6 +754,8 @@ class AuthzMatrixTest extends TestCase
             'section' => $this->section->id,
             'supplier' => $this->supplier->id,
             'staff' => $this->staff->id,
+            'salary' => $this->salary->id,
+            'invoice' => $this->invoice->id,
             'customer' => $this->customer->id,
             'product_type' => $this->productType->id,
             'category' => $this->category->id,

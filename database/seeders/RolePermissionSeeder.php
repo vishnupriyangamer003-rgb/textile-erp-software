@@ -37,6 +37,7 @@ class RolePermissionSeeder extends Seeder
         'audit' => ['view'],
         'settings' => ['view', 'update'],
         'staff' => ['view', 'create', 'update', 'delete'],
+        'finance' => ['view', 'create', 'update', 'approve', 'delete'],
     ];
 
     /** Roles in ascending authority order. */
