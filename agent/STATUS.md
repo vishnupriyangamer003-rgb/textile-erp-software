@@ -9,16 +9,21 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–32 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.64)** |
-| Code written | Phase 1–32 complete. Phase 32 (this session): Super-Admin Custom Full Theme Design System (`default`, `flat`, `claymorphism`, `soft_ui`, `dimensional`) with `x_ui_themes.design_style` migration, CSS `[data-design-style]` surface/shadow/border rules in Light & Dark modes, `app.blade.php` & `guest.blade.php` hooks, Studio Tab 9 visual card picker + live preview, and `UiDesignStyleTest` (5 tests / 49 assertions). |
-| Tests | **699 passed / 12,411 assertions** (`admin` 151/1,494 + `smoke` verified), Pint clean, `npm run build` green, all 115 migrations `Ran` (`textilerp`) |
+| Phase | **0–33 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.67)** |
+| Code written | Phase 1–33 complete + Extra-Work (Finance, 2FA, SecurityHeaders, SetLocale, Page Render Preloader, Complete Seeders). Phase 33.7 close-out (this session): 4 pending migrations ran on `textilerp`, `UserFriendlinessTest` + `TwoFactorAuthTest` + `FinanceModuleTest` + full `general-check.ps1` green, docs synced. |
+| Tests | Full `.\agent\general-check.ps1 -Mode full` green (Pint clean, `npm run build` green, all 120 migrations `Ran` on `textilerp`) |
 | Blockers | none |
-| Last updated | 2026-12-13 |
+| Last updated | 2026-12-22 |
 
 ## WHERE I STOPPED
-> **2026-12-13 · PLAN v1.64 — Phase 32 COMPLETE (Super-Admin Custom Full Theme Design System, 32.1 → 32.4).** `.\agent\general-check.ps1 -Mode admin` (**151 passed / 1,494 assertions**) and `smoke` green, Pint clean, `npm run build` green, 115 migrations `Ran` on `textilerp`.
+> **2026-12-22 · PLAN v1.67 — Phase 33 COMPLETE (33.1 → 33.7) & all pending migrations/extra-work verified.** Full `.\agent\general-check.ps1 -Mode full` passed, Pint clean, `npm run build` green, all migrations `Ran` on `textilerp`.
 
-**ALL PHASES 0–32 ✅ COMPLETE — `UiDesignStyleTest` (5 tests / 49 assertions) green, `admin` check 151/1,494, Pint clean, `npm run build` green, all 115 migrations `Ran` on `textilerp`.**
+**ALL PHASES 0–33 ✅ COMPLETE — `UserFriendlinessTest`, `TwoFactorAuthTest`, `FinanceModuleTest`, and full `general-check.ps1` green.**
+
+### Phase 33 — User-Friendliness Audit & Close-Out (33.1 → 33.7) — ✅ COMPLETE
+- **33.1–33.5 (merged from `agent/opencode`):** `next-action` slot rendering, next-action + stepper across all 16 detail screens, shared textile glossary `<x-help-tip>` tips, accessible input labels + skip-to-content link, and mill-facing plain-English copy sweep.
+- **33.6 List Search:** `<x-list-search>` server-side `q` filtering across all list controllers & index views (including `handbooks/index`, `onboarding/index`, `wip/board/index`).
+- **33.7 Close-Out:** `UserFriendlinessTest` (5 tests), `TwoFactorAuthTest` (2 tests), `FinanceModuleTest` (2 tests), 4 pending migrations (`add_performance_indexes`, `add_default_salary_to_staff_table`, `create_finance_tables`, `add_two_factor_columns_to_users_table`) `Ran` on `textilerp`, docs synced, full `general-check.ps1 -Mode full` green.
 
 ### Phase 32 — Super-Admin Custom Full Theme Design System — ✅ COMPLETE (this checkpoint)
 - **32.1 Schema & Config:** `2026_12_13_100000_add_design_style_to_x_ui_themes_table` (`design_style` string(32) default `'default'`), `XUiTheme::DESIGN_STYLES`, `config/superadmin.php` `ui_design_styles`, `SuperAdminUiThemeResolver` + `SuperAdminUiThemeService` + `StudioController` validation & `control_area='ui_theme'` auditing.

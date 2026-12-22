@@ -1,6 +1,6 @@
 # SPEC — Phase 33: User-Friendliness Audit & Close-Out (U1 → U3)
 
-> **Status:** ⏳ AWAITING R1 APPROVAL (owner has approved the *study* U1+U2 and asked for the plan to be saved; implementation of 33.1–33.7 is NOT yet approved).
+> **Status:** ✅ COMPLETE (33.1 → 33.7 implemented, verified, and closed 2026-12-22).
 > **Raised:** 2026-12-14 — owner instruction: "study project test this user firendly or not find out that" → "all add phase's for steps" → "save in plans" / "update plan".
 > **Derived from:** U1 heuristic audit (static scan of all 211 Blade views) + U2 live task walkthrough (headless Chrome against the seeded demo on `127.0.0.1:8000`, read-only, 0 console errors).
 > **Audience:** an executing agent under `agent/PLAN.md` §0 rules (R1 permission gate, R2 tests-with-feature, R4 dated CHANGE entry, R5 STATUS handoff, R7 commit subject, R8 general-check, R9 push).

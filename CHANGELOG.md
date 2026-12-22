@@ -6,6 +6,9 @@ All notable releases of TextileERP are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Added
+- **Phase 33 — User-Friendliness Audit & Close-Out (33.1 → 33.7):** rendered `<x-next-action>` slot tips on live detail routes, added next-action + status stepper guidance across all 16 detail screens, expanded textile glossary `<x-help-tip>` usage, added accessible control labels + skip-to-content link, removed internal jargon from mill-facing screens, added `<x-list-search>` server-side search across all list views, and pinned with `UserFriendlinessTest`.
+- **Phase 32 — Super-Admin Custom Full Theme Design System & Custom Root Colors:** added per-company `design_style` (`default`, `flat`, `claymorphism`, `soft_ui`, `dimensional`) with dedicated `resources/css/themes/*` & `resources/js/themes/*` Vite bundles, `16:10` preview gallery + modal customizer (`#theme-customize-modal`), and Super-Admin Single/Gradient custom root colors (`--brand-primary`, `--brand-accent`, `--brand-gradient`).
+- **Extra-Work Upgrades:** Finance module (`Invoice`, `PartyLedger`, `ProductionCost`), Two-Factor Auth (`TotpService`), `SecurityHeaders`, `SetLocale` (`en|hi|gu|ta`), `ArchiveAuditLogsCommand`, `HealthCheckCommand`, staff salary/payslip upgrades, theme-aware `<x-preloader />`, and complete Phase 26/28/29/32 `DemoDataSeeder` defaults.
 - **Browser console sweep (last task of the health check):** `npm run check:console`
   (`scripts/console-check.mjs` + `puppeteer-core`) drives a real headless Chrome/Edge through every
   parameterless `GET` route plus every Studio tab and fails on any console error, uncaught
