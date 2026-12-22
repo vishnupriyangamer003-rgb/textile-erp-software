@@ -1,6 +1,6 @@
-<x-app-layout title="WIP board">
+<x-app-layout title="Floor Progress (WIP)">
     <x-page-header
-        title="WIP board"
+        title="Floor Progress (WIP)"
         subtitle="Where is the unfinished cloth right now? One row per stage × department — the two dimensions that key a WIP balance."
     >
         <x-slot name="actions">

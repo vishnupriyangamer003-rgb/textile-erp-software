@@ -1,6 +1,6 @@
-<x-app-layout title="Reports &amp; KPI dashboards">
+<x-app-layout title="Reports & KPI dashboards">
     <x-page-header
-        title="Reports &amp; KPI dashboards"
+        title="Reports & KPI dashboards"
         subtitle="Five live KPI cards and ten operational reports matching your stock and production ledgers — export to CSV or printable PDF anytime."
     />
 

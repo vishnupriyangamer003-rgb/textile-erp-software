@@ -17,12 +17,17 @@
         'reports.' => 'reports',
     ];
 
+    $currentUser = auth()->user();
     $liveGroups = collect($navGroups)
-        ->map(function (array $group) use ($activeCompanyId, $controlResolver, $moduleRoutePrefixes) {
+        ->map(function (array $group) use ($activeCompanyId, $controlResolver, $moduleRoutePrefixes, $currentUser) {
             $items = collect($group['items'])
-                ->filter(function (array $item) use ($activeCompanyId, $controlResolver, $moduleRoutePrefixes) {
+                ->filter(function (array $item) use ($activeCompanyId, $controlResolver, $moduleRoutePrefixes, $currentUser) {
                     $route = $item['route'] ?? null;
                     if (! filled($route)) {
+                        return false;
+                    }
+
+                    if (! empty($item['exclude_roles']) && $currentUser?->hasAnyRole($item['exclude_roles'])) {
                         return false;
                     }
 

@@ -5,8 +5,8 @@
     />
 
     <form method="get" action="{{ route('audit.index') }}" class="mb-4 flex flex-wrap items-center gap-3">
-        <input type="text" name="q" value="{{ $term }}" class="field max-w-xs" placeholder="Filter entity or action…">
-        <select name="action" class="field max-w-[12rem]">
+        <input type="text" name="q" value="{{ $term }}" aria-label="Filter by entity or action" class="field max-w-xs" placeholder="Filter entity or action…">
+        <select name="action" aria-label="Filter by action type" class="field max-w-[12rem]">
             <option value="">All actions</option>
             @foreach (['created', 'updated', 'deleted', 'destination_overridden'] as $opt)
                 <option value="{{ $opt }}" @selected($action === $opt)>{{ $opt }}</option>

@@ -91,7 +91,7 @@ class MenuSearchTest extends TestCase
 
         $response->assertOk();
         // Blade escapes `&` in the attribute, so search for the escaped form.
-        $response->assertSee('data-menu-label="Purchase &amp; GRN"', false);
+        $response->assertSee('data-menu-label="Purchases &amp; Receipts"', false);
         $response->assertDontSee('Stock adjustments');       // operator lacks inventory.adjust
         $response->assertDontSee('Approvals queue');         // operator lacks approvals.approve
         $response->assertDontSee('Super-Admin Control');

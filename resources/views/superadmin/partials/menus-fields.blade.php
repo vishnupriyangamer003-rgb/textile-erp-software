@@ -1,6 +1,6 @@
 <div class="grid gap-6 lg:grid-cols-2">
     {{-- Extra Sidebar Menus --}}
-    <x-card title="Extra Sidebar Menus (x_custom_menus)">
+    <x-card title="Extra Sidebar Menus">
         <form method="POST" action="{{ route('superadmin.studio.menus.store', $company) }}" class="space-y-4">
             @csrf
 

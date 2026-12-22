@@ -141,8 +141,8 @@ class WipUiTest extends TestCase
         // Viewer: read everything, write nothing (wip.view only).
         $board = $this->actingAs($this->viewer)->get('/wip');
         $board->assertOk();
-        $board->assertSee('WIP board');
-        $board->assertSee('WIP & routes');          // live sidebar link (nav goes live in 10.3)
+        $board->assertSee('Floor Progress (WIP)');
+        $board->assertSee('Floor Progress & Routes');          // live sidebar link (nav goes live in 10.3)
         $board->assertSee('Where is the unfinished cloth right now?');
 
         $orderScreen = $this->actingAs($this->viewer)->get("/wip/orders/{$order->id}");

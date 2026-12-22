@@ -1,11 +1,11 @@
-<x-app-layout title="Roles, sequences &amp; attachments">
+<x-app-layout title="Roles, sequences & attachments">
     <x-page-header
-        title="Roles, permissions &amp; controls"
+        title="Roles, permissions & controls"
         subtitle="Inspect RBAC roles, configure document numbering sequences, and manage detached files."
     />
 
     <div class="grid gap-6 lg:grid-cols-2">
-        <x-card title="Roles &amp; permissions ({{ $roles->count() }} roles)" :pad="false">
+        <x-card title="Roles & permissions ({{ $roles->count() }} roles)" :pad="false">
             <div class="overflow-x-auto">
                 <table class="erp-table">
                     <thead>
@@ -52,13 +52,13 @@
                                         @csrf
                                         @method('PUT')
                                     </form>
-                                    <input form="seq-{{ $seq->id }}" type="text" name="prefix" value="{{ $seq->prefix }}" class="field max-w-[6rem] py-1 text-xs" required>
+                                    <input form="seq-{{ $seq->id }}" type="text" name="prefix" value="{{ $seq->prefix }}" aria-label="Prefix for {{ $seq->document_type }}" class="field max-w-[6rem] py-1 text-xs" required>
                                 </td>
                                 <td>
-                                    <input form="seq-{{ $seq->id }}" type="number" name="next_number" value="{{ $seq->next_number }}" min="1" class="field max-w-[5rem] py-1 text-xs" required>
+                                    <input form="seq-{{ $seq->id }}" type="number" name="next_number" value="{{ $seq->next_number }}" min="1" aria-label="Next number for {{ $seq->document_type }}" class="field max-w-[5rem] py-1 text-xs" required>
                                 </td>
                                 <td>
-                                    <input form="seq-{{ $seq->id }}" type="number" name="padding" value="{{ $seq->padding }}" min="1" max="12" class="field max-w-[4rem] py-1 text-xs" required>
+                                    <input form="seq-{{ $seq->id }}" type="number" name="padding" value="{{ $seq->padding }}" min="1" max="12" aria-label="Padding digits for {{ $seq->document_type }}" class="field max-w-[4rem] py-1 text-xs" required>
                                     <input form="seq-{{ $seq->id }}" type="hidden" name="is_active" value="1">
                                 </td>
                                 <td>
@@ -77,7 +77,7 @@
         </x-card>
     </div>
 
-    <x-card title="Centralized attachments (active &amp; detached)" class="mt-6" :pad="false">
+    <x-card title="Centralized attachments (active & detached)" class="mt-6" :pad="false">
         @if ($attachments->isEmpty())
             <x-empty title="No attachments uploaded" description="Files attached via drag-and-drop across modules appear here." icon="box" />
         @else

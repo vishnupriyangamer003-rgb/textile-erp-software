@@ -130,7 +130,7 @@ class ReportService
                 ],
             ],
             'manufacturing_wip' => [
-                'title' => '4. Manufacturing & WIP KPI',
+                'title' => '4. Production & Floor Progress',
                 'metrics' => [
                     ['label' => 'Active MOs', 'value' => (string) ProductionOrder::query()->forCompany($companyId)->where('status', ProductionOrder::STATUS_IN_PROGRESS)->count()],
                     ['label' => 'WIP good', 'value' => $this->fmt($wipGood)],

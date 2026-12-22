@@ -20,19 +20,19 @@
             <form method="post" action="{{ route('finance.ledgers.payments.store') }}" class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 @csrf
                 <div>
-                    <label class="field-label">Type</label>
-                    <select name="payment_type" class="field">
+                    <label class="field-label" for="ledger_payment_type">Type</label>
+                    <select id="ledger_payment_type" name="payment_type" class="field">
                         <option value="receipt">Customer Receipt</option>
                         <option value="payout">Supplier Payout</option>
                     </select>
                 </div>
                 <div>
-                    <label class="field-label">Date</label>
-                    <input type="date" name="payment_date" value="{{ now()->toDateString() }}" class="field" required>
+                    <label class="field-label" for="ledger_payment_date">Date</label>
+                    <input id="ledger_payment_date" type="date" name="payment_date" value="{{ now()->toDateString() }}" class="field" required>
                 </div>
                 <div>
-                    <label class="field-label">Invoice (optional)</label>
-                    <select name="invoice_id" class="field">
+                    <label class="field-label" for="ledger_invoice_id">Invoice (optional)</label>
+                    <select id="ledger_invoice_id" name="invoice_id" class="field">
                         <option value="">On account…</option>
                         @foreach ($openInvoices as $inv)
                             <option value="{{ $inv->id }}">{{ $inv->invoice_number }} (Due: {{ number_format($inv->balanceDue(), 2) }})</option>
@@ -40,12 +40,12 @@
                     </select>
                 </div>
                 <div>
-                    <label class="field-label">Amount</label>
-                    <input type="number" step="0.01" min="0.01" name="amount" class="field" required>
+                    <label class="field-label" for="ledger_amount">Amount</label>
+                    <input id="ledger_amount" type="number" step="0.01" min="0.01" name="amount" class="field" required>
                 </div>
                 <div>
-                    <label class="field-label">Mode</label>
-                    <select name="mode" class="field">
+                    <label class="field-label" for="ledger_mode">Mode</label>
+                    <select id="ledger_mode" name="mode" class="field">
                         <option value="bank">Bank</option>
                         <option value="upi">UPI</option>
                         <option value="neft">NEFT/RTGS</option>

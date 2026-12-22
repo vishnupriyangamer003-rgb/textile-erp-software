@@ -49,7 +49,7 @@
                 <table class="erp-table">
                     <thead>
                     <tr>
-                        <th>PO number</th>
+                        <th>Order # (PO)</th>
                         <th>Supplier</th>
                         <th>Order date</th>
                         <th>Expected</th>
