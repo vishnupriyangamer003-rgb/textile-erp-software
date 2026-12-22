@@ -1011,3 +1011,57 @@ body.font-sans {
         transform: rotate(360deg);
     }
 }
+
+/* Phase 36 — Textile ERP Landing Animations */
+.erp-thread-flow {
+    stroke-dasharray: 10 8;
+    animation: erp-thread-dash 14s linear infinite;
+}
+
+.erp-float-slow {
+    animation: erp-float-y 6s ease-in-out infinite;
+}
+
+.erp-fade-up {
+    animation: erp-fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes erp-thread-dash {
+    to {
+        stroke-dashoffset: -180;
+    }
+}
+
+@keyframes erp-float-y {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes erp-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+html.no-motion .erp-thread-flow,
+html.no-motion .erp-float-slow,
+html.no-motion .erp-fade-up {
+    animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .erp-thread-flow,
+    .erp-float-slow,
+    .erp-fade-up {
+        animation: none !important;
+    }
+}

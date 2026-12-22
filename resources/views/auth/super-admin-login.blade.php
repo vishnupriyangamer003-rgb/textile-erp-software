@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Developer Super-Admin · {{ config('app.name') }}</title>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/css/superadmin.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 font-sans text-slate-100 antialiased selection:bg-cyan-500/30">
 <div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-6">
@@ -33,11 +33,13 @@
 
             <div class="my-4 flex flex-col items-center justify-center text-center">
                 <div class="relative flex h-44 w-44 items-center justify-center">
+                    <div class="sa-orbit-ring pointer-events-none absolute inset-1" aria-hidden="true"></div>
+                    <div class="sa-orbit-ring-reverse pointer-events-none absolute inset-4" aria-hidden="true"></div>
                     <lottie-player
                         src="{{ asset('assets/lottie/orbit.json') }}"
                         background="transparent"
                         speed="1"
-                        style="width: 176px; height: 176px;"
+                        style="width: 168px; height: 168px;"
                         loop
                         autoplay>
                     </lottie-player>
@@ -45,25 +47,37 @@
                          alt="Active core loop"
                          width="44"
                          height="44"
-                         class="pointer-events-none absolute h-11 w-11 rounded-full border border-cyan-400/40 bg-slate-900/90 p-1 shadow-lg shadow-cyan-500/20" />
+                         class="pointer-events-none absolute h-11 w-11 rounded-full border border-[#e9f96b]/60 bg-slate-900/90 p-1 shadow-lg shadow-cyan-500/20" />
                 </div>
 
                 <h2 class="mt-2 text-lg font-bold tracking-tight text-white">
                     Developer Super-Admin Portal
                 </h2>
                 <p class="mt-1 max-w-xs text-xs leading-relaxed text-slate-400">
-                    Configure B2B business modes, module kill-switches, hard tenant quotas, and formal rule overrides across every mill company.
+                    Configure B2B business modes, module kill-switches, custom product rules, and UI themes across every mill company.
                 </p>
+
+                {{-- Animated Developer Console Telemetry --}}
+                <div class="mt-3 w-full rounded-xl border border-slate-800 bg-slate-950/90 px-3 py-2.5 text-left font-mono text-[11px] text-slate-300 shadow-inner">
+                    <div class="flex items-center gap-1.5 text-[10px] text-slate-500">
+                        <span class="h-2 w-2 rounded-full bg-rose-500/70"></span>
+                        <span class="h-2 w-2 rounded-full bg-amber-400/70"></span>
+                        <span class="h-2 w-2 rounded-full bg-[#e9f96b]"></span>
+                        <span class="ml-1">superadmin@platform-core</span>
+                    </div>
+                    <div class="mt-1.5 text-cyan-300">$ erp:studio --sync x_controls</div>
+                    <div class="text-slate-400">&gt; x_profiles, x_products, x_ui_themes <span class="text-[#e9f96b]">OK</span> <span class="sa-terminal-cursor" aria-hidden="true"></span></div>
+                </div>
             </div>
 
             <div class="grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
                 <div class="rounded-lg border border-slate-800 bg-slate-900/80 px-2 py-2">
-                    <div class="text-cyan-400">x_profiles</div>
+                    <div class="text-[#e9f96b]">x_profiles</div>
                     <div class="text-slate-400">B2B / Freeze</div>
                 </div>
                 <div class="rounded-lg border border-slate-800 bg-slate-900/80 px-2 py-2">
-                    <div class="text-indigo-400">x_limits</div>
-                    <div class="text-slate-400">Quotas</div>
+                    <div class="text-cyan-400">x_products</div>
+                    <div class="text-slate-400">Rules &amp; SKU</div>
                 </div>
                 <div class="rounded-lg border border-slate-800 bg-slate-900/80 px-2 py-2">
                     <div class="text-emerald-400">x_audits</div>

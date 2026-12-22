@@ -147,16 +147,16 @@
                                     <line x1="392" y1="12" x2="392" y2="144" />
                                 </g>
 
-                                {{-- Interlocking woven sine ribbons --}}
+                                {{-- Interlocking woven sine ribbons (animated thread flow) --}}
                                 <path d="M16 78 C64 22, 112 22, 160 78 C208 134, 256 134, 304 78 C340 36, 376 36, 404 78"
-                                      stroke="url(#warpGrad)" stroke-width="2.5" stroke-linecap="round" />
+                                      stroke="url(#warpGrad)" stroke-width="2.5" stroke-linecap="round" class="erp-thread-flow" />
                                 <path d="M16 78 C64 134, 112 134, 160 78 C208 22, 256 22, 304 78 C340 120, 376 120, 404 78"
-                                      stroke="url(#weftGrad)" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6" />
+                                      stroke="url(#weftGrad)" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6" class="erp-thread-flow" />
                                 <path d="M16 50 C88 50, 128 106, 210 106 C292 106, 332 50, 404 50"
                                       stroke="url(#warpGrad)" stroke-width="1.5" stroke-opacity="0.45" stroke-linecap="round" />
 
                                 {{-- Shuttle nodes at weave intersections --}}
-                                <circle cx="160" cy="78" r="5" class="fill-surface-card stroke-brand-500" stroke-width="2.5" />
+                                <circle cx="160" cy="78" r="5" class="fill-surface-card stroke-brand-500 animate-pulse" stroke-width="2.5" />
                                 <circle cx="304" cy="78" r="5" class="fill-surface-card" stroke="#0d9488" stroke-width="2.5" />
                                 <circle cx="56" cy="50" r="3" class="fill-brand-500/70" />
                                 <circle cx="224" cy="106" r="3" class="fill-cyan-500/70" />
@@ -168,11 +168,28 @@
                                 autoplay
                                 loop
                                 aria-hidden="true"
-                                class="mt-2 block h-16 w-full">
+                                class="mt-2 block h-14 w-full">
                             </lottie-player>
+
+                            {{-- Animated textile mill workflow strip --}}
+                            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-surface-line/60 pt-3">
+                                <div class="flex items-center gap-2">
+                                    <img src="{{ asset('assets/svg/factory-machine.svg') }}" alt="" width="24" height="24" class="erp-float-slow h-6 w-6 opacity-85 dark:invert" aria-hidden="true" />
+                                    <span class="text-[11px] font-semibold text-surface-soft">Live Mill Pipeline</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-surface-ink">
+                                    <span class="rounded-full border border-surface-line bg-surface-base/70 px-2 py-0.5">Yarn</span>
+                                    <span class="text-brand-500">→</span>
+                                    <span class="rounded-full border border-surface-line bg-surface-base/70 px-2 py-0.5">Weave</span>
+                                    <span class="text-brand-500">→</span>
+                                    <span class="rounded-full border border-surface-line bg-surface-base/70 px-2 py-0.5">QC</span>
+                                    <span class="text-brand-500">→</span>
+                                    <span class="rounded-full border border-brand-500/30 bg-brand-500/10 px-2 py-0.5 text-brand-600 dark:text-brand-300">Dispatch</span>
+                                </div>
+                            </div>
                         </div>
 
-                        <h2 class="mt-5 text-balance text-2xl font-extrabold leading-[1.15] tracking-tight text-surface-ink xl:text-[2rem]">
+                        <h2 class="erp-fade-up mt-5 text-balance text-2xl font-extrabold leading-[1.15] tracking-tight text-surface-ink xl:text-[2rem]">
                             Precision control
                             <span class="gradient-text">from fibre to dispatch.</span>
                         </h2>
@@ -210,7 +227,7 @@
 
                     {{-- Elevated auth card --}}
                     <main class="mx-auto my-auto w-full max-w-[420px] py-2">
-                        <div class="auth-card relative overflow-hidden p-6 sm:p-7">
+                        <div class="auth-card erp-fade-up relative overflow-hidden p-6 sm:p-7">
                             {{ $slot }}
                         </div>
                     </main>

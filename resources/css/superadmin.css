@@ -204,3 +204,51 @@ html.dark body[data-superadmin-ui="true"] .sa-hatch-bar {
     );
     border-color: rgba(255, 255, 255, 0.14);
 }
+
+/* Phase 36 — Developer Super-Admin Landing Animations */
+.sa-orbit-ring {
+    border: 1px dashed rgba(233, 249, 107, 0.35);
+    border-radius: 9999px;
+    animation: sa-spin-slow 24s linear infinite;
+}
+
+.sa-orbit-ring-reverse {
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    border-radius: 9999px;
+    animation: sa-spin-slow 18s linear infinite reverse;
+}
+
+.sa-terminal-cursor {
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.9rem;
+    background-color: #e9f96b;
+    vertical-align: middle;
+    animation: sa-blink 1s steps(2, start) infinite;
+}
+
+@keyframes sa-spin-slow {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes sa-blink {
+    to {
+        visibility: hidden;
+    }
+}
+
+html.no-motion .sa-orbit-ring,
+html.no-motion .sa-orbit-ring-reverse,
+html.no-motion .sa-terminal-cursor {
+    animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sa-orbit-ring,
+    .sa-orbit-ring-reverse,
+    .sa-terminal-cursor {
+        animation: none !important;
+    }
+}
