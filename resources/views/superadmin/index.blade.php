@@ -9,6 +9,47 @@
         </x-slot>
     </x-page-header>
 
+    @php
+        $saTotalCompanies = $companies->count();
+        $saActiveCompanies = $companies->filter(fn ($row) => ($row['controls']['operational_status'] ?? 'active') === 'active')->count();
+        $saRestrictedCompanies = $saTotalCompanies - $saActiveCompanies;
+        $saAvgModules = $saTotalCompanies > 0
+            ? round($companies->avg(fn ($row) => collect($row['controls']['modules'] ?? [])->where('is_enabled', true)->count()), 1)
+            : 0;
+    @endphp
+
+    {{-- LeaseFlow-inspired Super-Admin KPI Strip --}}
+    <div class="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="sa-kpi-card erp-card p-4">
+            <div class="text-xs font-medium text-surface-soft">Total Companies</div>
+            <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-2xl font-bold tracking-tight text-surface-ink">{{ $saTotalCompanies }}</span>
+                <span class="text-xs text-surface-soft">tenants</span>
+            </div>
+        </div>
+        <div class="sa-kpi-card erp-card p-4">
+            <div class="text-xs font-medium text-surface-soft">Active Mills</div>
+            <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-2xl font-bold tracking-tight text-surface-ink">{{ $saActiveCompanies }}</span>
+                <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400">operational</span>
+            </div>
+        </div>
+        <div class="sa-kpi-card erp-card p-4">
+            <div class="text-xs font-medium text-surface-soft">Frozen / Suspended</div>
+            <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-2xl font-bold tracking-tight text-surface-ink">{{ $saRestrictedCompanies }}</span>
+                <span class="text-xs text-surface-soft">restricted</span>
+            </div>
+        </div>
+        <div class="sa-kpi-lime rounded-3xl p-4">
+            <div class="sa-kpi-label text-xs font-semibold">Avg Live Modules</div>
+            <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-2xl font-bold tracking-tight">{{ $saAvgModules }}</span>
+                <span class="sa-kpi-meta text-xs font-semibold">per company</span>
+            </div>
+        </div>
+    </div>
+
     {{-- Companies & Branches Category Filter --}}
     <x-card class="mb-5">
         <form method="GET" action="{{ route('superadmin.index') }}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

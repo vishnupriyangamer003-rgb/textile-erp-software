@@ -288,6 +288,19 @@
         @endif
     </nav>
 
+    @if (request()->routeIs('superadmin.*'))
+        <div class="px-3 pb-3">
+            <a href="{{ route('superadmin.activity') }}"
+               class="sa-sidebar-lime block p-3 transition hover:brightness-95">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold">Platform Control</span>
+                    <span class="rounded-full bg-slate-950 px-2 py-0.5 text-[10px] font-bold text-white">Live</span>
+                </div>
+                <p class="mt-1 text-[11px] opacity-80">Audit trail, studio &amp; tenant locks active</p>
+            </a>
+        </div>
+    @endif
+
     {{-- Footer --}}
     <div class="border-t border-surface-line px-4 py-3 text-center lg:text-left">
         <p class="sidebar-label px-1 text-[11px] leading-relaxed text-surface-soft">

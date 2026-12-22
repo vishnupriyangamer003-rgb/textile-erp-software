@@ -73,7 +73,11 @@
     </script>
 
     @php
+        $isSuperAdminUi = request()->routeIs('superadmin.*');
         $viteEntries = ['resources/css/app.css', 'resources/js/app.js'];
+        if ($isSuperAdminUi) {
+            $viteEntries[] = 'resources/css/superadmin.css';
+        }
         if ($uiTheme['exists']) {
             $themeStyleKey = in_array($uiTheme['design_style'] ?? 'default', \App\Models\SuperAdmin\XUiTheme::DESIGN_STYLES, true)
                 ? $uiTheme['design_style']
@@ -125,7 +129,7 @@
         </style>
     @endif
 </head>
-<body class="font-sans">
+<body class="font-sans" @if ($isSuperAdminUi) data-superadmin-ui="true" @endif>
 <x-preloader />
 <a href="#erp-main-content"
    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-pop">
