@@ -63,7 +63,7 @@ const GUEST_ROUTES = new Set([
 ]);
 
 /** Studio tabs are the interesting part of a route that carries a {company}. */
-const STUDIO_TABS = ['overview', 'modules', 'branding', 'menus', 'templates', 'users', 'database', 'theme'];
+const STUDIO_TABS = ['overview', 'modules', 'branding', 'menus', 'products', 'templates', 'users', 'database', 'theme'];
 
 function envFile(key) {
   try {

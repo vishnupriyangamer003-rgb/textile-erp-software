@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Masters;
 
 use App\Support\CurrentCompany;
+use App\Support\SuperAdmin\SuperAdminControlResolver;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,6 +21,20 @@ class ProductRequest extends FormRequest
         $product = $this->route('product');
         $companyId = app(CurrentCompany::class)->id();
         $productTypeId = $this->input('product_type_id');
+        $productControls = app(SuperAdminControlResolver::class)->productControlsFor($companyId);
+        $skuPrefix = $productControls['sku_prefix'] ?? null;
+
+        $codeRules = [
+            'required', 'string', 'max:64',
+            'regex:/^[A-Z0-9_-]+$/',
+            Rule::unique('products', 'code')
+                ->where('company_id', $companyId)
+                ->ignore($product?->id),
+        ];
+
+        if (is_string($skuPrefix) && $skuPrefix !== '') {
+            $codeRules[] = 'starts_with:'.strtoupper($skuPrefix);
+        }
 
         return [
             'product_type_id' => [
@@ -27,22 +42,18 @@ class ProductRequest extends FormRequest
                 Rule::exists('product_types', 'id')->where('company_id', $companyId),
             ],
             'category_id' => [
-                'nullable', 'integer',
+                $productControls['require_category'] ? 'required' : 'nullable',
+                'integer',
                 Rule::exists('categories', 'id')->where(
                     fn ($query) => $query->where('company_id', $companyId)
                         ->where('product_type_id', $productTypeId),
                 ),
             ],
             'name' => ['required', 'string', 'max:150'],
-            'code' => [
-                'required', 'string', 'max:64',
-                'regex:/^[A-Z0-9_-]+$/',
-                Rule::unique('products', 'code')
-                    ->where('company_id', $companyId)
-                    ->ignore($product?->id),
-            ],
+            'code' => $codeRules,
             'barcode' => [
-                'nullable', 'string', 'max:64',
+                $productControls['require_barcode'] ? 'required' : 'nullable',
+                'string', 'max:64',
                 Rule::unique('products', 'barcode')
                     ->where('company_id', $companyId)
                     ->ignore($product?->id),

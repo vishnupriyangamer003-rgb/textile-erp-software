@@ -5,6 +5,7 @@ namespace App\Support\SuperAdmin;
 use App\Models\SuperAdmin\XBusinessProfile;
 use App\Models\SuperAdmin\XLoginPolicy;
 use App\Models\SuperAdmin\XModuleToggle;
+use App\Models\SuperAdmin\XProductControl;
 use App\Models\SuperAdmin\XRuleOverride;
 use App\Models\SuperAdmin\XSubscriptionPlan;
 use App\Models\SuperAdmin\XTenantLimit;
@@ -362,9 +363,74 @@ class SuperAdminControlResolver
             return;
         }
 
-        unset($this->memory[$companyId], $this->loginPolicyMemory[$companyId]);
+        unset($this->memory[$companyId], $this->loginPolicyMemory[$companyId], $this->productControlsMemory[$companyId]);
         Cache::forget($this->cacheKey($companyId));
         Cache::forget($this->loginPolicyCacheKey($companyId));
+        Cache::forget($this->productControlsCacheKey($companyId));
+    }
+
+    /** @var array<int, array<string, mixed>> */
+    private array $productControlsMemory = [];
+
+    /**
+     * @return array{
+     *     allow_company_create: bool,
+     *     allow_company_edit: bool,
+     *     allow_company_delete: bool,
+     *     allow_custom_products: bool,
+     *     require_barcode: bool,
+     *     require_category: bool,
+     *     sku_prefix: ?string,
+     * }
+     */
+    public function productControlsFor(?int $companyId): array
+    {
+        $defaults = [
+            'allow_company_create' => true,
+            'allow_company_edit' => true,
+            'allow_company_delete' => true,
+            'allow_custom_products' => true,
+            'require_barcode' => false,
+            'require_category' => false,
+            'sku_prefix' => null,
+        ];
+
+        if ($companyId === null || $companyId <= 0) {
+            return $defaults;
+        }
+
+        if (isset($this->productControlsMemory[$companyId])) {
+            return $this->productControlsMemory[$companyId];
+        }
+
+        $resolved = Cache::remember($this->productControlsCacheKey($companyId), now()->addMinutes(10), function () use ($companyId, $defaults): array {
+            $connection = config('superadmin.connection');
+            if (! Schema::connection($connection)->hasTable('x_product_controls')) {
+                return $defaults;
+            }
+
+            $row = XProductControl::query()->where('company_id', $companyId)->first();
+            if ($row === null) {
+                return $defaults;
+            }
+
+            return [
+                'allow_company_create' => (bool) $row->allow_company_create,
+                'allow_company_edit' => (bool) $row->allow_company_edit,
+                'allow_company_delete' => (bool) $row->allow_company_delete,
+                'allow_custom_products' => (bool) $row->allow_custom_products,
+                'require_barcode' => (bool) $row->require_barcode,
+                'require_category' => (bool) $row->require_category,
+                'sku_prefix' => $row->sku_prefix,
+            ];
+        });
+
+        return $this->productControlsMemory[$companyId] = $resolved;
+    }
+
+    private function productControlsCacheKey(int $companyId): string
+    {
+        return "superadmin.productcontrols.company.{$companyId}";
     }
 
     private function cacheKey(int $companyId): string

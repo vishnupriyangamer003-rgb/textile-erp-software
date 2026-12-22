@@ -83,6 +83,7 @@ class ProductController extends Controller
             'categoryPaths' => Category::pathMapForCompany($companyId),
             'filterableAttributes' => $filterableAttributes,
             'attrFilters' => $attrFilters,
+            'productControls' => app(SuperAdminControlResolver::class)->productControlsFor($companyId),
         ]);
     }
 
@@ -93,12 +94,26 @@ class ProductController extends Controller
                 ->with('error', 'Create a company first — products belong to a company.');
         }
 
-        return view('masters.products.create', $this->formData());
+        $productControls = app(SuperAdminControlResolver::class)->productControlsFor($this->scope()->id());
+        if (! $productControls['allow_company_create']) {
+            return redirect()->route('masters.products.index')
+                ->with('error', 'Product creation is currently disabled by Platform Support.');
+        }
+
+        return view('masters.products.create', $this->formData() + [
+            'productControls' => $productControls,
+        ]);
     }
 
     public function store(ProductRequest $request): RedirectResponse
     {
         $companyId = $this->scope()->id();
+        $productControls = app(SuperAdminControlResolver::class)->productControlsFor($companyId);
+
+        if (! $productControls['allow_company_create']) {
+            return redirect()->route('masters.products.index')
+                ->with('error', 'Product creation is currently disabled by Platform Support.');
+        }
 
         try {
             app(SuperAdminControlResolver::class)->assertWithinQuota(
@@ -111,7 +126,7 @@ class ProductController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        $product = DB::transaction(function () use ($request, $companyId): Product {
+        $product = DB::transaction(function () use ($request, $companyId, $productControls): Product {
             $product = Product::create($request->validated() + [
                 'company_id' => $companyId,
                 'is_active' => $request->boolean('is_active', true),
@@ -119,12 +134,14 @@ class ProductController extends Controller
 
             $this->saveAttributeValues($product, $request);
 
-            app(SuperAdminStudioService::class)->saveEntityFieldValues(
-                $companyId,
-                'products',
-                $product->id,
-                $request->input('custom_fields', []),
-            );
+            if ($productControls['allow_custom_products']) {
+                app(SuperAdminStudioService::class)->saveEntityFieldValues(
+                    $companyId,
+                    'products',
+                    $product->id,
+                    $request->input('custom_fields', []),
+                );
+            }
 
             return $product;
         });
@@ -140,6 +157,12 @@ class ProductController extends Controller
     {
         $this->denyUnlessInScope($product);
 
+        $productControls = app(SuperAdminControlResolver::class)->productControlsFor($product->company_id);
+        if (! $productControls['allow_company_edit']) {
+            return redirect()->route('masters.products.index')
+                ->with('error', 'Product editing is currently disabled by Platform Support.');
+        }
+
         $inactiveValues = $product->attributeValues()
             ->with('attribute')
             ->whereHas('attribute', fn ($query) => $query->where('is_active', false))
@@ -149,6 +172,7 @@ class ProductController extends Controller
             'variants' => $product->variants()->orderBy('sku')->get(),
             'variantAxes' => app(VariantEngine::class)->axes($product),
             'inactiveValues' => $inactiveValues,
+            'productControls' => $productControls,
         ]);
     }
 
@@ -156,19 +180,27 @@ class ProductController extends Controller
     {
         $this->denyUnlessInScope($product);
 
-        DB::transaction(function () use ($request, $product): void {
+        $productControls = app(SuperAdminControlResolver::class)->productControlsFor($product->company_id);
+        if (! $productControls['allow_company_edit']) {
+            return redirect()->route('masters.products.index')
+                ->with('error', 'Product editing is currently disabled by Platform Support.');
+        }
+
+        DB::transaction(function () use ($request, $product, $productControls): void {
             $product->update($request->validated() + [
                 'is_active' => $request->boolean('is_active', $product->is_active),
             ]);
 
             $this->saveAttributeValues($product, $request);
 
-            app(SuperAdminStudioService::class)->saveEntityFieldValues(
-                $product->company_id,
-                'products',
-                $product->id,
-                $request->input('custom_fields', []),
-            );
+            if ($productControls['allow_custom_products']) {
+                app(SuperAdminStudioService::class)->saveEntityFieldValues(
+                    $product->company_id,
+                    'products',
+                    $product->id,
+                    $request->input('custom_fields', []),
+                );
+            }
         });
 
         return redirect()->route('masters.products.index')
@@ -178,6 +210,11 @@ class ProductController extends Controller
     public function destroy(Product $product): RedirectResponse
     {
         $this->denyUnlessInScope($product);
+
+        $productControls = app(SuperAdminControlResolver::class)->productControlsFor($product->company_id);
+        if (! $productControls['allow_company_delete']) {
+            return back()->with('error', 'Product deletion is currently disabled by Platform Support.');
+        }
 
         if ($product->hasVariants()) {
             return back()->with('error', 'This product already has variants — deactivate it instead of deleting.');

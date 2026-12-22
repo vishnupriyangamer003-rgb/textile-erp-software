@@ -45,9 +45,16 @@
                 <x-input-error :messages="$errors->get('product_type_id')" class="mt-1" />
             </div>
 
+            @php
+                $requireCategory = $productControls['require_category'] ?? false;
+                $requireBarcode = $productControls['require_barcode'] ?? false;
+                $skuPrefix = $productControls['sku_prefix'] ?? null;
+            @endphp
             <div>
-                <label for="category_id" class="field-label">Category</label>
-                <select id="category_id" name="category_id" x-ref="categorySelect" class="field">
+                <label for="category_id" class="field-label">
+                    @if ($requireCategory)<span class="text-rose-500">*</span>@endif Category
+                </label>
+                <select id="category_id" name="category_id" x-ref="categorySelect" class="field" {{ $requireCategory ? 'required' : '' }}>
                     <option value="">No category</option>
                     @foreach ($categories as $category)
                         <option value="{{ $category->id }}"
@@ -61,11 +68,11 @@
                 <x-input-error :messages="$errors->get('category_id')" class="mt-1" />
             </div>
 
-            <x-text-field label="Code" name="code" :value="$product?->code" required placeholder="POP1"
-                          hint="Unique inside this company. Used as SKU prefix for variants." />
+            <x-text-field label="Code" name="code" :value="$product?->code ?? $skuPrefix" required placeholder="{{ $skuPrefix ? $skuPrefix.'001' : 'POP1' }}"
+                          hint="{{ $skuPrefix ? 'Must start with '.$skuPrefix.'. Used as SKU prefix for variants.' : 'Unique inside this company. Used as SKU prefix for variants.' }}" />
 
-            <x-text-field label="Barcode" name="barcode" :value="$product?->barcode" placeholder="8901234567890"
-                          hint="Optional. Unique inside this company." />
+            <x-text-field label="Barcode" name="barcode" :value="$product?->barcode" :required="$requireBarcode" placeholder="8901234567890"
+                          hint="{{ $requireBarcode ? 'Required by Platform Support. Unique inside this company.' : 'Optional. Unique inside this company.' }}" />
 
             <x-text-field label="Name" name="name" :value="$product?->name" required placeholder="Cotton Poplin"
                           class="sm:col-span-2" />
@@ -218,7 +225,9 @@
             </div>
         @endif
 
-        <x-custom-fields entity-type="products" :entity-id="$product?->id" />
+        @if ($productControls['allow_custom_products'] ?? true)
+            <x-custom-fields entity-type="products" :entity-id="$product?->id" />
+        @endif
 
         @if ($inactiveValues->isNotEmpty())
             <div class="mt-6 rounded-lg border border-surface-line bg-surface-muted/50 p-4">

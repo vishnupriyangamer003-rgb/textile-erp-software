@@ -4,20 +4,31 @@
         subtitle="Core goods master across yarn, fabric, garments, dyes and spares, with typed attributes and variants."
     >
         <x-slot name="actions">
-            @can('masters.create')
-                <a href="{{ route('masters.products.create') }}"
-                   data-modal-form
-                   data-modal-title="New product"
-                   data-modal-subtitle="Products belong to the active company; variants can be generated after saving."
-                   data-modal-size="4xl"
-                   class="btn-primary">
-                    <x-icon name="plus" :size="16" /> New product
-                </a>
-            @endcan
+            @if ($productControls['allow_company_create'] ?? true)
+                @can('masters.create')
+                    <a href="{{ route('masters.products.create') }}"
+                       data-modal-form
+                       data-modal-title="New product"
+                       data-modal-subtitle="Products belong to the active company; variants can be generated after saving."
+                       data-modal-size="4xl"
+                       class="btn-primary">
+                        <x-icon name="plus" :size="16" /> New product
+                    </a>
+                @endcan
+            @endif
         </x-slot>
     </x-page-header>
 
     @include('masters._tabs')
+
+    @if (! ($productControls['allow_company_create'] ?? true) || ! ($productControls['allow_company_edit'] ?? true) || ! ($productControls['allow_company_delete'] ?? true))
+        <div class="mb-4 rounded-xl border border-amber-300/60 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+            Product catalog permissions are controlled by Platform Support
+            @if (! empty($productControls['sku_prefix']))
+                · Required SKU prefix: <span class="font-mono font-semibold">{{ $productControls['sku_prefix'] }}</span>
+            @endif
+        </div>
+    @endif
 
     @php
         $hasFilters = request()->filled('q')
@@ -101,14 +112,16 @@
                 icon="box"
             >
                 <x-slot name="action">
-                    @can('masters.create')
-                        <a href="{{ route('masters.products.create') }}"
-                           data-modal-form
-                           data-modal-title="New product"
-                           data-modal-subtitle="Products belong to the active company; variants can be generated after saving."
-                           data-modal-size="4xl"
-                           class="btn-primary">New product</a>
-                    @endcan
+                    @if ($productControls['allow_company_create'] ?? true)
+                        @can('masters.create')
+                            <a href="{{ route('masters.products.create') }}"
+                               data-modal-form
+                               data-modal-title="New product"
+                               data-modal-subtitle="Products belong to the active company; variants can be generated after saving."
+                               data-modal-size="4xl"
+                               class="btn-primary">New product</a>
+                        @endcan
+                    @endif
                 </x-slot>
             </x-empty>
         @else
@@ -149,31 +162,35 @@
                             </td>
                             <td>
                                 <div class="flex items-center justify-end gap-1">
-                                    @can('masters.update')
-                                        <a href="{{ route('masters.products.edit', $product) }}"
-                                           data-modal-form
-                                           data-modal-title="Edit {{ $product->name }}"
-                                           data-modal-subtitle="Update specifications, sync combinations, or manage SKU variants."
-                                           data-modal-size="5xl"
-                                           title="Edit {{ $product->name }}"
-                                           aria-label="Edit {{ $product->name }}"
-                                           class="btn-icon">
-                                            <x-icon name="pencil" :size="16" />
-                                        </a>
-                                    @endcan
-                                    @can('masters.delete')
-                                        <form method="post" action="{{ route('masters.products.destroy', $product) }}"
-                                              data-confirm="Delete product {{ $product->name }}?">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit"
-                                                    title="Delete {{ $product->name }}"
-                                                    aria-label="Delete {{ $product->name }}"
-                                                    class="btn-icon-danger">
-                                                <x-icon name="trash" :size="16" />
-                                            </button>
-                                        </form>
-                                    @endcan
+                                    @if ($productControls['allow_company_edit'] ?? true)
+                                        @can('masters.update')
+                                            <a href="{{ route('masters.products.edit', $product) }}"
+                                               data-modal-form
+                                               data-modal-title="Edit {{ $product->name }}"
+                                               data-modal-subtitle="Update specifications, sync combinations, or manage SKU variants."
+                                               data-modal-size="5xl"
+                                               title="Edit {{ $product->name }}"
+                                               aria-label="Edit {{ $product->name }}"
+                                               class="btn-icon">
+                                                <x-icon name="pencil" :size="16" />
+                                            </a>
+                                        @endcan
+                                    @endif
+                                    @if ($productControls['allow_company_delete'] ?? true)
+                                        @can('masters.delete')
+                                            <form method="post" action="{{ route('masters.products.destroy', $product) }}"
+                                                  data-confirm="Delete product {{ $product->name }}?">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit"
+                                                        title="Delete {{ $product->name }}"
+                                                        aria-label="Delete {{ $product->name }}"
+                                                        class="btn-icon-danger">
+                                                    <x-icon name="trash" :size="16" />
+                                                </button>
+                                            </form>
+                                        @endcan
+                                    @endif
                                 </div>
                             </td>
                         </tr>

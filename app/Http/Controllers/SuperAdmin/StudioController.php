@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Company;
+use App\Models\Product;
+use App\Models\ProductType;
 use App\Models\SuperAdmin\XCompanyConnection;
 use App\Models\SuperAdmin\XControlAudit;
 use App\Models\SuperAdmin\XCustomField;
@@ -17,6 +20,7 @@ use App\Services\TrashService;
 use App\Support\SuperAdmin\CompanyUserControlService;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
 use App\Support\SuperAdmin\SuperAdminException;
+use App\Support\SuperAdmin\SuperAdminProductControlService;
 use App\Support\SuperAdmin\SuperAdminStudioResolver;
 use App\Support\SuperAdmin\SuperAdminStudioService;
 use App\Support\SuperAdmin\SuperAdminUiThemeService;
@@ -33,6 +37,7 @@ class StudioController extends Controller
         'modules',
         'branding',
         'menus',
+        'products',
         'templates',
         'users',
         'database',
@@ -46,6 +51,7 @@ class StudioController extends Controller
         private readonly TrashService $trashService,
         private readonly CompanyUserControlService $userControlService,
         private readonly SuperAdminUiThemeService $uiThemeService,
+        private readonly SuperAdminProductControlService $productControlService,
     ) {}
 
     public function show(Request $request, Company $company): View
@@ -107,12 +113,25 @@ class StudioController extends Controller
         $uiThemePresets = config('superadmin.ui_theme_presets', []);
         $uiDesignStyles = config('superadmin.ui_design_styles', []);
 
+        $productControls = $this->controlResolver->productControlsFor($company->id);
+        $companyProducts = Product::query()
+            ->where('company_id', $company->id)
+            ->with(['productType', 'category'])
+            ->orderBy('name')
+            ->get();
+        $productTypes = ProductType::query()->where('company_id', $company->id)->orderBy('name')->get();
+        $categories = Category::query()->where('company_id', $company->id)->orderBy('name')->get();
+
         return view('superadmin.studio', [
             'company' => $company,
             'allCompanies' => $allCompanies,
             'activeTab' => $activeTab,
             'studio' => $studio,
             'controls' => $controls,
+            'productControls' => $productControls,
+            'companyProducts' => $companyProducts,
+            'productTypes' => $productTypes,
+            'categories' => $categories,
             'menus' => $menus,
             'fields' => $fields,
             'widgets' => $widgets,
@@ -425,5 +444,84 @@ class StudioController extends Controller
 
         return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'theme'])
             ->with('status', 'Dashboard layout updated.');
+    }
+
+    public function updateProductControls(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'allow_company_create' => ['nullable', 'boolean'],
+            'allow_company_edit' => ['nullable', 'boolean'],
+            'allow_company_delete' => ['nullable', 'boolean'],
+            'allow_custom_products' => ['nullable', 'boolean'],
+            'require_barcode' => ['nullable', 'boolean'],
+            'require_category' => ['nullable', 'boolean'],
+            'sku_prefix' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9_-]*$/'],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        $this->productControlService->updateControls(
+            $company,
+            $validated,
+            $request->user(),
+            $validated['reason'],
+        );
+
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'products'])
+            ->with('status', 'Product catalog controls updated.');
+    }
+
+    public function storeCustomProduct(Request $request, Company $company): RedirectResponse
+    {
+        $validated = $request->validate([
+            'product_type_id' => [
+                'required', 'integer',
+                Rule::exists('product_types', 'id')->where('company_id', $company->id),
+            ],
+            'category_id' => [
+                'nullable', 'integer',
+                Rule::exists('categories', 'id')->where('company_id', $company->id),
+            ],
+            'code' => [
+                'required', 'string', 'max:64',
+                'regex:/^[A-Za-z0-9_-]+$/',
+                Rule::unique('products', 'code')->where('company_id', $company->id),
+            ],
+            'barcode' => [
+                'nullable', 'string', 'max:64',
+                Rule::unique('products', 'barcode')->where('company_id', $company->id),
+            ],
+            'name' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'is_active' => ['nullable', 'boolean'],
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        $product = $this->productControlService->createCustomProduct(
+            $company,
+            $validated,
+            (array) $request->input('custom_fields', []),
+            $request->user(),
+            $validated['reason'],
+        );
+
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'products'])
+            ->with('status', 'Custom product "'.$product->name.'" created for '.$company->name.'.');
+    }
+
+    public function toggleCompanyProduct(Request $request, Company $company, Product $product): RedirectResponse
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        $updated = $this->productControlService->toggleProductStatus(
+            $company,
+            $product,
+            $request->user(),
+            $validated['reason'],
+        );
+
+        return redirect()->route('superadmin.studio.show', ['company' => $company, 'tab' => 'products'])
+            ->with('status', 'Product "'.$updated->name.'" is now '.($updated->is_active ? 'Active' : 'Inactive').'.');
     }
 }

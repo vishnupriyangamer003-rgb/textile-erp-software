@@ -887,6 +887,9 @@ Route::middleware(['auth', 'verified', EnsureSuperAdmin::class])
         // dashboard layout builder (super-admin only, audited with a reason).
         Route::put('companies/{company}/studio/theme', [StudioController::class, 'updateTheme'])->name('studio.theme.update');
         Route::put('companies/{company}/studio/widgets/layout', [StudioController::class, 'updateWidgetLayout'])->name('studio.widgets.layout.update');
+        Route::put('companies/{company}/studio/products/controls', [StudioController::class, 'updateProductControls'])->name('studio.products.controls.update');
+        Route::post('companies/{company}/studio/products', [StudioController::class, 'storeCustomProduct'])->name('studio.products.store');
+        Route::patch('companies/{company}/studio/products/{product}/toggle', [StudioController::class, 'toggleCompanyProduct'])->name('studio.products.toggle');
 
         // Phase 18 — printable document templates (4 presets + split-screen live preview).
         Route::get('companies/{company}/templates', [TemplateController::class, 'show'])->name('templates.show');

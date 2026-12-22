@@ -28,6 +28,12 @@
             'badge' => ($menus->count() + $fields->count()) > 0 ? (string) ($menus->count() + $fields->count()) : null,
         ],
         [
+            'key' => 'products',
+            'label' => 'Products & Controls',
+            'icon' => 'tag',
+            'badge' => $companyProducts->isNotEmpty() ? (string) $companyProducts->count() : null,
+        ],
+        [
             'key' => 'templates',
             'label' => 'Print Templates',
             'icon' => 'receipt',
@@ -130,6 +136,10 @@
 
         @case('menus')
             @include('superadmin.partials.menus-fields', ['studioTab' => 'menus'])
+            @break
+
+        @case('products')
+            @include('superadmin.partials.products-controls', ['studioTab' => 'products'])
             @break
 
         @case('templates')
