@@ -7,6 +7,7 @@ use App\Http\Controllers\Controls\ApprovalController;
 use App\Http\Controllers\Controls\AuditLogController;
 use App\Http\Controllers\Controls\NotificationController;
 use App\Http\Controllers\Controls\SettingsController;
+use App\Http\Controllers\DataTransferController;
 use App\Http\Controllers\Finance\InvoiceController;
 use App\Http\Controllers\Finance\PartyLedgerController;
 use App\Http\Controllers\Finance\ProductionCostController;
@@ -767,6 +768,22 @@ Route::middleware(['auth', 'verified'])->prefix('organisation')->name('organisat
         Route::delete('departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
         Route::delete('sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');
     });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Phase 37 — Bulk Import & Export (Excel .xlsx & CSV)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'verified'])->prefix('data-transfer')->name('data-transfer.')->group(function () {
+    Route::middleware('permission:masters.view')->group(function () {
+        Route::get('/', [DataTransferController::class, 'index'])->name('index');
+        Route::get('{entity}/template', [DataTransferController::class, 'template'])->name('template');
+        Route::get('{entity}/export', [DataTransferController::class, 'export'])->name('export');
+    });
+    Route::post('{entity}/import', [DataTransferController::class, 'import'])
+        ->middleware('permission:masters.create')
+        ->name('import');
 });
 
 /*

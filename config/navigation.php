@@ -30,6 +30,7 @@ return [
             ['label' => 'Masters', 'route' => 'masters.products.index', 'active' => 'masters.*', 'icon' => 'tag', 'permission' => 'masters.view', 'accent' => 'inventory'],
             ['label' => 'Unit catalogue', 'route' => 'units.index', 'active' => 'units.*', 'icon' => 'ruler', 'permission' => 'units.view', 'accent' => 'inventory'],
             ['label' => 'Packages', 'route' => 'packages.index', 'active' => 'packages.*', 'icon' => 'box', 'permission' => 'units.view', 'accent' => 'inventory'],
+            ['label' => 'Bulk Import / Export', 'route' => 'data-transfer.index', 'active' => 'data-transfer.*', 'icon' => 'upload', 'permission' => 'masters.view', 'accent' => 'inventory', 'exclude_roles' => ['operator']],
         ],
     ],
     [

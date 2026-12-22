@@ -4,18 +4,23 @@
         subtitle="Core goods master across yarn, fabric, garments, dyes and spares, with typed attributes and variants."
     >
         <x-slot name="actions">
-            @if ($productControls['allow_company_create'] ?? true)
-                @can('masters.create')
-                    <a href="{{ route('masters.products.create') }}"
-                       data-modal-form
-                       data-modal-title="New product"
-                       data-modal-subtitle="Products belong to the active company; variants can be generated after saving."
-                       data-modal-size="4xl"
-                       class="btn-primary">
-                        <x-icon name="plus" :size="16" /> New product
-                    </a>
-                @endcan
-            @endif
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('data-transfer.index', ['entity' => 'products']) }}" class="btn-secondary">
+                    <x-icon name="upload" :size="16" /> Import / Export
+                </a>
+                @if ($productControls['allow_company_create'] ?? true)
+                    @can('masters.create')
+                        <a href="{{ route('masters.products.create') }}"
+                           data-modal-form
+                           data-modal-title="New product"
+                           data-modal-subtitle="Products belong to the active company; variants can be generated after saving."
+                           data-modal-size="4xl"
+                           class="btn-primary">
+                            <x-icon name="plus" :size="16" /> New product
+                        </a>
+                    @endcan
+                @endif
+            </div>
         </x-slot>
     </x-page-header>
 
