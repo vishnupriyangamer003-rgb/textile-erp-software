@@ -147,7 +147,7 @@
 
             @if (! empty($activeMillUser))
                 <div class="rounded-2xl border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-xs text-amber-900 backdrop-blur-md dark:text-amber-200">
-                    Signed in as <strong>{{ $activeMillUser->name }}</strong>. Submitting below switches to Developer Super-Admin.
+                    Currently signed in as <strong>{{ $activeMillUser->name }}</strong>. Submitting below switches to Developer Super-Admin.
                 </div>
             @endif
 
