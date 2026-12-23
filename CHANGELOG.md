@@ -6,6 +6,7 @@ All notable releases of TextileERP are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Added
+- **Phase 38 — 3D Isometric SVG Landing Pages:** replaced Lottie/GIF animations on both login landings with pure animated 3D-isometric SVG scenes inside interactive 3D CSS perspective tilt stages (`.erp-3d-stage` on `/login` and `.sa-3d-stage` on `/super-admin`) with `.no-motion` / `prefers-reduced-motion` support (`LandingAnimationTest`).
 - **Phase 37 — Bulk Import & Export (Excel `.xlsx` & `.csv`):** added `/data-transfer` hub (`DataTransferController`, `BulkTransferService`, native `ZipArchive`+`SimpleXML` `SpreadsheetReader`/`SpreadsheetWriter`) for Products, Suppliers, Customers, Categories, and Staff with `.xlsx`/`.csv` templates, exports, validated upserts, and `BulkImportExportTest`.
 - **Phase 36 — Animated Textile & Developer Landing Pages:** upgraded Company `/login` (`layouts/guest.blade.php`) with animated warp/weft thread flow and `Live Mill Pipeline`, and `/super-admin` (`super-admin-login.blade.php`) with concentric radar rings and animated Developer Telemetry Console (`LandingAnimationTest`).
 - **Phase 35 — Dedicated Super-Admin LeaseFlow UI CSS:** added `resources/css/superadmin.css` scoped to `superadmin.*` (`data-superadmin-ui="true"`), Control Plane KPI strip, and sidebar `Platform Control` highlight card (`SuperAdminUiCssTest`).

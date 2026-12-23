@@ -89,9 +89,9 @@
             <div class="relative grid min-h-dvh lg:h-dvh lg:grid-cols-[1.12fr_1fr]">
 
                 {{-- ----------------------------------------------------
-                     Left visual showcase — clean brand monogram, woven
-                     warp-and-weft lattice, Lottie running stitch, and
-                     a single operational headline.
+                     Left visual showcase — clean brand monogram,
+                     interactive 3D textile mill stage, animated
+                     thread-flow overlay, and operational headline.
                 ------------------------------------------------------- --}}
                 <aside class="relative hidden h-full flex-col justify-between overflow-hidden border-r border-surface-line/70 bg-surface-card/45 p-8 backdrop-blur-xl dark:bg-surface-base/55 lg:flex xl:p-10">
                     <div class="weave-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
@@ -107,84 +107,196 @@
                         </div>
                     </a>
 
-                    {{-- Centerpiece: Bespoke textile weave artwork + headline --}}
+                    {{-- Centerpiece: Interactive 3D Textile Mill Showcase + headline --}}
                     <div class="relative z-10 my-auto max-w-lg py-4">
-                        <div class="relative overflow-hidden rounded-2xl border border-surface-line/80 bg-surface-card/70 p-5 shadow-card backdrop-blur-xl dark:border-white/10 dark:bg-surface-card/45">
-                            <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/60 to-transparent" aria-hidden="true"></div>
+                        <div class="erp-3d-stage"
+                             x-data="{
+                                 reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-motion'),
+                                 tilt(e) {
+                                     if (this.reduced) return;
+                                     const r = $el.getBoundingClientRect();
+                                     const px = (e.clientX - r.left) / r.width - 0.5;
+                                     const py = (e.clientY - r.top) / r.height - 0.5;
+                                     this.$refs.card.style.setProperty('--tilt-x', `${(-py * 7).toFixed(2)}deg`);
+                                     this.$refs.card.style.setProperty('--tilt-y', `${(px * 9).toFixed(2)}deg`);
+                                 },
+                                 reset() {
+                                     this.$refs.card.style.setProperty('--tilt-x', '0deg');
+                                     this.$refs.card.style.setProperty('--tilt-y', '0deg');
+                                 }
+                             }"
+                             @mousemove="tilt($event)"
+                             @mouseleave="reset()">
+                            <div x-ref="card"
+                                 class="erp-3d-card relative overflow-hidden rounded-2xl border border-surface-line/80 bg-surface-card/75 p-4 shadow-card backdrop-blur-xl dark:border-white/10 dark:bg-surface-card/50">
+                                <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/60 to-transparent" aria-hidden="true"></div>
 
-                            {{-- Bespoke warp-and-weft geometric SVG lattice --}}
-                            <svg viewBox="0 0 420 156" fill="none" xmlns="http://www.w3.org/2000/svg"
-                                 class="h-auto w-full text-brand-500" aria-hidden="true">
-                                <defs>
-                                    <linearGradient id="warpGrad" x1="0" y1="0" x2="420" y2="156" gradientUnits="userSpaceOnUse">
-                                        <stop offset="0%" stop-color="#6366f1" stop-opacity="0.85" />
-                                        <stop offset="52%" stop-color="#7c3aed" stop-opacity="0.7" />
-                                        <stop offset="100%" stop-color="#0d9488" stop-opacity="0.85" />
-                                    </linearGradient>
-                                    <linearGradient id="weftGrad" x1="420" y1="0" x2="0" y2="156" gradientUnits="userSpaceOnUse">
-                                        <stop offset="0%" stop-color="#0891b2" stop-opacity="0.55" />
-                                        <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.55" />
-                                    </linearGradient>
-                                </defs>
+                                {{-- 3D Isometric Textile Mill SVG Showcase + Animated Thread-Flow --}}
+                                <div class="relative overflow-hidden rounded-xl border border-indigo-400/25 bg-gradient-to-br from-slate-950 via-indigo-950/95 to-slate-900 shadow-inner">
+                                    {{-- Ambient radial glow --}}
+                                    <div class="pointer-events-none absolute -left-10 -top-10 h-36 w-36 rounded-full bg-indigo-500/25 blur-2xl" aria-hidden="true"></div>
+                                    <div class="pointer-events-none absolute -bottom-10 -right-10 h-36 w-36 rounded-full bg-teal-400/20 blur-2xl" aria-hidden="true"></div>
 
-                                {{-- Subtle horizontal weft threads --}}
-                                <g stroke="currentColor" stroke-opacity="0.14" stroke-width="1">
-                                    <line x1="12" y1="24" x2="408" y2="24" />
-                                    <line x1="12" y1="50" x2="408" y2="50" />
-                                    <line x1="12" y1="78" x2="408" y2="78" />
-                                    <line x1="12" y1="106" x2="408" y2="106" />
-                                    <line x1="12" y1="132" x2="408" y2="132" />
-                                </g>
+                                    <svg viewBox="0 0 420 220" fill="none" xmlns="http://www.w3.org/2000/svg"
+                                         class="relative z-10 block h-48 w-full sm:h-52 xl:h-56" role="img" aria-label="3D isometric textile mill with yarn cones, weaving loom, and fabric rolls">
+                                        <defs>
+                                            <linearGradient id="isoPlatformTop" x1="60" y1="70" x2="360" y2="195" gradientUnits="userSpaceOnUse">
+                                                <stop offset="0%" stop-color="#312e81" stop-opacity="0.78" />
+                                                <stop offset="50%" stop-color="#1e1b4b" stop-opacity="0.88" />
+                                                <stop offset="100%" stop-color="#0f172a" stop-opacity="0.92" />
+                                            </linearGradient>
+                                            <linearGradient id="isoThreadA" x1="40" y1="60" x2="380" y2="180" gradientUnits="userSpaceOnUse">
+                                                <stop offset="0%" stop-color="#f472b6" />
+                                                <stop offset="50%" stop-color="#818cf8" />
+                                                <stop offset="100%" stop-color="#2dd4bf" />
+                                            </linearGradient>
+                                            <linearGradient id="isoThreadB" x1="380" y1="40" x2="40" y2="190" gradientUnits="userSpaceOnUse">
+                                                <stop offset="0%" stop-color="#38bdf8" />
+                                                <stop offset="55%" stop-color="#a78bfa" />
+                                                <stop offset="100%" stop-color="#fbbf24" />
+                                            </linearGradient>
+                                            <linearGradient id="coneRose" x1="0" y1="0" x2="1" y2="1">
+                                                <stop offset="0%" stop-color="#fb7185" />
+                                                <stop offset="100%" stop-color="#be123c" />
+                                            </linearGradient>
+                                            <linearGradient id="coneIndigo" x1="0" y1="0" x2="1" y2="1">
+                                                <stop offset="0%" stop-color="#818cf8" />
+                                                <stop offset="100%" stop-color="#4338ca" />
+                                            </linearGradient>
+                                            <linearGradient id="coneAmber" x1="0" y1="0" x2="1" y2="1">
+                                                <stop offset="0%" stop-color="#fbbf24" />
+                                                <stop offset="100%" stop-color="#d97706" />
+                                            </linearGradient>
+                                            <linearGradient id="fabricTeal" x1="0" y1="0" x2="1" y2="1">
+                                                <stop offset="0%" stop-color="#2dd4bf" />
+                                                <stop offset="100%" stop-color="#0f766e" />
+                                            </linearGradient>
+                                            <linearGradient id="fabricSky" x1="0" y1="0" x2="1" y2="1">
+                                                <stop offset="0%" stop-color="#38bdf8" />
+                                                <stop offset="100%" stop-color="#0369a1" />
+                                            </linearGradient>
+                                        </defs>
 
-                                {{-- Subtle vertical warp threads --}}
-                                <g stroke="currentColor" stroke-opacity="0.12" stroke-width="1">
-                                    <line x1="56" y1="12" x2="56" y2="144" />
-                                    <line x1="112" y1="12" x2="112" y2="144" />
-                                    <line x1="168" y1="12" x2="168" y2="144" />
-                                    <line x1="224" y1="12" x2="224" y2="144" />
-                                    <line x1="280" y1="12" x2="280" y2="144" />
-                                    <line x1="336" y1="12" x2="336" y2="144" />
-                                    <line x1="392" y1="12" x2="392" y2="144" />
-                                </g>
+                                        {{-- Subtle isometric floor grid --}}
+                                        <g stroke="#818cf8" stroke-opacity="0.14" stroke-width="1">
+                                            <path d="M210 38 L376 122 L210 206 L44 122 Z" fill="url(#isoPlatformTop)" />
+                                            <line x1="127" y1="80" x2="293" y2="164" />
+                                            <line x1="85" y1="101" x2="251" y2="185" />
+                                            <line x1="169" y1="59" x2="335" y2="143" />
+                                            <line x1="127" y1="164" x2="293" y2="80" />
+                                            <line x1="85" y1="143" x2="251" y2="59" />
+                                            <line x1="169" y1="185" x2="335" y2="101" />
+                                        </g>
 
-                                {{-- Interlocking woven sine ribbons (animated thread flow) --}}
-                                <path d="M16 78 C64 22, 112 22, 160 78 C208 134, 256 134, 304 78 C340 36, 376 36, 404 78"
-                                      stroke="url(#warpGrad)" stroke-width="2.5" stroke-linecap="round" class="erp-thread-flow" />
-                                <path d="M16 78 C64 134, 112 134, 160 78 C208 22, 256 22, 304 78 C340 120, 376 120, 404 78"
-                                      stroke="url(#weftGrad)" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6" class="erp-thread-flow" />
-                                <path d="M16 50 C88 50, 128 106, 210 106 C292 106, 332 50, 404 50"
-                                      stroke="url(#warpGrad)" stroke-width="1.5" stroke-opacity="0.45" stroke-linecap="round" />
+                                        {{-- Isometric platform 3D extruded rim --}}
+                                        <path d="M44 122 L210 206 L210 214 L44 130 Z" fill="#1e1b4b" stroke="#6366f1" stroke-opacity="0.35" />
+                                        <path d="M376 122 L210 206 L210 214 L376 130 Z" fill="#0f172a" stroke="#2dd4bf" stroke-opacity="0.35" />
 
-                                {{-- Shuttle nodes at weave intersections --}}
-                                <circle cx="160" cy="78" r="5" class="fill-surface-card stroke-brand-500 animate-pulse" stroke-width="2.5" />
-                                <circle cx="304" cy="78" r="5" class="fill-surface-card" stroke="#0d9488" stroke-width="2.5" />
-                                <circle cx="56" cy="50" r="3" class="fill-brand-500/70" />
-                                <circle cx="224" cy="106" r="3" class="fill-cyan-500/70" />
-                            </svg>
+                                        {{-- Animated perimeter thread-flow border --}}
+                                        <rect x="6" y="6" width="408" height="208" rx="10"
+                                              stroke="url(#isoThreadA)" stroke-width="1.5" stroke-opacity="0.7" class="erp-thread-flow" />
 
-                            {{-- Animated running stitch — public/assets/lottie/stitch.json --}}
-                            <lottie-player
-                                src="{{ asset('assets/lottie/stitch.json') }}"
-                                autoplay
-                                loop
-                                aria-hidden="true"
-                                class="mt-2 block h-14 w-full">
-                            </lottie-player>
+                                        {{-- Layer 1 (Left): Multi-layered 3D Isometric Yarn Cones --}}
+                                        <g class="erp-float-slow">
+                                            {{-- Back Indigo Cone --}}
+                                            <ellipse cx="104" cy="116" rx="15" ry="7.5" fill="#312e81" />
+                                            <path d="M89 116 L97 64 L111 64 L119 116 Z" fill="url(#coneIndigo)" />
+                                            <ellipse cx="104" cy="64" rx="7" ry="3.5" fill="#c7d2fe" />
+                                            <ellipse cx="104" cy="64" rx="3" ry="1.5" fill="#1e1b4b" />
+                                            <path d="M93 90 Q104 95 115 90" stroke="#e0e7ff" stroke-opacity="0.45" stroke-width="1" />
+                                            <path d="M91 103 Q104 109 117 103" stroke="#e0e7ff" stroke-opacity="0.45" stroke-width="1" />
 
-                            {{-- Animated textile mill workflow strip --}}
-                            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-surface-line/60 pt-3">
-                                <div class="flex items-center gap-2">
-                                    <img src="{{ asset('assets/svg/factory-machine.svg') }}" alt="" width="24" height="24" class="erp-float-slow h-6 w-6 opacity-85 dark:invert" aria-hidden="true" />
-                                    <span class="text-[11px] font-semibold text-surface-soft">Live Mill Pipeline</span>
+                                            {{-- Front-Left Rose Cone --}}
+                                            <ellipse cx="78" cy="134" rx="16" ry="8" fill="#881337" />
+                                            <path d="M62 134 L71 80 L85 80 L94 134 Z" fill="url(#coneRose)" />
+                                            <ellipse cx="78" cy="80" rx="7" ry="3.5" fill="#fecdd3" />
+                                            <ellipse cx="78" cy="80" rx="3" ry="1.5" fill="#4c0519" />
+                                            <path d="M66 108 Q78 113 90 108" stroke="#ffe4e6" stroke-opacity="0.5" stroke-width="1" />
+                                            <path d="M64 121 Q78 127 92 121" stroke="#ffe4e6" stroke-opacity="0.5" stroke-width="1" />
+
+                                            {{-- Front-Right Amber Cone --}}
+                                            <ellipse cx="122" cy="138" rx="14" ry="7" fill="#78350f" />
+                                            <path d="M108 138 L115 88 L129 88 L136 138 Z" fill="url(#coneAmber)" />
+                                            <ellipse cx="122" cy="88" rx="7" ry="3.2" fill="#fef3c7" />
+                                            <ellipse cx="122" cy="88" rx="2.8" ry="1.4" fill="#451a03" />
+                                            <path d="M111 114 Q122 119 133 114" stroke="#fef3c7" stroke-opacity="0.5" stroke-width="1" />
+                                        </g>
+
+                                        {{-- Layer 2 (Center): 3D Isometric Weaving Loom & Shuttle --}}
+                                        <g>
+                                            {{-- Loom base frame --}}
+                                            <path d="M168 114 L224 86 L278 114 L222 142 Z" fill="#1e293b" stroke="#6366f1" stroke-width="1.2" />
+                                            <path d="M168 114 L222 142 L222 154 L168 126 Z" fill="#0f172a" stroke="#4f46e5" stroke-opacity="0.6" />
+                                            <path d="M278 114 L222 142 L222 154 L278 126 Z" fill="#1e1b4b" stroke="#2dd4bf" stroke-opacity="0.6" />
+
+                                            {{-- Loom upright gantry pillars --}}
+                                            <path d="M180 112 L180 72 L188 68 L188 108 Z" fill="#4f46e5" />
+                                            <path d="M258 112 L258 72 L266 68 L266 108 Z" fill="#0ea5e9" />
+                                            {{-- Top crossbeam --}}
+                                            <path d="M180 72 L258 72 L266 68 L188 68 Z" fill="#818cf8" />
+
+                                            {{-- Warp threads stretched across loom --}}
+                                            <g stroke="#c7d2fe" stroke-opacity="0.55" stroke-width="1">
+                                                <line x1="188" y1="86" x2="254" y2="118" />
+                                                <line x1="196" y1="82" x2="262" y2="114" />
+                                                <line x1="204" y1="78" x2="270" y2="110" />
+                                                <line x1="180" y1="90" x2="246" y2="122" />
+                                            </g>
+
+                                            {{-- Glowing shuttle node --}}
+                                            <g class="animate-pulse">
+                                                <polygon points="216,96 232,96 238,102 222,102" fill="#2dd4bf" />
+                                                <circle cx="226" cy="99" r="3" fill="#ffffff" />
+                                            </g>
+                                        </g>
+
+                                        {{-- Layer 3 (Right): 3D Isometric Woven Fabric Rolls --}}
+                                        <g class="erp-float-slow">
+                                            {{-- Bottom Sky-Blue Fabric Roll --}}
+                                            <path d="M284 128 L336 102 C343 105 347 115 342 124 L290 150 Z" fill="url(#fabricSky)" />
+                                            <ellipse cx="287" cy="139" rx="7" ry="12" transform="rotate(-24 287 139)" fill="#bae6fd" stroke="#0284c7" stroke-width="1.5" />
+                                            <ellipse cx="287" cy="139" rx="2.8" ry="5" transform="rotate(-24 287 139)" fill="#0f172a" />
+
+                                            {{-- Top Teal Fabric Roll --}}
+                                            <path d="M298 106 L348 81 C355 84 359 94 354 103 L304 128 Z" fill="url(#fabricTeal)" />
+                                            <ellipse cx="301" cy="117" rx="7" ry="12" transform="rotate(-24 301 117)" fill="#99f6e4" stroke="#0d9488" stroke-width="1.5" />
+                                            <ellipse cx="301" cy="117" rx="2.8" ry="5" transform="rotate(-24 301 117)" fill="#0f172a" />
+
+                                            {{-- Draped woven fabric swatch --}}
+                                            <path d="M312 124 L350 105 L368 134 L330 153 Z" fill="#14b8a6" fill-opacity="0.72" stroke="#5eead4" stroke-width="1" />
+                                        </g>
+
+                                        {{-- Animated SVG Thread-Flow Ribbons connecting Yarn -> Loom -> Fabric --}}
+                                        <path d="M78 80 C110 46, 152 64, 188 86 C218 104, 248 80, 301 117"
+                                              stroke="url(#isoThreadA)" stroke-width="2.2" stroke-linecap="round" class="erp-thread-flow" />
+                                        <path d="M104 64 C142 42, 174 74, 218 98 C252 116, 274 92, 287 139"
+                                              stroke="url(#isoThreadB)" stroke-width="1.8" stroke-linecap="round" class="erp-thread-flow" />
+                                        <path d="M122 88 C154 78, 178 108, 226 100 C264 94, 290 132, 340 122"
+                                              stroke="url(#isoThreadA)" stroke-width="1.5" stroke-opacity="0.75" stroke-linecap="round" class="erp-thread-flow" />
+                                    </svg>
+
+                                    {{-- Floating 3D mill telemetry badge --}}
+                                    <div class="erp-float-slow pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-950/70 px-2.5 py-1 text-[11px] font-semibold text-white shadow-md backdrop-blur-md">
+                                        <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                                        <span>Smart Mill Floor · 3D Live</span>
+                                    </div>
                                 </div>
-                                <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-surface-ink">
-                                    <span class="rounded-full border border-surface-line bg-surface-base/70 px-2 py-0.5">Yarn</span>
-                                    <span class="text-brand-500">→</span>
-                                    <span class="rounded-full border border-surface-line bg-surface-base/70 px-2 py-0.5">Weave</span>
-                                    <span class="text-brand-500">→</span>
-                                    <span class="rounded-full border border-surface-line bg-surface-base/70 px-2 py-0.5">QC</span>
-                                    <span class="text-brand-500">→</span>
-                                    <span class="rounded-full border border-brand-500/30 bg-brand-500/10 px-2 py-0.5 text-brand-600 dark:text-brand-300">Dispatch</span>
+
+                                {{-- Mill pipeline strip with colorful stage pills --}}
+                                <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-surface-line/60 pt-3">
+                                    <div class="flex items-center gap-2">
+                                        <img src="{{ asset('assets/svg/factory-machine.svg') }}" alt="" width="24" height="24" class="erp-float-slow h-6 w-6 opacity-85 dark:invert" aria-hidden="true" />
+                                        <span class="text-[11px] font-semibold text-surface-soft">Live Mill Pipeline</span>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                                        <span class="rounded-full border border-indigo-500/35 bg-indigo-500/12 px-2.5 py-0.5 text-indigo-700 dark:text-indigo-300">Yarn</span>
+                                        <span class="text-surface-soft/70">→</span>
+                                        <span class="rounded-full border border-cyan-500/35 bg-cyan-500/12 px-2.5 py-0.5 text-cyan-700 dark:text-cyan-300">Weave</span>
+                                        <span class="text-surface-soft/70">→</span>
+                                        <span class="rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-300">QC</span>
+                                        <span class="text-surface-soft/70">→</span>
+                                        <span class="rounded-full border border-amber-500/35 bg-amber-500/12 px-2.5 py-0.5 text-amber-700 dark:text-amber-300">Dispatch</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>

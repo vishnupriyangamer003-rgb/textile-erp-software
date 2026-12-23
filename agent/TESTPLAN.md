@@ -190,6 +190,7 @@ the matrix picks them up. Until then `RbacTest` still proves each role's static 
 | 35 | Dedicated Super-Admin LeaseFlow UI CSS (`SuperAdminUiCssTest` 3 tests / 14 assertions: `resources/css/superadmin.css` in Vite manifest, `data-superadmin-ui="true"` + KPI strip + sidebar card on `superadmin.*` routes, absent from Company `/dashboard`) | ✅ |
 | 36 | Animated Textile & Developer Landing Pages (`LandingAnimationTest` 2 tests / 11 assertions: Company `/login` renders animated textile showcase without `/super-admin` leak; `/super-admin` renders animated developer telemetry & orbit rings) | ✅ |
 | 37 | Bulk Import & Export — Excel `.xlsx` & `.csv` (`BulkImportExportTest` 4 tests / 18 assertions: `/data-transfer` hub, `.csv` & `.xlsx` template downloads, CSV supplier import/export round-trip, native `.xlsx` product round-trip, viewer `403` import gate) | ✅ |
+| 38 | 3D Isometric SVG Landing Pages (`LandingAnimationTest` 2 tests / 15 assertions: `/login` renders `.erp-3d-stage` + multi-layered 3D isometric mill `<svg>` without raster `.jpg`, `stitch.json`, or `/super-admin` leak; `/super-admin` renders `.sa-3d-stage` + 3D Developer Core `<svg>` + telemetry console without raster `.jpg` or `orbit.json`) | ✅ |
 
 ---
 

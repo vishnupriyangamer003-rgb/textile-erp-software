@@ -32,25 +32,124 @@
             </div>
 
             <div class="my-4 flex flex-col items-center justify-center text-center">
-                <div class="relative flex h-44 w-44 items-center justify-center">
-                    <div class="sa-orbit-ring pointer-events-none absolute inset-1" aria-hidden="true"></div>
-                    <div class="sa-orbit-ring-reverse pointer-events-none absolute inset-4" aria-hidden="true"></div>
-                    <lottie-player
-                        src="{{ asset('assets/lottie/orbit.json') }}"
-                        background="transparent"
-                        speed="1"
-                        style="width: 168px; height: 168px;"
-                        loop
-                        autoplay>
-                    </lottie-player>
-                    <img src="{{ asset('assets/gif/weave.gif') }}"
-                         alt="Active core loop"
-                         width="44"
-                         height="44"
-                         class="pointer-events-none absolute h-11 w-11 rounded-full border border-[#e9f96b]/60 bg-slate-900/90 p-1 shadow-lg shadow-cyan-500/20" />
+                {{-- Interactive 3D Developer Control-Plane Showcase --}}
+                <div class="sa-3d-stage w-full max-w-[300px]"
+                     x-data="{
+                         rx: 0,
+                         ry: 0,
+                         reducedMotion() {
+                             return document.documentElement.classList.contains('no-motion')
+                                 || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                         },
+                         onMove(e) {
+                             if (this.reducedMotion()) return;
+                             const rect = this.$el.getBoundingClientRect();
+                             const px = (e.clientX - rect.left) / rect.width - 0.5;
+                             const py = (e.clientY - rect.top) / rect.height - 0.5;
+                             this.rx = Number((-py * 12).toFixed(2));
+                             this.ry = Number((px * 14).toFixed(2));
+                         },
+                         onLeave() {
+                             this.rx = 0;
+                             this.ry = 0;
+                         }
+                     }"
+                     @mousemove="onMove($event)"
+                     @mouseleave="onLeave()">
+                    <div class="sa-3d-card group relative overflow-hidden rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 shadow-2xl shadow-cyan-500/15"
+                         :style="`--sa-rx: ${rx}deg; --sa-ry: ${ry}deg;`">
+                        {{-- Subtle isometric cyber-grid backdrop --}}
+                        <div class="pointer-events-none absolute inset-0 opacity-35"
+                             style="background-image: radial-gradient(circle at 50% 48%, rgba(34,211,238,0.22), transparent 60%), radial-gradient(circle at 70% 30%, rgba(233,249,107,0.14), transparent 50%), linear-gradient(to right, rgba(34,211,238,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(34,211,238,0.08) 1px, transparent 1px); background-size: auto, auto, 22px 22px, 22px 22px;"></div>
+
+                        {{-- Futuristic 3D-Isometric Developer Control-Plane SVG --}}
+                        <svg class="relative z-10 h-48 w-full select-none" viewBox="0 0 360 210" fill="none" role="img" aria-label="3D Isometric Developer Control-Plane Core">
+                            <defs>
+                                <linearGradient id="saCubeTop" x1="120" y1="44" x2="240" y2="112" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#1e293b" />
+                                    <stop offset="55%" stop-color="#0f172a" />
+                                    <stop offset="100%" stop-color="#082f49" />
+                                </linearGradient>
+                                <linearGradient id="saCubeLeft" x1="112" y1="86" x2="180" y2="162" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#0b1120" />
+                                    <stop offset="100%" stop-color="#111827" />
+                                </linearGradient>
+                                <linearGradient id="saCubeRight" x1="180" y1="104" x2="248" y2="162" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#162032" />
+                                    <stop offset="100%" stop-color="#0f172a" />
+                                </linearGradient>
+                                <radialGradient id="saCoreGlow" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#E9F96B" stop-opacity="0.95" />
+                                    <stop offset="55%" stop-color="#22D3EE" stop-opacity="0.55" />
+                                    <stop offset="100%" stop-color="#22D3EE" stop-opacity="0" />
+                                </radialGradient>
+                            </defs>
+
+                            {{-- Outer holographic base rings --}}
+                            <ellipse cx="180" cy="148" rx="116" ry="34" stroke="#22D3EE" stroke-opacity="0.28" stroke-width="1.25" class="sa-holo-ring" />
+                            <ellipse cx="180" cy="148" rx="90" ry="26" stroke="#E9F96B" stroke-opacity="0.4" stroke-width="1.25" class="sa-circuit-pulse" />
+                            <ellipse cx="180" cy="148" rx="64" ry="18" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1" />
+
+                            {{-- Animated data packet circuit traces to corner nodes --}}
+                            <path d="M40 58 H92 L118 82" stroke="#22D3EE" stroke-opacity="0.7" stroke-width="1.5" class="sa-circuit-pulse" />
+                            <path d="M320 58 H268 L242 82" stroke="#E9F96B" stroke-opacity="0.75" stroke-width="1.5" class="sa-circuit-pulse" />
+                            <path d="M44 162 H102 L126 142" stroke="#E9F96B" stroke-opacity="0.6" stroke-width="1.4" class="sa-circuit-pulse" />
+                            <path d="M316 162 H258 L234 142" stroke="#22D3EE" stroke-opacity="0.7" stroke-width="1.4" class="sa-circuit-pulse" />
+
+                            {{-- Corner telemetry nodes --}}
+                            <circle cx="40" cy="58" r="4" fill="#22D3EE" class="sa-circuit-node" style="transform-origin: 40px 58px;" />
+                            <circle cx="320" cy="58" r="4" fill="#E9F96B" class="sa-circuit-node" style="transform-origin: 320px 58px;" />
+                            <circle cx="44" cy="162" r="3.5" fill="#E9F96B" class="sa-circuit-node" style="transform-origin: 44px 162px;" />
+                            <circle cx="316" cy="162" r="3.5" fill="#22D3EE" class="sa-circuit-node" style="transform-origin: 316px 162px;" />
+
+                            {{-- Multi-layered 3D Isometric Obsidian Server Cube --}}
+                            <g class="sa-core-float">
+                                {{-- Cube shadow on holo plane --}}
+                                <polygon points="180,174 124,144 180,116 236,144" fill="#020617" fill-opacity="0.75" />
+
+                                {{-- Left face --}}
+                                <polygon points="122,82 180,112 180,164 122,134" fill="url(#saCubeLeft)" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="1.2" />
+                                {{-- Left server rack blades & LEDs --}}
+                                <line x1="132" y1="100" x2="170" y2="120" stroke="#334155" stroke-width="2" stroke-linecap="round" />
+                                <line x1="132" y1="112" x2="170" y2="132" stroke="#334155" stroke-width="2" stroke-linecap="round" />
+                                <line x1="132" y1="124" x2="170" y2="144" stroke="#334155" stroke-width="2" stroke-linecap="round" />
+                                <circle cx="136" cy="102" r="2" fill="#E9F96B" class="sa-circuit-node" style="transform-origin: 136px 102px;" />
+                                <circle cx="136" cy="114" r="2" fill="#22D3EE" class="sa-circuit-node" style="transform-origin: 136px 114px;" />
+                                <circle cx="136" cy="126" r="2" fill="#E9F96B" class="sa-circuit-node" style="transform-origin: 136px 126px;" />
+
+                                {{-- Right face --}}
+                                <polygon points="238,82 180,112 180,164 238,134" fill="url(#saCubeRight)" stroke="#E9F96B" stroke-opacity="0.45" stroke-width="1.2" />
+                                {{-- Right face telemetry bars --}}
+                                <line x1="192" y1="118" x2="226" y2="100" stroke="#22D3EE" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round" />
+                                <line x1="192" y1="130" x2="220" y2="115" stroke="#E9F96B" stroke-opacity="0.75" stroke-width="2" stroke-linecap="round" />
+                                <line x1="192" y1="142" x2="226" y2="124" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round" />
+
+                                {{-- Top face --}}
+                                <polygon points="180,52 238,82 180,112 122,82" fill="url(#saCubeTop)" stroke="#22D3EE" stroke-opacity="0.7" stroke-width="1.4" />
+                                <polygon points="180,62 220,82 180,102 140,82" fill="none" stroke="#E9F96B" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 4" />
+
+                                {{-- Floating holographic energy cap & animated SVG core --}}
+                                <polygon points="180,34 218,54 180,74 142,54" fill="#22D3EE" fill-opacity="0.08" stroke="#E9F96B" stroke-opacity="0.7" stroke-width="1.2" />
+                                <circle cx="180" cy="64" r="22" fill="url(#saCoreGlow)" />
+                                <circle cx="180" cy="64" r="7" fill="#E9F96B" class="sa-circuit-node" style="transform-origin: 180px 64px;" />
+                                <circle cx="180" cy="64" r="13" stroke="#22D3EE" stroke-opacity="0.85" stroke-width="1.5" class="sa-holo-ring" />
+                            </g>
+                        </svg>
+
+                        {{-- Acid-Lime #E9F96B live badge --}}
+                        <div class="sa-3d-depth-layer absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#E9F96B]/80 bg-[#E9F96B] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-[#E9F96B]/20">
+                            <span class="h-1.5 w-1.5 rounded-full bg-slate-950"></span>
+                            <span>Control-Plane Live</span>
+                        </div>
+
+                        <div class="sa-3d-depth-layer absolute inset-x-3 bottom-2.5 z-20 flex items-center justify-between font-mono text-[10px] text-slate-300">
+                            <span class="rounded bg-slate-950/85 px-2 py-0.5 text-cyan-300 ring-1 ring-cyan-500/35">CORE // 3D-ISOMETRIC</span>
+                            <span class="rounded bg-slate-950/85 px-2 py-0.5 text-[#E9F96B] ring-1 ring-[#E9F96B]/35">x_* SYNCED</span>
+                        </div>
+                    </div>
                 </div>
 
-                <h2 class="mt-2 text-lg font-bold tracking-tight text-white">
+                <h2 class="mt-3 text-lg font-bold tracking-tight text-white">
                     Developer Super-Admin Portal
                 </h2>
                 <p class="mt-1 max-w-xs text-xs leading-relaxed text-slate-400">

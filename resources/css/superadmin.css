@@ -239,16 +239,100 @@ html.dark body[data-superadmin-ui="true"] .sa-hatch-bar {
     }
 }
 
+/* Interactive 3D Developer Control-Plane Showcase */
+.sa-3d-stage {
+    perspective: 1100px;
+    transform-style: preserve-3d;
+}
+
+.sa-3d-card {
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--sa-rx, 0deg)) rotateY(var(--sa-ry, 0deg)) translateZ(0);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    will-change: transform;
+}
+
+.sa-3d-stage:hover .sa-3d-card {
+    box-shadow: 0 24px 48px -18px rgba(34, 211, 238, 0.28), 0 0 0 1px rgba(233, 249, 107, 0.35);
+}
+
+.sa-3d-depth-layer {
+    transform: translateZ(24px);
+}
+
+.sa-circuit-pulse {
+    stroke-dasharray: 8 10;
+    animation: sa-circuit-flow 4.5s linear infinite;
+}
+
+.sa-circuit-node {
+    animation: sa-node-pulse 2.4s ease-in-out infinite;
+}
+
+.sa-core-float {
+    animation: sa-core-float 4.2s ease-in-out infinite;
+}
+
+.sa-holo-ring {
+    stroke-dasharray: 12 8;
+    animation: sa-circuit-flow 6s linear infinite reverse;
+}
+
+@keyframes sa-circuit-flow {
+    to {
+        stroke-dashoffset: -72;
+    }
+}
+
+@keyframes sa-core-float {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes sa-node-pulse {
+    0%, 100% {
+        opacity: 0.45;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.25);
+    }
+}
+
 html.no-motion .sa-orbit-ring,
 html.no-motion .sa-orbit-ring-reverse,
-html.no-motion .sa-terminal-cursor {
+html.no-motion .sa-terminal-cursor,
+html.no-motion .sa-circuit-pulse,
+html.no-motion .sa-circuit-node,
+html.no-motion .sa-core-float,
+html.no-motion .sa-holo-ring {
     animation: none !important;
+}
+
+html.no-motion .sa-3d-card {
+    transform: none !important;
+    transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .sa-orbit-ring,
     .sa-orbit-ring-reverse,
-    .sa-terminal-cursor {
+    .sa-terminal-cursor,
+    .sa-circuit-pulse,
+    .sa-circuit-node,
+    .sa-core-float,
+    .sa-holo-ring {
         animation: none !important;
+    }
+
+    .sa-3d-card {
+        transform: none !important;
+        transition: none !important;
     }
 }

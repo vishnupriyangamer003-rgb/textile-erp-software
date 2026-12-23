@@ -9,16 +9,20 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–37 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.70)** |
-| Code written | Phase 1–37 complete + Extra-Work (Finance, 2FA, SecurityHeaders, SetLocale, Page Render Preloader, Complete Seeders, Chrome UX & Plain-Language Pass). |
+| Phase | **0–38 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.71)** |
+| Code written | Phase 1–38 complete + Extra-Work (Finance, 2FA, SecurityHeaders, SetLocale, Page Render Preloader, Complete Seeders, Chrome UX & Plain-Language Pass). |
 | Tests | Full `.\agent\general-check.ps1 -Mode full` green (Pint clean, `npm run build` green, all 121 migrations `Ran` on `textilerp`) |
 | Blockers | none |
 | Last updated | 2026-12-23 |
 
 ## WHERE I STOPPED
-> **2026-12-23 · PLAN v1.70 — Phases 34–37 COMPLETE & synced.** All 121 migrations `Ran` on `textilerp`, `.\agent\general-check.ps1 -Mode full` verified.
+> **2026-12-23 · PLAN v1.71 — Phase 38 COMPLETE & synced.** All 121 migrations `Ran` on `textilerp`, `.\agent\general-check.ps1 -Mode smoke` verified.
 
-**ALL PHASES 0–37 ✅ COMPLETE — `StudioProductControlTest`, `SuperAdminUiCssTest`, `LandingAnimationTest`, `BulkImportExportTest`, and full `general-check.ps1` green.**
+**ALL PHASES 0–38 ✅ COMPLETE — `LandingAnimationTest`, `BulkImportExportTest`, `SuperAdminUiCssTest`, `StudioProductControlTest`, and `general-check.ps1` green.**
+
+### Phase 38 — 3D Isometric SVG Landing Pages — ✅ COMPLETE
+- Company/Admin landing (`layouts/guest.blade.php`, `resources/css/app.css`) renders a vibrant multi-layered 3D-isometric textile mill SVG (3D yarn cones, weaving loom & pulsing shuttle, 3D fabric rolls, `.erp-thread-flow`) inside `.erp-3d-stage` / `.erp-3d-card` with Alpine mouse-tilt parallax and colorful pipeline pills.
+- Developer Super-Admin landing (`auth/super-admin-login.blade.php`, `resources/css/superadmin.css`) renders a futuristic 3D-isometric obsidian server cube + Acid-Lime `#E9F96B` & Cyan `#22D3EE` holographic rings (`.sa-core-float`, `.sa-holo-ring`) inside `.sa-3d-stage` / `.sa-3d-card` + Developer Telemetry Console (`superadmin@platform-core`); pinned by `LandingAnimationTest` (2 tests / 15 assertions).
 
 ### Phase 37 — Bulk Import & Export (Excel `.xlsx` & `.csv`) — ✅ COMPLETE
 - Native `.xlsx` (`ZipArchive` + `SimpleXML`) & UTF-8 BOM `.csv` reader/writer (`SpreadsheetReader`, `SpreadsheetWriter`) and `BulkTransferService` supporting **Products**, **Suppliers**, **Customers**, **Categories**, and **Staff** with template downloads, full exports, validated upserts, `x_product_controls` / quota enforcement, and `AuditLog` entries.

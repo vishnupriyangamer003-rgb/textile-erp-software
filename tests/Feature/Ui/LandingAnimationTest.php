@@ -14,10 +14,12 @@ class LandingAnimationTest extends TestCase
         $response = $this->get('/login');
 
         $response->assertOk()
+            ->assertSee('erp-3d-stage', false)
+            ->assertSee('<svg', false)
             ->assertSee('erp-thread-flow', false)
             ->assertSee('erp-float-slow', false)
-            ->assertSee('Live Mill Pipeline')
-            ->assertSee('stitch.json', false)
+            ->assertDontSee('textile-3d-mill.jpg', false)
+            ->assertDontSee('stitch.json', false)
             ->assertDontSee('/super-admin');
     }
 
@@ -26,9 +28,11 @@ class LandingAnimationTest extends TestCase
         $response = $this->get('/super-admin');
 
         $response->assertOk()
-            ->assertSee('sa-orbit-ring', false)
+            ->assertSee('sa-3d-stage', false)
+            ->assertSee('<svg', false)
             ->assertSee('sa-terminal-cursor', false)
             ->assertSee('superadmin@platform-core')
-            ->assertSee('orbit.json', false);
+            ->assertDontSee('superadmin-3d-core.jpg', false)
+            ->assertDontSee('orbit.json', false);
     }
 }

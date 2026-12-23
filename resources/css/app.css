@@ -1012,7 +1012,26 @@ body.font-sans {
     }
 }
 
-/* Phase 36 — Textile ERP Landing Animations */
+/* Phase 36 — Textile ERP Landing Animations & 3D Showcase */
+.erp-3d-stage {
+    perspective: 1200px;
+    transform-style: preserve-3d;
+}
+
+.erp-3d-card {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    --lift-z: 0px;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateZ(var(--lift-z));
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.erp-3d-stage:hover .erp-3d-card {
+    --lift-z: 10px;
+}
+
 .erp-thread-flow {
     stroke-dasharray: 10 8;
     animation: erp-thread-dash 14s linear infinite;
@@ -1058,10 +1077,24 @@ html.no-motion .erp-fade-up {
     animation: none !important;
 }
 
+html.no-motion .erp-3d-card,
+html.no-motion .erp-3d-stage:hover .erp-3d-card {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .erp-thread-flow,
     .erp-float-slow,
     .erp-fade-up {
         animation: none !important;
+    }
+
+    .erp-3d-card,
+    .erp-3d-stage:hover .erp-3d-card {
+        transform: none !important;
+        transition: none !important;
+        will-change: auto;
     }
 }
