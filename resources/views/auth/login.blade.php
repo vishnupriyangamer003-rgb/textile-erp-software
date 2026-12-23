@@ -185,17 +185,16 @@
                 <span class="text-[10px] text-surface-soft">1-click fill</span>
             </div>
 
-            <div class="space-y-1.5">
+            <div class="grid gap-1.5 sm:grid-cols-2">
                 @foreach ($demoAccounts as $acc)
                     <div class="flex items-center justify-between gap-2 rounded-lg border border-surface-line/70 bg-surface-card px-2.5 py-1.5">
                         <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-semibold text-surface-ink">{{ $acc['label'] }}</span>
-                                <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold {{ $acc['tone'] }}">{{ $acc['badge'] }}</span>
+                            <div class="flex items-center gap-1">
+                                <span class="truncate font-semibold text-surface-ink">{{ $acc['label'] }}</span>
+                                <span class="shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold {{ $acc['tone'] }}">{{ $acc['badge'] }}</span>
                             </div>
-                            <div class="truncate text-[11px] text-surface-soft">
-                                User: <code class="font-mono text-surface-ink">{{ $acc['user'] }}</code> ·
-                                Pass: <code class="font-mono text-surface-ink">{{ $acc['pass'] }}</code>
+                            <div class="truncate text-[10px] text-surface-soft">
+                                <code class="font-mono text-surface-ink">{{ $acc['user'] }}</code> / <code class="font-mono text-surface-ink">{{ $acc['pass'] }}</code>
                             </div>
                         </div>
                         <button type="button"

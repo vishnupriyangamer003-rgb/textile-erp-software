@@ -73,7 +73,7 @@
     </head>
     <body class="font-sans">
         <x-preloader />
-        <div x-data class="relative min-h-dvh lg:h-dvh overflow-x-hidden lg:overflow-hidden bg-surface-base text-surface-ink">
+        <div x-data class="relative min-h-dvh overflow-x-hidden bg-surface-base text-surface-ink">
             {{-- Phase 29 — branded sign-in backdrop (behind every other layer,
                  with a surface wash so the card always stays readable). --}}
             @if ($loginBackgroundUrl)
@@ -86,7 +86,7 @@
             <div class="mesh-bg pointer-events-none absolute inset-0 opacity-75 dark:opacity-90" aria-hidden="true"></div>
             <div class="pointer-events-none absolute inset-0 bg-surface-base/55 dark:bg-surface-base/70" aria-hidden="true"></div>
 
-            <div class="relative grid min-h-dvh lg:h-dvh lg:grid-cols-[1.12fr_1fr]">
+            <div class="relative grid min-h-dvh lg:grid-cols-[1.12fr_1fr]">
 
                 {{-- ----------------------------------------------------
                      Left visual showcase — clean brand monogram,
@@ -317,7 +317,7 @@
                 {{-- ----------------------------------------------------
                      Right authentication panel
                 ------------------------------------------------------- --}}
-                <div class="relative flex h-full flex-col justify-between px-6 py-8 sm:px-10 sm:py-10 lg:px-12">
+                <div class="relative flex min-h-full flex-col justify-between px-6 py-6 sm:px-10 sm:py-8 lg:px-12">
                     {{-- Compact mobile brand + fixed/pinned theme switcher --}}
                     <div class="relative z-30 flex items-center justify-between">
                         <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 lg:hidden">
@@ -338,8 +338,8 @@
                     </div>
 
                     {{-- Elevated auth card --}}
-                    <main class="mx-auto my-auto w-full max-w-[420px] py-2">
-                        <div class="auth-card erp-fade-up relative overflow-hidden p-6 sm:p-7">
+                    <main class="mx-auto my-auto w-full max-w-[460px] py-3">
+                        <div class="auth-card erp-fade-up relative overflow-hidden p-5 sm:p-6">
                             {{ $slot }}
                         </div>
                     </main>
