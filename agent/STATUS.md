@@ -9,16 +9,30 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **0–33 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.67)** |
-| Code written | Phase 1–33 complete + Extra-Work (Finance, 2FA, SecurityHeaders, SetLocale, Page Render Preloader, Complete Seeders). Phase 33.7 close-out (this session): 4 pending migrations ran on `textilerp`, `UserFriendlinessTest` + `TwoFactorAuthTest` + `FinanceModuleTest` + full `general-check.ps1` green, docs synced. |
-| Tests | Full `.\agent\general-check.ps1 -Mode full` green (Pint clean, `npm run build` green, all 120 migrations `Ran` on `textilerp`) |
+| Phase | **0–37 ✅ ALL PHASES COMPLETE (`PLAN.md` v1.70)** |
+| Code written | Phase 1–37 complete + Extra-Work (Finance, 2FA, SecurityHeaders, SetLocale, Page Render Preloader, Complete Seeders, Chrome UX & Plain-Language Pass). |
+| Tests | Full `.\agent\general-check.ps1 -Mode full` green (Pint clean, `npm run build` green, all 121 migrations `Ran` on `textilerp`) |
 | Blockers | none |
-| Last updated | 2026-12-22 |
+| Last updated | 2026-12-23 |
 
 ## WHERE I STOPPED
-> **2026-12-22 · PLAN v1.67 — Phase 33 COMPLETE (33.1 → 33.7) & all pending migrations/extra-work verified.** Full `.\agent\general-check.ps1 -Mode full` passed, Pint clean, `npm run build` green, all migrations `Ran` on `textilerp`.
+> **2026-12-23 · PLAN v1.70 — Phases 34–37 COMPLETE & synced.** All 121 migrations `Ran` on `textilerp`, `.\agent\general-check.ps1 -Mode full` verified.
 
-**ALL PHASES 0–33 ✅ COMPLETE — `UserFriendlinessTest`, `TwoFactorAuthTest`, `FinanceModuleTest`, and full `general-check.ps1` green.**
+**ALL PHASES 0–37 ✅ COMPLETE — `StudioProductControlTest`, `SuperAdminUiCssTest`, `LandingAnimationTest`, `BulkImportExportTest`, and full `general-check.ps1` green.**
+
+### Phase 37 — Bulk Import & Export (Excel `.xlsx` & `.csv`) — ✅ COMPLETE
+- Native `.xlsx` (`ZipArchive` + `SimpleXML`) & UTF-8 BOM `.csv` reader/writer (`SpreadsheetReader`, `SpreadsheetWriter`) and `BulkTransferService` supporting **Products**, **Suppliers**, **Customers**, **Categories**, and **Staff** with template downloads, full exports, validated upserts, `x_product_controls` / quota enforcement, and `AuditLog` entries.
+- `DataTransferController` (`/data-transfer`), `resources/views/data-transfer/index.blade.php`, sidebar **Bulk Import / Export**, and `masters/products/index.blade.php` **Import / Export** button; pinned by `BulkImportExportTest` (4 tests / 18 assertions).
+
+### Phase 36 — Animated Textile & Developer Landing Pages — ✅ COMPLETE
+- Company/Admin landing (`layouts/guest.blade.php`, `resources/css/app.css`) upgraded with animated warp-and-weft thread flow, pulsing shuttle nodes, floating `factory-machine.svg` (`Live Mill Pipeline`), and `stitch.json` Lottie.
+- Developer Super-Admin landing (`auth/super-admin-login.blade.php`, `resources/css/superadmin.css`) upgraded with concentric radar orbit rings, `orbit.json` + `weave.gif`, animated Developer Telemetry Console (`superadmin@platform-core`), and Acid-Lime status chips; pinned by `LandingAnimationTest` (2 tests / 11 assertions).
+
+### Phase 35 — Dedicated Super-Admin LeaseFlow UI CSS — ✅ COMPLETE
+- Standalone `resources/css/superadmin.css` loaded exclusively on `superadmin.*` routes (`body[data-superadmin-ui="true"]`), implementing the Warm Stone (`#EBECE7`), Obsidian (`#111315`), and Acid-Lime (`#E9F96B`) Light & Dark theme, Control Plane top KPI strip (`superadmin/index.blade.php`), and sidebar `Platform Control` highlight card; pinned by `SuperAdminUiCssTest` (3 tests / 14 assertions).
+
+### Phase 34 — Super-Admin Custom Products & Catalog Controls — ✅ COMPLETE
+- `2026_12_22_100000_create_x_product_controls_table` (`XProductControl`), `SuperAdminProductControlService`, `SuperAdminControlResolver::productControlsFor()`, Software Studio `?tab=products` (`Products & Controls`) with Catalog Controls + Custom Product Builder + Active/Inactive quick toggle, and Company Masters enforcement (`ProductController`, `ProductRequest`, `masters/products/{index,_form}`); pinned by `StudioProductControlTest` (4 tests / 34 assertions).
 
 ### Phase 33 — User-Friendliness Audit & Close-Out (33.1 → 33.7) — ✅ COMPLETE
 - **33.1–33.5 (merged from `agent/opencode`):** `next-action` slot rendering, next-action + stepper across all 16 detail screens, shared textile glossary `<x-help-tip>` tips, accessible input labels + skip-to-content link, and mill-facing plain-English copy sweep.
