@@ -554,8 +554,277 @@ document.addEventListener('submit', async (event) => {
 showFlashToasts();
 animateKpiCountUps();
 initTabSessionIsolation();
+initSoftNavigation();
 
 Alpine.start();
+
+/**
+ * Smooth SPA-like soft navigation with hover prefetching, glowing top progress bar,
+ * and adaptive brand skeleton shimmer inside #erp-main-content until URL content arrives.
+ */
+function initSoftNavigation() {
+    const main = document.getElementById('erp-main-content');
+    if (! main) return;
+
+    const progressEl = document.getElementById('erp-nav-progress');
+    const prefetchCache = new Map();
+    const PREFETCH_TTL_MS = 15000;
+    let activeController = null;
+    let progressTimer = null;
+
+    const isEligibleUrl = (rawHref, linkEl = null) => {
+        if (! rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('javascript:')) {
+            return null;
+        }
+        if (linkEl && (linkEl.hasAttribute('download') || linkEl.hasAttribute('data-no-soft-nav') || linkEl.target === '_blank')) {
+            return null;
+        }
+
+        try {
+            const url = new URL(rawHref, window.location.origin);
+            if (url.origin !== window.location.origin) return null;
+
+            const blockedPrefixes = ['/login', '/super-admin', '/logout', '/impersonation', '/reports/exports/'];
+            if (blockedPrefixes.some((p) => url.pathname.startsWith(p))) return null;
+            if (url.pathname.endsWith('/csv') || url.pathname.endsWith('/pdf') || url.pathname.endsWith('/export') || url.pathname.endsWith('/print')) {
+                return null;
+            }
+            if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) {
+                return null;
+            }
+
+            const eu = sessionStorage.getItem('erp-tab-user');
+            if (eu && ! url.searchParams.has('_eu')) {
+                url.searchParams.set('_eu', eu);
+            }
+            return url;
+        } catch {
+            return null;
+        }
+    };
+
+    const startProgress = () => {
+        if (! progressEl) return;
+        clearInterval(progressTimer);
+        progressEl.style.width = '18%';
+        progressEl.classList.add('is-active');
+        let pct = 18;
+        progressTimer = setInterval(() => {
+            pct = Math.min(88, pct + (90 - pct) * 0.16);
+            progressEl.style.width = `${pct.toFixed(1)}%`;
+        }, 120);
+    };
+
+    const finishProgress = () => {
+        if (! progressEl) return;
+        clearInterval(progressTimer);
+        progressEl.style.width = '100%';
+        setTimeout(() => {
+            progressEl.classList.remove('is-active');
+            setTimeout(() => {
+                if (! progressEl.classList.contains('is-active')) {
+                    progressEl.style.width = '0%';
+                }
+            }, 180);
+        }, 120);
+    };
+
+    const renderSkeleton = (label) => {
+        const safeLabel = (label || 'Loading page').replace(/[<>]/g, '').trim();
+        main.innerHTML = `
+            <div class="erp-nav-skeleton space-y-5" aria-busy="true" aria-label="Loading content">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="erp-skeleton-pill">
+                        <span class="erp-skeleton-dot" aria-hidden="true"></span>
+                        <span>Loading ${safeLabel}…</span>
+                    </div>
+                    <div class="erp-shimmer-line h-8 w-36"></div>
+                </div>
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div class="erp-shimmer-box p-4 space-y-3"><div class="erp-shimmer-line h-3 w-20"></div><div class="erp-shimmer-line h-7 w-28"></div></div>
+                    <div class="erp-shimmer-box p-4 space-y-3"><div class="erp-shimmer-line h-3 w-24"></div><div class="erp-shimmer-line h-7 w-24"></div></div>
+                    <div class="erp-shimmer-box p-4 space-y-3"><div class="erp-shimmer-line h-3 w-20"></div><div class="erp-shimmer-line h-7 w-32"></div></div>
+                    <div class="erp-shimmer-box p-4 space-y-3"><div class="erp-shimmer-line h-3 w-24"></div><div class="erp-shimmer-line h-7 w-20"></div></div>
+                </div>
+                <div class="erp-shimmer-box p-5 space-y-3.5">
+                    <div class="erp-shimmer-line h-5 w-48"></div>
+                    <div class="erp-shimmer-line h-10 w-full"></div>
+                    <div class="erp-shimmer-line h-10 w-full"></div>
+                    <div class="erp-shimmer-line h-10 w-11/12"></div>
+                    <div class="erp-shimmer-line h-10 w-4/5"></div>
+                </div>
+            </div>
+        `;
+    };
+
+    const syncSidebarActive = (targetUrl) => {
+        const sidebar = document.getElementById('erp-sidebar');
+        if (! sidebar) return;
+        const targetPath = targetUrl.pathname.replace(/\/+$/, '') || '/';
+
+        sidebar.querySelectorAll('a.nav-item[href]').forEach((a) => {
+            try {
+                const linkPath = new URL(a.href, window.location.origin).pathname.replace(/\/+$/, '') || '/';
+                const active = linkPath === targetPath || (linkPath !== '/dashboard' && targetPath.startsWith(linkPath + '/'));
+                a.classList.toggle('is-active', active);
+            } catch {
+                // ignore malformed sidebar href
+            }
+        });
+    };
+
+    const prefetchUrl = (url) => {
+        const key = url.toString();
+        const existing = prefetchCache.get(key);
+        if (existing && Date.now() - existing.ts < PREFETCH_TTL_MS) return;
+
+        const promise = fetch(key, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'SoftNavPrefetch' },
+        })
+            .then(async (res) => {
+                const type = res.headers.get('content-type') || '';
+                if (! res.ok || res.redirected || ! type.includes('text/html')) {
+                    return null;
+                }
+                return { html: await res.text(), finalUrl: res.url };
+            })
+            .catch(() => null);
+
+        prefetchCache.set(key, { ts: Date.now(), promise });
+    };
+
+    let hoverTimer = null;
+    document.addEventListener('pointerenter', (event) => {
+        const link = event.target.closest?.('a[href]');
+        if (! link) return;
+        const url = isEligibleUrl(link.href, link);
+        if (! url) return;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => prefetchUrl(url), 65);
+    }, true);
+
+    const navigateTo = async (url, { push = true, label = '' } = {}) => {
+        if (activeController) {
+            activeController.abort();
+        }
+        activeController = new AbortController();
+
+        startProgress();
+        renderSkeleton(label);
+
+        try {
+            const key = url.toString();
+            const cached = prefetchCache.get(key);
+            let payload = null;
+
+            if (cached && Date.now() - cached.ts < PREFETCH_TTL_MS) {
+                payload = await cached.promise;
+                prefetchCache.delete(key);
+            }
+
+            if (! payload) {
+                const res = await fetch(key, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    signal: activeController.signal,
+                });
+
+                const contentType = res.headers.get('content-type') || '';
+                if (! res.ok || ! contentType.includes('text/html')) {
+                    window.location.href = key;
+                    return;
+                }
+
+                const finalUrl = new URL(res.url, window.location.origin);
+                if (finalUrl.pathname === '/login' || finalUrl.pathname === '/super-admin') {
+                    window.location.href = finalUrl.toString();
+                    return;
+                }
+
+                payload = { html: await res.text(), finalUrl: finalUrl.toString() };
+            }
+
+            const doc = new DOMParser().parseFromString(payload.html, 'text/html');
+            const nextMain = doc.getElementById('erp-main-content');
+            if (! nextMain) {
+                window.location.href = payload.finalUrl;
+                return;
+            }
+
+            const nextHeader = doc.getElementById('erp-page-header');
+            const currentHeader = document.getElementById('erp-page-header');
+            if (currentHeader && nextHeader) {
+                currentHeader.innerHTML = nextHeader.innerHTML;
+            }
+
+            document.title = doc.title || document.title;
+            main.innerHTML = nextMain.innerHTML;
+            main.classList.remove('animate-fade-up');
+            void main.offsetWidth;
+            main.classList.add('animate-fade-up');
+
+            const resolvedUrl = new URL(payload.finalUrl, window.location.origin);
+            if (push) {
+                window.history.pushState({ softNav: true }, '', resolvedUrl.toString());
+            }
+
+            syncSidebarActive(resolvedUrl);
+
+            if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                if (currentHeader) window.Alpine.initTree(currentHeader);
+                window.Alpine.initTree(main);
+                window.Alpine.store('sidebar')?.closeMobile?.();
+            }
+
+            // Re-run page-specific inline scripts inside #erp-main-content if any
+            main.querySelectorAll('script:not([type="application/json"])').forEach((oldScript) => {
+                const script = document.createElement('script');
+                if (oldScript.src) {
+                    script.src = oldScript.src;
+                } else {
+                    script.textContent = oldScript.textContent;
+                }
+                oldScript.replaceWith(script);
+            });
+
+            if (doc.querySelector('lottie-player')) {
+                import('@lottiefiles/lottie-player').catch(() => {});
+            }
+
+            animateKpiCountUps();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            finishProgress();
+        } catch (err) {
+            if (err?.name === 'AbortError') return;
+            window.location.href = url.toString();
+        }
+    };
+
+    document.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        const link = event.target.closest('a[href]');
+        if (! link) return;
+
+        const url = isEligibleUrl(link.href, link);
+        if (! url) return;
+
+        event.preventDefault();
+        navigateTo(url, { push: true, label: link.textContent });
+    });
+
+    window.addEventListener('popstate', () => {
+        const url = isEligibleUrl(window.location.href);
+        if (! url) {
+            window.location.reload();
+            return;
+        }
+        navigateTo(url, { push: false, label: 'previous page' });
+    });
+}
 
 /**
  * Chrome-profile-style per-tab session isolation & cross-tab preference sync.

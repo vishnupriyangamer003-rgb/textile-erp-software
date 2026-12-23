@@ -18,9 +18,6 @@
 
     <title>{{ $title ? $title.' · '.config('app.name') : config('app.name') }}</title>
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet">
-
     {{-- Apply stored theme and sidebar state before paint so there is no flash or jump.
          Phase 29: when the company set a server-side default (default_theme),
          it wins over the OS preference but the user's own toggle (localStorage)
@@ -356,13 +353,15 @@
         @endif
 
         {{-- Optional page header (backwards compatible with Breeze's $header slot) --}}
-        @isset($header)
-            <div class="border-b border-surface-line bg-surface-card">
-                <div class="px-4 py-5 lg:px-6">
-                    {{ $header }}
+        <div id="erp-page-header">
+            @isset($header)
+                <div class="border-b border-surface-line bg-surface-card">
+                    <div class="px-4 py-5 lg:px-6">
+                        {{ $header }}
+                    </div>
                 </div>
-            </div>
-        @endisset
+            @endisset
+        </div>
 
         <main id="erp-main-content" tabindex="-1" class="erp-page animate-fade-up">
             {{ $slot }}

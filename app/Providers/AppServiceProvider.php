@@ -7,6 +7,7 @@ use App\Support\Audit\AuditObserver;
 use App\Support\CurrentCompany;
 use App\Support\SuperAdmin\ImpersonationService;
 use App\Support\SuperAdmin\SuperAdminControlResolver;
+use App\Support\SuperAdmin\SuperAdminStudioResolver;
 use App\Support\SuperAdmin\SuperAdminUiThemeResolver;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Auth\Events\Logout;
@@ -44,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         // density attribute, login page, dashboard) and must serve one
         // consistent snapshot that a Studio write can forget() in place.
         $this->app->singleton(SuperAdminUiThemeResolver::class);
+        $this->app->singleton(SuperAdminStudioResolver::class);
 
         $this->registerCrudSwitchGate();
     }

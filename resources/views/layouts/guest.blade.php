@@ -16,10 +16,6 @@
 
         <title>{{ isset($title) ? $title.' · '.config('app.name') : 'Sign in · '.config('app.name') }}</title>
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet" />
-
         {{-- Apply the stored theme before paint so there is no white flash.
              Same localStorage key as the main application shell.
              Phase 29: the company's server-side default_theme wins over the

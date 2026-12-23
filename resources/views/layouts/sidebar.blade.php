@@ -164,7 +164,11 @@
 
         @if (auth()->user()?->hasRole('super-admin'))
             @php
-                $navCompanies = \App\Models\Company::query()->orderBy('name')->get(['id', 'code', 'name']);
+                $navCompanies = \Illuminate\Support\Facades\Cache::remember(
+                    'erp.nav.companies',
+                    now()->addMinutes(5),
+                    static fn () => \App\Models\Company::query()->orderBy('name')->get(['id', 'code', 'name'])
+                );
                 $companiesMenuOpen = request()->routeIs('superadmin.studio.*', 'superadmin.show', 'superadmin.templates.*', 'superadmin.users.*');
             @endphp
             <div data-menu-group x-data="{ companiesOpen: {{ $companiesMenuOpen ? 'true' : 'false' }} }">

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class Company extends Model
 {
@@ -50,6 +51,12 @@ class Company extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(static fn () => Cache::forget('erp.nav.companies'));
+        static::deleted(static fn () => Cache::forget('erp.nav.companies'));
     }
 
     public function scopeActive(Builder $query): Builder
