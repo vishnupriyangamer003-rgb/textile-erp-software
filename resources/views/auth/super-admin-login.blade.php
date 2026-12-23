@@ -20,13 +20,12 @@
 <body class="min-h-screen bg-slate-950 font-sans text-white antialiased selection:bg-[#6e7bf2]/40">
 <div x-data class="relative flex min-h-screen items-center justify-center overflow-x-hidden px-4 py-10">
 
-    {{-- Full-bleed attached background image with subtle drift + aurora wash --}}
+    {{-- Full-bleed attached background image with static dark wash --}}
     <img src="{{ asset('assets/superadmin-bg.jpg') }}"
          alt=""
-         class="sa-bg-drift pointer-events-none fixed inset-0 h-full w-full scale-105 object-cover"
+         class="pointer-events-none fixed inset-0 h-full w-full scale-105 object-cover"
          aria-hidden="true" />
     <div class="pointer-events-none fixed inset-0 bg-slate-950/60 backdrop-blur-[2px]" aria-hidden="true"></div>
-    <div class="sa-aurora-pulse pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(110,123,242,0.22),transparent_48%),radial-gradient(circle_at_75%_75%,rgba(6,182,212,0.16),transparent_50%)]" aria-hidden="true"></div>
 
     {{-- Top-right theme toggle --}}
     <div class="fixed right-5 top-5 z-30">
