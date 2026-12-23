@@ -18,6 +18,8 @@ class LandingAnimationTest extends TestCase
             ->assertSee('<svg', false)
             ->assertSee('erp-thread-flow', false)
             ->assertSee('erp-float-slow', false)
+            ->assertSee('$store.theme.toggle()', false)
+            ->assertSee('x-data class="relative min-h-dvh', false)
             ->assertDontSee('textile-3d-mill.jpg', false)
             ->assertDontSee('stitch.json', false)
             ->assertDontSee('/super-admin');
@@ -33,6 +35,7 @@ class LandingAnimationTest extends TestCase
             ->assertSee('sa-terminal-cursor', false)
             ->assertSee('superadmin@platform-core')
             ->assertSee('developer-logo.png', false)
+            ->assertSee('$store.theme.toggle()', false)
             ->assertDontSee('superadmin-3d-core.jpg', false)
             ->assertDontSee('orbit.json', false);
     }

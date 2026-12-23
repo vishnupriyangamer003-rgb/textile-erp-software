@@ -73,7 +73,7 @@
     </head>
     <body class="font-sans">
         <x-preloader />
-        <div class="relative min-h-dvh lg:h-dvh overflow-x-hidden lg:overflow-hidden bg-surface-base text-surface-ink">
+        <div x-data class="relative min-h-dvh lg:h-dvh overflow-x-hidden lg:overflow-hidden bg-surface-base text-surface-ink">
             {{-- Phase 29 — branded sign-in backdrop (behind every other layer,
                  with a surface wash so the card always stays readable). --}}
             @if ($loginBackgroundUrl)
@@ -319,7 +319,7 @@
                 ------------------------------------------------------- --}}
                 <div class="relative flex h-full flex-col justify-between px-6 py-4 sm:px-10 lg:px-12">
                     {{-- Compact mobile brand + fixed/pinned theme switcher --}}
-                    <div class="flex items-center justify-between">
+                    <div class="relative z-30 flex items-center justify-between">
                         <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 lg:hidden">
                             <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-black text-white shadow-md shadow-brand-500/30">T</span>
                             <span class="text-sm font-bold tracking-tight text-surface-ink">{{ config('app.name') }}</span>
@@ -328,12 +328,12 @@
                         <span class="hidden lg:block"></span>
 
                         <button type="button"
-                                class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-surface-line/80 bg-surface-card/75 text-surface-soft shadow-sm backdrop-blur transition hover:bg-surface-card hover:text-surface-ink dark:border-white/10 dark:bg-surface-card/60"
+                                class="relative z-30 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-surface-line/80 bg-surface-card/75 text-surface-soft shadow-sm backdrop-blur transition hover:bg-surface-card hover:text-surface-ink dark:border-white/10 dark:bg-surface-card/60"
                                 @click="$store.theme.toggle()"
                                 :title="$store.theme.mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
                                 aria-label="Toggle colour theme">
-                            <span x-show="$store.theme.mode === 'light'"><x-icon name="moon" :size="17" /></span>
-                            <span x-show="$store.theme.mode === 'dark'" x-cloak><x-icon name="sun" :size="17" /></span>
+                            <span class="pointer-events-none" x-show="$store.theme.mode === 'light'"><x-icon name="moon" :size="17" /></span>
+                            <span class="pointer-events-none" x-show="$store.theme.mode === 'dark'" x-cloak><x-icon name="sun" :size="17" /></span>
                         </button>
                     </div>
 

@@ -1,15 +1,35 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Developer Super-Admin · {{ config('app.name') }}</title>
 
+    <script>
+        (() => {
+            const stored = localStorage.getItem('erp-theme');
+            const dark = stored ? stored === 'dark' : true;
+            document.documentElement.classList.toggle('dark', dark);
+            document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        })();
+    </script>
+
     @vite(['resources/css/app.css', 'resources/css/superadmin.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-950 font-sans text-slate-100 antialiased selection:bg-cyan-500/30">
-<div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-6">
+<body class="min-h-screen bg-[#ebece7] font-sans text-slate-900 antialiased transition-colors duration-200 selection:bg-cyan-500/30 dark:bg-slate-950 dark:text-slate-100">
+<div x-data class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-6">
+    {{-- Theme switcher (top-right, above backdrop) --}}
+    <div class="fixed right-5 top-5 z-30">
+        <button type="button"
+                class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white/90 text-slate-700 shadow-sm backdrop-blur transition hover:bg-white hover:text-slate-950 dark:border-slate-700 dark:bg-slate-900/85 dark:text-slate-300 dark:hover:border-cyan-500/50 dark:hover:text-white"
+                @click="$store.theme.toggle()"
+                :title="$store.theme.mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+                aria-label="Toggle colour theme">
+            <span class="pointer-events-none" x-show="$store.theme.mode === 'light'"><x-icon name="moon" :size="17" /></span>
+            <span class="pointer-events-none" x-show="$store.theme.mode === 'dark'" x-cloak><x-icon name="sun" :size="17" /></span>
+        </button>
+    </div>
     {{-- Tech circuit / telemetry backdrop --}}
     <div class="pointer-events-none absolute inset-0 opacity-30"
          style="background-image: radial-gradient(circle at 20% 20%, rgba(34,211,238,0.22), transparent 45%), radial-gradient(circle at 80% 80%, rgba(99,102,241,0.25), transparent 45%), linear-gradient(to right, rgba(148,163,184,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.08) 1px, transparent 1px); background-size: auto, auto, 36px 36px, 36px 36px;"></div>
