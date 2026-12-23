@@ -316,7 +316,6 @@
                     {{-- Quiet footer --}}
                     <div class="relative z-10 flex items-center justify-between text-xs text-slate-300/80">
                         <span>© {{ date('Y') }} {{ config('app.name') }}</span>
-                        <span class="font-medium text-teal-200/80">Operational Console</span>
                     </div>
 
                     {{-- Organic curved S-wave divider sweeping into the right card --}}
