@@ -55,8 +55,12 @@ class Company extends Model
 
     protected static function booted(): void
     {
-        static::saved(static fn () => Cache::forget('erp.nav.companies'));
-        static::deleted(static fn () => Cache::forget('erp.nav.companies'));
+        static::saved(static function (): void {
+            Cache::forget('erp.nav.companies');
+        });
+        static::deleted(static function (): void {
+            Cache::forget('erp.nav.companies');
+        });
     }
 
     public function scopeActive(Builder $query): Builder

@@ -29,6 +29,7 @@ class SecurityHardeningTest extends TestCase
         $publicNames = [
             'home',
             'login',
+            'login.challenge',
             // Public tech-themed super-admin login portal (Phase 16.4) — must stay reachable while signed out.
             'superadmin.login',
             'superadmin.login.store',
