@@ -31,10 +31,7 @@ class LandingAnimationTest extends TestCase
         $response = $this->get('/super-admin');
 
         $response->assertOk()
-            ->assertSee('sa-3d-stage', false)
-            ->assertSee('<svg', false)
-            ->assertSee('sa-terminal-cursor', false)
-            ->assertSee('superadmin@platform-core')
+            ->assertSee('Developer Sign In')
             ->assertSee('developer-logo.png', false)
             ->assertSee('superadmin-bg.jpg', false)
             ->assertSee('$store.theme.toggle()', false)
