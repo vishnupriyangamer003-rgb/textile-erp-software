@@ -20,12 +20,13 @@
 <body class="min-h-screen bg-slate-950 font-sans text-white antialiased selection:bg-[#6e7bf2]/40">
 <div x-data class="relative flex min-h-screen items-center justify-center overflow-x-hidden px-4 py-10">
 
-    {{-- Full-bleed attached background image with soft dark wash --}}
+    {{-- Full-bleed attached background image with subtle drift + aurora wash --}}
     <img src="{{ asset('assets/superadmin-bg.jpg') }}"
          alt=""
-         class="pointer-events-none fixed inset-0 h-full w-full scale-105 object-cover"
+         class="sa-bg-drift pointer-events-none fixed inset-0 h-full w-full scale-105 object-cover"
          aria-hidden="true" />
-    <div class="pointer-events-none fixed inset-0 bg-slate-950/55 backdrop-blur-[2px]" aria-hidden="true"></div>
+    <div class="pointer-events-none fixed inset-0 bg-slate-950/60 backdrop-blur-[2px]" aria-hidden="true"></div>
+    <div class="sa-aurora-pulse pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(110,123,242,0.22),transparent_48%),radial-gradient(circle_at_75%_75%,rgba(6,182,212,0.16),transparent_50%)]" aria-hidden="true"></div>
 
     {{-- Top-right theme toggle --}}
     <div class="fixed right-5 top-5 z-30">
@@ -40,7 +41,7 @@
     </div>
 
     {{-- Centered Frosted Glass Card (Storix template) --}}
-    <main class="relative z-20 w-full max-w-[420px] rounded-3xl border border-white/12 bg-black/45 px-7 py-9 text-center shadow-[0_28px_70px_-15px_rgba(0,0,0,0.75)] backdrop-blur-2xl sm:px-9 sm:py-10">
+    <main class="sa-glass-card relative z-20 w-full max-w-[420px] rounded-3xl border border-white/15 bg-black/45 px-7 py-9 text-center shadow-[0_28px_70px_-15px_rgba(0,0,0,0.75)] backdrop-blur-2xl sm:px-9 sm:py-10">
 
         {{-- Brand Logo + Name --}}
         <div class="inline-flex items-center justify-center gap-2.5">
@@ -79,7 +80,7 @@
                     </span>
                     <input id="sa_email" name="email" type="text" value="{{ old('email') }}" required autofocus autocomplete="username"
                            placeholder="superadmin or root"
-                           class="w-full rounded-full border border-white/15 bg-white/[0.07] py-3 ps-11 pe-4 text-sm text-white placeholder-slate-400 transition focus:border-[#6e7bf2] focus:bg-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#6e7bf2]/30">
+                           class="sa-glass-input w-full rounded-full border border-white/15 bg-white/[0.07] py-3 ps-11 pe-4 text-sm text-white placeholder-slate-400 transition focus:border-[#6e7bf2] focus:bg-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#6e7bf2]/30">
                 </div>
                 <x-input-error :messages="$errors->get('email')" class="mt-1.5 ps-3" />
             </div>
@@ -94,7 +95,7 @@
                            x-bind:type="showPassword ? 'text' : 'password'"
                            required autocomplete="current-password"
                            placeholder="Password"
-                           class="w-full rounded-full border border-white/15 bg-white/[0.07] py-3 ps-11 pe-11 text-sm text-white placeholder-slate-400 transition focus:border-[#6e7bf2] focus:bg-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#6e7bf2]/30">
+                           class="sa-glass-input w-full rounded-full border border-white/15 bg-white/[0.07] py-3 ps-11 pe-11 text-sm text-white placeholder-slate-400 transition focus:border-[#6e7bf2] focus:bg-white/[0.12] focus:outline-none focus:ring-2 focus:ring-[#6e7bf2]/30">
                     <button type="button"
                             @click="showPassword = ! showPassword"
                             aria-label="Toggle password visibility"
@@ -109,7 +110,7 @@
             <div class="pt-1">
                 <button type="submit"
                         x-bind:disabled="signingIn"
-                        class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#6e7bf2] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#6e7bf2]/30 transition hover:bg-[#5b69ea]">
+                        class="sa-glass-btn inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#6e7bf2] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#6e7bf2]/30 transition hover:bg-[#5b69ea]">
                     <span class="inline-flex items-center gap-2" x-show="! signingIn">
                         <span>Enter Control Plane</span>
                     </span>
