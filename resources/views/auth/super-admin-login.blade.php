@@ -30,9 +30,13 @@
             <span class="pointer-events-none" x-show="$store.theme.mode === 'dark'" x-cloak><x-icon name="sun" :size="17" /></span>
         </button>
     </div>
-    {{-- Tech circuit / telemetry backdrop --}}
+    {{-- Blurred ambient pattern + tech circuit / telemetry backdrop --}}
+    <div class="pointer-events-none absolute inset-0 scale-105 bg-repeat opacity-[0.10] blur-[2px] dark:opacity-[0.14] dark:invert"
+         style="background-image: url('{{ asset('assets/svg/jacquard-pattern.svg') }}'); background-size: 300px 300px;" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute inset-0 opacity-35 blur-xl"
+         style="background-image: radial-gradient(circle at 20% 20%, rgba(34,211,238,0.28), transparent 45%), radial-gradient(circle at 80% 80%, rgba(233,249,107,0.20), transparent 45%);" aria-hidden="true"></div>
     <div class="pointer-events-none absolute inset-0 opacity-30"
-         style="background-image: radial-gradient(circle at 20% 20%, rgba(34,211,238,0.22), transparent 45%), radial-gradient(circle at 80% 80%, rgba(99,102,241,0.25), transparent 45%), linear-gradient(to right, rgba(148,163,184,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.08) 1px, transparent 1px); background-size: auto, auto, 36px 36px, 36px 36px;"></div>
+         style="background-image: linear-gradient(to right, rgba(148,163,184,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.08) 1px, transparent 1px); background-size: 36px 36px;" aria-hidden="true"></div>
 
     <div class="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-2xl border border-cyan-500/25 bg-slate-900/85 shadow-2xl backdrop-blur-xl lg:grid-cols-[1.05fr_1fr]">
         {{-- Left: Tech animation & platform telemetry --}}

@@ -75,11 +75,14 @@
         <x-preloader />
         <div x-data class="relative min-h-dvh overflow-x-hidden bg-surface-base text-surface-ink">
             {{-- Phase 29 — branded sign-in backdrop (behind every other layer,
-                 with a surface wash so the card always stays readable). --}}
+                 with a blurred soft-opacity wash so the card stays readable). --}}
             @if ($loginBackgroundUrl)
-                <div class="pointer-events-none absolute inset-0 bg-cover bg-center"
+                <div class="pointer-events-none absolute inset-0 scale-105 bg-cover bg-center opacity-35 blur-sm dark:opacity-25"
                      style="background-image: url('{{ $loginBackgroundUrl }}');" aria-hidden="true"></div>
-                <div class="pointer-events-none absolute inset-0 bg-surface-base/70 dark:bg-surface-base/80" aria-hidden="true"></div>
+                <div class="pointer-events-none absolute inset-0 bg-surface-base/65 dark:bg-surface-base/75" aria-hidden="true"></div>
+            @else
+                <div class="pointer-events-none absolute inset-0 scale-105 bg-repeat opacity-[0.14] blur-[2px] dark:opacity-[0.18] dark:invert"
+                     style="background-image: url('{{ asset('assets/svg/jacquard-pattern.svg') }}'); background-size: 320px 320px;" aria-hidden="true"></div>
             @endif
 
             {{-- Subtle atmospheric backdrop across the viewport --}}
