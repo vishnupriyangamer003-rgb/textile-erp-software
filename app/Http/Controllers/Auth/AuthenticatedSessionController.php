@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
@@ -66,9 +67,24 @@ class AuthenticatedSessionController extends Controller
 
         $request->authenticate();
 
+        $user = $request->user();
+        if ($user && $user->hasRole('super-admin')) {
+            if (count($vault) > 0) {
+                $fallbackId = (int) array_key_first($vault);
+                Auth::guard('web')->loginUsingId($fallbackId);
+            } else {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            throw ValidationException::withMessages([
+                'email' => trans('auth.failed'),
+            ]);
+        }
+
         $challenges->clear($request, LoginChallengeService::PORTAL_COMPANY);
 
-        $user = $request->user();
         if ($user && $user->hasTwoFactorEnabled()) {
             Auth::logout();
             $request->session()->put([

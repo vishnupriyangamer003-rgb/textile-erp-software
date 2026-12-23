@@ -136,4 +136,27 @@ class LoginSecurityTimerAndCaptchaTest extends TestCase
             ->assertJsonStructure(['token', 'expires_at', 'ttl'])
             ->assertJsonMissingPath('captcha_svg');
     }
+
+    public function test_company_login_rejects_superadmin_and_root_with_generic_auth_failed_message(): void
+    {
+        Role::findOrCreate('super-admin');
+        $root = User::factory()->create(['username' => 'root']);
+        $root->assignRole('super-admin');
+
+        $this->get('/login')->assertOk();
+        $token = session('erp_login_challenge.company.token');
+        $answer = session('erp_login_captcha.answer');
+
+        $response = $this->from('/login')->post('/login', [
+            'email' => 'root',
+            'password' => 'password',
+            '_challenge_token' => $token,
+            'captcha_answer' => $answer,
+        ]);
+
+        $response->assertRedirect('/login')
+            ->assertSessionHasErrors(['email' => trans('auth.failed')]);
+
+        $this->assertGuest();
+    }
 }

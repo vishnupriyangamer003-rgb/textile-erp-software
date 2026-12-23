@@ -36,19 +36,30 @@ class HumanLoginMatrixTest extends TestCase
             $this->flushSession();
             Auth::logout();
 
-            $res = $this->post('/login', [
-                'email' => $user->username,
-                'password' => 'password',
-            ]);
-
-            $res->assertRedirect('/dashboard');
-            $this->assertAuthenticatedAs($user);
-
-            $sa = $this->get('/superadmin');
             if ($role === 'super-admin') {
-                $sa->assertOk();
+                // Super-Admin/root accounts are not permitted on company /login and receive the generic failure message.
+                $res = $this->post('/login', [
+                    'email' => $user->username,
+                    'password' => 'password',
+                ]);
+                $res->assertSessionHasErrors('email');
+                $this->assertGuest();
+
+                $this->post('/super-admin', [
+                    'email' => $user->username,
+                    'password' => 'password',
+                ])->assertRedirect('/superadmin');
+                $this->assertAuthenticatedAs($user);
+                $this->get('/superadmin')->assertOk();
             } else {
-                $sa->assertForbidden();
+                $res = $this->post('/login', [
+                    'email' => $user->username,
+                    'password' => 'password',
+                ]);
+
+                $res->assertRedirect('/dashboard');
+                $this->assertAuthenticatedAs($user);
+                $this->get('/superadmin')->assertForbidden();
             }
         }
     }
@@ -121,7 +132,13 @@ class HumanLoginMatrixTest extends TestCase
         $this->post('/login', [
             'email' => $superAdmin->email,
             'password' => 'password',
-        ])->assertRedirect('/dashboard');
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->post('/super-admin', [
+            'email' => $superAdmin->email,
+            'password' => 'password',
+        ])->assertRedirect(route('superadmin.index', absolute: false));
         $this->assertAuthenticatedAs($superAdmin);
     }
 
