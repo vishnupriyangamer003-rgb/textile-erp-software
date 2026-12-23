@@ -78,8 +78,16 @@
 
     {{-- Brand --}}
     <div class="sidebar-brand flex h-16 shrink-0 items-center gap-3 border-b border-surface-line px-5">
-        <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3">
-            <span class="brand-badge grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-black text-white shadow-md">{{ mb_substr($brandName, 0, 1) }}</span>
+        <a href="{{ request()->routeIs('superadmin.*') ? route('superadmin.index') : route('dashboard') }}" class="flex min-w-0 items-center gap-3">
+            @if (request()->routeIs('superadmin.*'))
+                <img src="{{ asset('assets/developer-logo.png') }}"
+                     alt="Developer Logo"
+                     width="36"
+                     height="36"
+                     class="h-9 w-9 shrink-0 rounded-xl border border-amber-400/35 bg-[#121212] object-cover shadow-md" />
+            @else
+                <span class="brand-badge grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-black text-white shadow-md">{{ mb_substr($brandName, 0, 1) }}</span>
+            @endif
             <div class="sidebar-label min-w-0 leading-tight">
                 <div class="truncate text-sm font-bold text-surface-ink">{{ $brandName }}</div>
                 <div class="text-[11px] font-medium uppercase tracking-widest text-surface-soft">{{ $brandTagline }}</div>

@@ -32,6 +32,7 @@ class LandingAnimationTest extends TestCase
             ->assertSee('<svg', false)
             ->assertSee('sa-terminal-cursor', false)
             ->assertSee('superadmin@platform-core')
+            ->assertSee('developer-logo.png', false)
             ->assertDontSee('superadmin-3d-core.jpg', false)
             ->assertDontSee('orbit.json', false);
     }

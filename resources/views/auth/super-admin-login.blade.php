@@ -19,7 +19,11 @@
         <div class="relative flex flex-col justify-between border-b border-slate-800 bg-slate-950/70 p-6 lg:border-b-0 lg:border-r lg:p-8">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
-                    <span class="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-sm font-black text-white shadow-lg shadow-cyan-500/25">X</span>
+                    <img src="{{ asset('assets/developer-logo.png') }}"
+                         alt="Developer Logo"
+                         width="40"
+                         height="40"
+                         class="h-10 w-10 shrink-0 rounded-xl border border-amber-400/35 bg-[#121212] object-cover shadow-lg shadow-amber-500/15" />
                     <div>
                         <div class="text-xs font-bold uppercase tracking-[0.18em] text-cyan-400">Platform Core</div>
                         <div class="text-sm font-bold text-white">{{ config('app.name') }} Control</div>
