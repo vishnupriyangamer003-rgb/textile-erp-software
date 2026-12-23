@@ -130,7 +130,7 @@
 @layer components {
     /* ---------------- Layout shell ---------------- */
     .erp-page {
-        @apply mx-auto w-full max-w-[1600px] px-5 py-6 lg:px-8 lg:py-8;
+        @apply mx-auto w-full max-w-[1600px] px-5 py-8 lg:px-8 lg:py-12;
     }
 
     .erp-card {

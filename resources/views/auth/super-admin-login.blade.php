@@ -18,7 +18,7 @@
     @vite(['resources/css/app.css', 'resources/css/superadmin.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#ebece7] font-sans text-slate-900 antialiased transition-colors duration-200 selection:bg-cyan-500/30 dark:bg-slate-950 dark:text-slate-100">
-<div x-data class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-6">
+<div x-data class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10 sm:py-12">
     {{-- Theme switcher (top-right, above backdrop) --}}
     <div class="fixed right-5 top-5 z-30">
         <button type="button"
