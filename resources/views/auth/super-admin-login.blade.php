@@ -61,9 +61,53 @@
 
         <form method="POST" action="{{ route('superadmin.login.store') }}"
               class="mt-7 space-y-3.5 text-left"
-              x-data="{ signingIn: false, showPassword: false }"
-              @submit="signingIn = true">
+              x-data="{
+                  signingIn: false,
+                  showPassword: false,
+                  challengeToken: @js($loginChallenge['token'] ?? ''),
+                  remaining: {{ (int) ($loginChallenge['ttl'] ?? 180) }},
+                  expired: false,
+                  refreshing: false,
+                  timerId: null,
+                  init() {
+                      this.startTimer();
+                  },
+                  startTimer() {
+                      clearInterval(this.timerId);
+                      this.expired = this.remaining <= 0;
+                      this.timerId = setInterval(() => {
+                          if (this.remaining > 0) {
+                              this.remaining--;
+                          }
+                          if (this.remaining <= 0) {
+                              this.expired = true;
+                              clearInterval(this.timerId);
+                          }
+                      }, 1000);
+                  },
+                  formatTime(sec) {
+                      const m = Math.floor(sec / 60);
+                      const s = sec % 60;
+                      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                  },
+                  async refreshChallenge() {
+                      this.refreshing = true;
+                      try {
+                          const res = await fetch(@js(route('login.challenge', ['portal' => 'superadmin'])), {
+                              headers: { 'Accept': 'application/json' }
+                          });
+                          const data = await res.json();
+                          this.challengeToken = data.token;
+                          this.remaining = Number(data.ttl || 180);
+                          this.startTimer();
+                      } finally {
+                          this.refreshing = false;
+                      }
+                  }
+              }"
+              @submit="if (expired) { $event.preventDefault(); return; } signingIn = true">
             @csrf
+            <input type="hidden" name="_challenge_token" x-bind:value="challengeToken">
 
             @if (! empty($activeMillUser))
                 <div class="rounded-2xl border border-amber-400/35 bg-amber-500/15 px-4 py-2.5 text-xs text-amber-100">
@@ -106,9 +150,28 @@
                 <x-input-error :messages="$errors->get('password')" class="mt-1.5 ps-3" />
             </div>
 
+            {{-- Super-Admin Security Timer Only (no CAPTCHA) --}}
+            <div class="flex items-center justify-between rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs">
+                <span class="text-slate-300">Security Window</span>
+                <div class="flex items-center gap-2">
+                    <span class="font-mono font-semibold"
+                          :class="expired ? 'text-rose-300' : (remaining <= 30 ? 'text-amber-300' : 'text-indigo-200')"
+                          x-text="expired ? 'Timed out' : formatTime(remaining)"></span>
+                    <button type="button"
+                            @click="refreshChallenge()"
+                            :disabled="refreshing"
+                            class="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white/20">
+                        <span x-text="refreshing ? '…' : 'Refresh'">Refresh</span>
+                    </button>
+                </div>
+            </div>
+            <p x-show="expired" x-cloak class="px-2 text-[11px] text-rose-300">
+                Sign-in window timed out. Click Refresh to issue a new timer.
+            </p>
+
             <div class="pt-1">
                 <button type="submit"
-                        x-bind:disabled="signingIn"
+                        x-bind:disabled="signingIn || expired"
                         class="sa-glass-btn inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#6e7bf2] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#6e7bf2]/30 transition hover:bg-[#5b69ea]">
                     <span class="inline-flex items-center gap-2" x-show="! signingIn">
                         <span>Enter Control Plane</span>

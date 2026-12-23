@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\Auth\LoginChallengeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,7 +13,7 @@ use Illuminate\View\View;
 
 class SuperAdminSessionController extends Controller
 {
-    public function create(Request $request): View|RedirectResponse
+    public function create(Request $request, LoginChallengeService $challenges): View|RedirectResponse
     {
         if ($request->user()?->hasRole('super-admin')) {
             return redirect()->route('superadmin.index');
@@ -20,14 +21,19 @@ class SuperAdminSessionController extends Controller
 
         return view('auth.super-admin-login', [
             'activeMillUser' => $request->user(),
+            'loginChallenge' => $challenges->issueTimer($request, LoginChallengeService::PORTAL_SUPERADMIN),
         ]);
     }
 
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, LoginChallengeService $challenges): RedirectResponse
     {
+        $challenges->verify($request, LoginChallengeService::PORTAL_SUPERADMIN, requireCaptcha: false);
+
         $vault = $request->session()->get('erp_auth_vault', []);
 
         $request->authenticate();
+
+        $challenges->clear($request, LoginChallengeService::PORTAL_SUPERADMIN);
 
         if (! $request->user()?->hasRole('super-admin')) {
             if (count($vault) > 0) {

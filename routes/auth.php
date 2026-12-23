@@ -32,6 +32,9 @@ Route::middleware('guest')->group(function () {
 Route::get('login', [AuthenticatedSessionController::class, 'create'])
     ->name('login');
 
+Route::get('login/challenge', [AuthenticatedSessionController::class, 'refreshChallenge'])
+    ->name('login.challenge');
+
 Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
 Route::get('super-admin', [SuperAdminSessionController::class, 'create'])

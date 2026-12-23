@@ -68,9 +68,59 @@
 
     <form method="POST" action="{{ route('login') }}"
           class="space-y-4"
-          x-data="{ signingIn: false, showPassword: false }"
-          @submit="signingIn = true">
+          x-data="{
+              signingIn: false,
+              showPassword: false,
+              challengeToken: @js($loginChallenge['token'] ?? ''),
+              remaining: {{ (int) ($loginChallenge['ttl'] ?? 180) }},
+              expired: false,
+              refreshing: false,
+              captchaSvg: @js($captcha['svg'] ?? ''),
+              timerId: null,
+              init() {
+                  this.startTimer();
+              },
+              startTimer() {
+                  clearInterval(this.timerId);
+                  this.expired = this.remaining <= 0;
+                  this.timerId = setInterval(() => {
+                      if (this.remaining > 0) {
+                          this.remaining--;
+                      }
+                      if (this.remaining <= 0) {
+                          this.expired = true;
+                          clearInterval(this.timerId);
+                      }
+                  }, 1000);
+              },
+              formatTime(sec) {
+                  const m = Math.floor(sec / 60);
+                  const s = sec % 60;
+                  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+              },
+              async refreshChallenge() {
+                  this.refreshing = true;
+                  try {
+                      const res = await fetch(@js(route('login.challenge', ['portal' => 'company'])), {
+                          headers: { 'Accept': 'application/json' }
+                      });
+                      const data = await res.json();
+                      this.challengeToken = data.token;
+                      this.remaining = Number(data.ttl || 180);
+                      if (data.captcha_svg) {
+                          this.captchaSvg = data.captcha_svg;
+                      }
+                      const ans = document.getElementById('captcha_answer');
+                      if (ans) ans.value = '';
+                      this.startTimer();
+                  } finally {
+                      this.refreshing = false;
+                  }
+              }
+          }"
+          @submit="if (expired) { $event.preventDefault(); return; } signingIn = true">
         @csrf
+        <input type="hidden" name="_challenge_token" x-bind:value="challengeToken">
 
         <!-- Username or Email Address -->
         <div>
@@ -141,11 +191,52 @@
             </div>
         @endif
 
+        <!-- Logical Security Check (Company CAPTCHA) + Security Timer -->
+        <div class="rounded-xl border border-surface-line bg-surface-base/60 p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-surface-ink">Security Check &amp; Timer</span>
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold"
+                          :class="expired
+                              ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                              : (remaining <= 30 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-brand-500/10 text-brand-700 dark:text-brand-300')">
+                        <span x-text="expired ? 'Timed out' : formatTime(remaining)"></span>
+                    </span>
+                    <button type="button"
+                            @click="refreshChallenge()"
+                            :disabled="refreshing"
+                            class="rounded-md border border-surface-line bg-surface-card px-2 py-0.5 text-[11px] font-semibold text-surface-ink transition hover:border-brand-500 hover:text-brand-600">
+                        <span x-text="refreshing ? '…' : 'Refresh'">Refresh</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <div class="shrink-0 overflow-hidden rounded-lg border border-surface-line bg-slate-900" x-html="captchaSvg"></div>
+                <div class="min-w-0 flex-1">
+                    <label for="captcha_answer" class="sr-only">Security check answer</label>
+                    <x-text-input id="captcha_answer"
+                                  class="block w-full py-2 px-3 text-sm font-mono"
+                                  type="text"
+                                  inputmode="numeric"
+                                  name="captcha_answer"
+                                  required
+                                  autocomplete="off"
+                                  placeholder="Answer" />
+                </div>
+            </div>
+
+            <p x-show="expired" x-cloak class="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                Sign-in window timed out (idle or network lag). Click Refresh to get a new timer and check.
+            </p>
+            <x-input-error :messages="$errors->get('captcha_answer')" />
+        </div>
+
         <!-- Submit -->
         <div class="pt-1">
             <button type="submit"
                     class="btn-primary w-full py-2.5 text-sm font-semibold shadow-md shadow-brand-600/20"
-                    x-bind:disabled="signingIn">
+                    x-bind:disabled="signingIn || expired">
                 <span class="inline-flex items-center gap-2" x-show="! signingIn">
                     <span>{{ __('Log in') }}</span>
                     <x-icon name="arrow-right" :size="16" />
