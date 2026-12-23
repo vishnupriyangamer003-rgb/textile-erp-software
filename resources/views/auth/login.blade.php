@@ -22,7 +22,7 @@
         @endif
 
         <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">
-            Sign in
+            Operational Console · Sign in
             @if ($tenantName)
                 <span class="font-medium normal-case tracking-normal text-surface-soft">· {{ $tenantName }}</span>
             @endif
