@@ -73,7 +73,7 @@
     </head>
     <body class="font-sans">
         <x-preloader />
-        <div x-data class="relative min-h-dvh overflow-x-hidden bg-surface-base text-surface-ink">
+        <div x-data class="relative min-h-dvh overflow-x-hidden bg-gradient-to-br from-teal-500/20 via-brand-500/15 to-cyan-500/20 text-surface-ink dark:from-slate-950 dark:via-indigo-950/60 dark:to-slate-950">
             {{-- Phase 29 — branded sign-in backdrop (behind every other layer,
                  with a blurred soft-opacity wash so the card stays readable). --}}
             @if ($loginBackgroundUrl)
@@ -91,29 +91,30 @@
             <div class="mesh-bg pointer-events-none absolute inset-0 opacity-75 dark:opacity-90" aria-hidden="true"></div>
             <div class="pointer-events-none absolute inset-0 bg-surface-base/55 dark:bg-surface-base/70" aria-hidden="true"></div>
 
-            <div class="relative grid min-h-dvh lg:grid-cols-[1.12fr_1fr]">
+            <div class="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+            <div class="relative grid w-full overflow-hidden rounded-3xl border border-surface-line/70 bg-surface-card shadow-2xl lg:grid-cols-[1.08fr_1fr]">
 
                 {{-- ----------------------------------------------------
-                     Left visual showcase — clean brand monogram,
+                     Left visual showcase — framed dark textile canvas,
                      interactive 3D textile mill stage, animated
-                     thread-flow overlay, and operational headline.
+                     thread-flow overlay, and organic curved S-wave.
                 ------------------------------------------------------- --}}
-                <aside class="relative hidden h-full flex-col justify-between overflow-hidden border-r border-surface-line/70 bg-surface-card/45 p-8 backdrop-blur-xl dark:bg-surface-base/55 lg:flex xl:p-10">
-                    <div class="weave-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
+                <aside class="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-teal-950 p-8 text-white lg:flex xl:p-10">
+                    <div class="weave-grid pointer-events-none absolute inset-0 opacity-35" aria-hidden="true"></div>
 
                     {{-- Top brand mark --}}
                     <a href="{{ route('home') }}" class="relative z-10 inline-flex w-fit items-center gap-3 rounded-xl transition hover:opacity-90">
-                        <span class="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 text-base font-black text-white shadow-lg shadow-brand-500/30 ring-1 ring-white/25">
+                        <span class="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-teal-400 via-brand-500 to-indigo-600 text-base font-black text-white shadow-lg shadow-brand-500/30 ring-1 ring-white/25">
                             T
                         </span>
                         <div class="leading-tight">
-                            <span class="block text-sm font-bold tracking-tight text-surface-ink">{{ config('app.name') }}</span>
-                            <span class="block text-[11px] font-medium uppercase tracking-[0.16em] text-surface-soft">Textile ERP</span>
+                            <span class="block text-sm font-bold tracking-tight text-white">{{ config('app.name') }}</span>
+                            <span class="block text-[11px] font-medium uppercase tracking-[0.16em] text-teal-200/80">Textile ERP</span>
                         </div>
                     </a>
 
                     {{-- Centerpiece: Interactive 3D Textile Mill Showcase + headline --}}
-                    <div class="relative z-10 my-auto max-w-lg py-4">
+                    <div class="relative z-10 my-auto max-w-md py-4 pr-6">
                         <div class="erp-3d-stage"
                              x-data="{
                                  reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-motion'),
@@ -306,23 +307,29 @@
                             </div>
                         </div>
 
-                        <h2 class="erp-fade-up mt-5 text-balance text-2xl font-extrabold leading-[1.15] tracking-tight text-surface-ink xl:text-[2rem]">
+                        <h2 class="erp-fade-up mt-5 text-balance text-2xl font-extrabold leading-[1.15] tracking-tight text-white xl:text-[1.85rem]">
                             Precision control
-                            <span class="gradient-text">from fibre to dispatch.</span>
+                            <span class="bg-gradient-to-r from-teal-300 via-cyan-300 to-indigo-300 bg-clip-text text-transparent">from fibre to dispatch.</span>
                         </h2>
                     </div>
 
                     {{-- Quiet footer --}}
-                    <div class="relative z-10 flex items-center justify-between text-xs text-surface-soft">
+                    <div class="relative z-10 flex items-center justify-between text-xs text-slate-300/80">
                         <span>© {{ date('Y') }} {{ config('app.name') }}</span>
-                        <span class="font-medium text-surface-soft/80">Operational Console</span>
+                        <span class="font-medium text-teal-200/80">Operational Console</span>
                     </div>
+
+                    {{-- Organic curved S-wave divider sweeping into the right card --}}
+                    <svg class="pointer-events-none absolute -right-px top-0 z-20 hidden h-full w-20 text-surface-card lg:block"
+                         viewBox="0 0 80 600" preserveAspectRatio="none" aria-hidden="true">
+                        <path d="M46,0 C-8,155 92,330 22,600 L80,600 L80,0 Z" fill="currentColor" />
+                    </svg>
                 </aside>
 
                 {{-- ----------------------------------------------------
                      Right authentication panel
                 ------------------------------------------------------- --}}
-                <div class="relative flex min-h-full flex-col justify-between px-6 py-6 sm:px-10 sm:py-8 lg:px-12">
+                <div class="relative flex min-h-full flex-col justify-between bg-surface-card px-6 py-6 sm:px-10 sm:py-8 lg:px-10">
                     {{-- Compact mobile brand + fixed/pinned theme switcher --}}
                     <div class="relative z-30 flex items-center justify-between">
                         <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 lg:hidden">
@@ -333,7 +340,7 @@
                         <span class="hidden lg:block"></span>
 
                         <button type="button"
-                                class="relative z-30 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-surface-line/80 bg-surface-card/75 text-surface-soft shadow-sm backdrop-blur transition hover:bg-surface-card hover:text-surface-ink dark:border-white/10 dark:bg-surface-card/60"
+                                class="relative z-30 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-surface-line/80 bg-surface-base/75 text-surface-soft shadow-sm backdrop-blur transition hover:bg-surface-muted hover:text-surface-ink"
                                 @click="$store.theme.toggle()"
                                 :title="$store.theme.mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
                                 aria-label="Toggle colour theme">
@@ -342,9 +349,9 @@
                         </button>
                     </div>
 
-                    {{-- Elevated auth card --}}
-                    <main class="mx-auto my-auto w-full max-w-[460px] py-3">
-                        <div class="auth-card erp-fade-up relative overflow-hidden p-5 sm:p-6">
+                    {{-- Clean embedded form container --}}
+                    <main class="mx-auto my-auto w-full max-w-[430px] py-3">
+                        <div class="auth-card erp-fade-up relative overflow-hidden border-0 bg-transparent p-1 shadow-none">
                             {{ $slot }}
                         </div>
                     </main>
@@ -354,6 +361,7 @@
                         © {{ date('Y') }} {{ config('app.name') }}
                     </p>
                 </div>
+            </div>
             </div>
         </div>
     </body>
