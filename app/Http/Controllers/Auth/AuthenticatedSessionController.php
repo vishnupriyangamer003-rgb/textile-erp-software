@@ -76,6 +76,10 @@ class AuthenticatedSessionController extends Controller
         // out, and the Logout event that closes the `x_impersonations` row
         // would never fire — leaving a visit that looks live forever.
         $visiting = impersonating();
+        $wasSuperAdmin = (bool) ($request->user()?->hasRole('super-admin') ?? false);
+        $logoutTarget = ($wasSuperAdmin && $request->input('redirect_to') === 'superadmin')
+            ? route('superadmin.login')
+            : '/';
 
         $vault = $request->session()->get('erp_auth_vault', []);
         $requestedId = (int) ($request->input('_eu') ?: $request->header('X-Erp-User') ?: ($request->user()?->id ?? 0));
@@ -89,7 +93,7 @@ class AuthenticatedSessionController extends Controller
             $nextId = (int) array_key_first($vault);
             Auth::guard('web')->loginUsingId($nextId);
 
-            return redirect('/login')->with('erp_clear_tab_user', true);
+            return redirect($logoutTarget === '/' ? '/login' : $logoutTarget)->with('erp_clear_tab_user', true);
         }
 
         Auth::guard('web')->logout();
@@ -98,6 +102,6 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/')->with('erp_clear_tab_user', true);
+        return redirect($logoutTarget)->with('erp_clear_tab_user', true);
     }
 }

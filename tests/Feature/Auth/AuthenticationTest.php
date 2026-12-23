@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -73,5 +74,42 @@ class AuthenticationTest extends TestCase
             ->assertDontSee('/super-admin')
             ->assertDontSee('superadmin')
             ->assertDontSee('Developer?');
+    }
+
+    public function test_superadmin_logout_can_choose_superadmin_or_admin_login_and_regular_user_cannot(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole('super-admin');
+
+        $this->actingAs($superAdmin)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Where would you like to go?', false)
+            ->assertSee('Super-Admin Login', false)
+            ->assertSee('Admin / Company Login', false);
+
+        $this->actingAs($superAdmin)
+            ->post('/logout', ['redirect_to' => 'superadmin'])
+            ->assertRedirect('/super-admin');
+        $this->assertGuest();
+
+        $this->actingAs($superAdmin)
+            ->post('/logout', ['redirect_to' => 'login'])
+            ->assertRedirect('/');
+        $this->assertGuest();
+
+        // Regular user cannot be redirected to /super-admin even if redirect_to is forged.
+        $regular = User::factory()->create();
+        $regular->assignRole('admin');
+        $this->actingAs($regular)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertDontSee('Where would you like to go?', false);
+
+        $this->actingAs($regular)
+            ->post('/logout', ['redirect_to' => 'superadmin'])
+            ->assertRedirect('/');
     }
 }

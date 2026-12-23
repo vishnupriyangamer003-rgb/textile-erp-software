@@ -277,11 +277,19 @@
                         <x-dropdown-link :href="route('profile.edit')">
                             <x-icon name="user" :size="15" class="me-2" /> {{ __('Profile') }}
                         </x-dropdown-link>
-                        <form method="POST" action="{{ route('logout') }}">
+                        <form method="POST" action="{{ route('logout') }}" id="erp-logout-form">
                             @csrf
-                            <x-dropdown-link href="{{ route('logout') }}" onclick="event.preventDefault(); this.closest('form').submit();">
-                                <x-icon name="logout" :size="15" class="me-2" /> {{ __('Log Out') }}
-                            </x-dropdown-link>
+                            @if (auth()->user()?->hasRole('super-admin'))
+                                <input type="hidden" name="redirect_to" id="erp-logout-redirect" value="login">
+                                <x-dropdown-link href="{{ route('logout') }}"
+                                    onclick="event.preventDefault(); const f = document.getElementById('erp-logout-form'); const r = document.getElementById('erp-logout-redirect'); if (window.Swal) { window.Swal.fire({ titleText: 'Where would you like to go?', text: 'Choose which login portal to open after signing out.', icon: 'question', showCancelButton: true, showDenyButton: true, confirmButtonText: 'Super-Admin Login', denyButtonText: 'Admin / Company Login', cancelButtonText: 'Stay signed in' }).then((res) => { if (res.isConfirmed) { r.value = 'superadmin'; f.submit(); } else if (res.isDenied) { r.value = 'login'; f.submit(); } }); } else { r.value = confirm('Go to Super-Admin Login? (Cancel = Admin Login)') ? 'superadmin' : 'login'; f.submit(); }">
+                                    <x-icon name="logout" :size="15" class="me-2" /> {{ __('Log Out') }}
+                                </x-dropdown-link>
+                            @else
+                                <x-dropdown-link href="{{ route('logout') }}" onclick="event.preventDefault(); this.closest('form').submit();">
+                                    <x-icon name="logout" :size="15" class="me-2" /> {{ __('Log Out') }}
+                                </x-dropdown-link>
+                            @endif
                         </form>
                     </x-slot>
                 </x-dropdown>
