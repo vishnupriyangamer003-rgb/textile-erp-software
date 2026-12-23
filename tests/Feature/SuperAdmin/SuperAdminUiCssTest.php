@@ -51,6 +51,7 @@ class SuperAdminUiCssTest extends TestCase
             ->assertOk()
             ->assertSee('data-superadmin-ui="true"', false)
             ->assertSee('developer-logo.png', false)
+            ->assertSee('superadmin-avatar.png', false)
             ->assertSee('sa-kpi-lime', false)
             ->assertSee('sa-sidebar-lime', false)
             ->assertSee('Total Companies')

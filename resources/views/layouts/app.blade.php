@@ -250,9 +250,17 @@
                 <x-dropdown align="right" width="64">
                     <x-slot name="trigger">
                         <button class="flex items-center gap-2 rounded-lg py-1.5 ps-1.5 pe-2 transition hover:bg-surface-muted">
-                            <span class="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-xs font-bold text-white">
-                                {{ strtoupper(substr(auth()->user()->name ?? '?', 0, 1)) }}
-                            </span>
+                            @if (auth()->user()?->hasRole('super-admin'))
+                                <img src="{{ asset('assets/superadmin-avatar.png') }}"
+                                     alt="{{ auth()->user()->name }}"
+                                     width="32"
+                                     height="32"
+                                     class="h-8 w-8 shrink-0 rounded-full object-cover shadow-sm" />
+                            @else
+                                <span class="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-xs font-bold text-white">
+                                    {{ strtoupper(substr(auth()->user()->name ?? '?', 0, 1)) }}
+                                </span>
+                            @endif
                             <span class="hidden text-left leading-tight sm:block">
                                 <span class="block text-sm font-semibold text-surface-ink">{{ auth()->user()->name }}</span>
                                 <span class="block text-[11px] text-surface-soft">{{ optional(auth()->user()->getRoleNames())->first() ?: 'No role' }}</span>
