@@ -13,11 +13,11 @@
     @endphp
 
     {{-- Page heading --}}
-    <div class="mb-5">
+    <div class="mb-3">
         @if ($loginLogoUrl)
             <img src="{{ $loginLogoUrl }}"
                  alt="{{ ($tenantName ?: config('app.name')).' logo' }}"
-                 class="mb-3 h-12 w-auto"
+                 class="mb-2 h-10 w-auto"
                  decoding="async">
         @endif
 
@@ -27,10 +27,10 @@
                 <span class="font-medium normal-case tracking-normal text-surface-soft">· {{ $tenantName }}</span>
             @endif
         </p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-surface-ink">
+        <h1 class="mt-0.5 text-xl font-bold tracking-tight text-surface-ink sm:text-2xl">
             {{ $loginHeadline ?? 'Welcome back' }}
         </h1>
-        <p class="mt-1 text-sm text-surface-soft">
+        <p class="mt-0.5 text-xs text-surface-soft sm:text-sm">
             {{ $loginSubtext ?? 'Enter your username or email to access your workspace.' }}
         </p>
     </div>
@@ -67,7 +67,7 @@
     @endif
 
     <form method="POST" action="{{ route('login') }}"
-          class="space-y-4"
+          class="space-y-2.5"
           x-data="{
               signingIn: false,
               showPassword: false,
@@ -130,7 +130,7 @@
                     <x-icon name="user" :size="17" />
                 </span>
                 <x-text-input id="email"
-                              class="block w-full py-2.5 ps-10 pe-3.5 text-sm"
+                              class="block w-full py-2 ps-10 pe-3.5 text-sm"
                               type="text"
                               name="email"
                               :value="old('email')"
@@ -159,7 +159,7 @@
                     <x-icon name="lock" :size="17" />
                 </span>
                 <x-text-input id="password"
-                              class="block w-full py-2.5 ps-10 pe-11 text-sm"
+                              class="block w-full py-2 ps-10 pe-11 text-sm"
                               x-bind:type="showPassword ? 'text' : 'password'"
                               name="password"
                               required
@@ -192,7 +192,7 @@
         @endif
 
         <!-- Logical Security Check (Company CAPTCHA) + Security Timer -->
-        <div class="rounded-xl border border-surface-line bg-surface-base/60 p-3 space-y-2.5">
+        <div class="rounded-xl border border-surface-line bg-surface-base/60 p-2.5 space-y-2">
             <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="font-semibold text-surface-ink">Security Check &amp; Timer</span>
                 <div class="flex items-center gap-2">
@@ -260,7 +260,7 @@
             ];
         @endphp
 
-        <div class="mt-4 rounded-xl border border-surface-line bg-surface-base/70 p-3 text-xs"
+        <div class="mt-3 rounded-xl border border-surface-line bg-surface-base/70 p-2.5 text-xs"
              x-data="{
                  fillLogin(u, p) {
                      const e = document.getElementById('email');

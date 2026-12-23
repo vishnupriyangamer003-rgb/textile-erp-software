@@ -69,7 +69,7 @@
     </head>
     <body class="font-sans">
         <x-preloader />
-        <div x-data class="relative min-h-dvh overflow-x-hidden bg-gradient-to-br from-teal-500/20 via-brand-500/15 to-cyan-500/20 text-surface-ink dark:from-slate-950 dark:via-indigo-950/60 dark:to-slate-950">
+        <div x-data class="relative min-h-dvh overflow-x-hidden bg-gradient-to-br from-teal-500/20 via-brand-500/15 to-cyan-500/20 text-surface-ink dark:from-slate-950 dark:via-indigo-950/60 dark:to-slate-950 lg:h-dvh lg:overflow-hidden">
             {{-- Phase 29 — branded sign-in backdrop (behind every other layer,
                  with a blurred soft-opacity wash so the card stays readable). --}}
             @if ($loginBackgroundUrl)
@@ -87,8 +87,8 @@
             <div class="mesh-bg pointer-events-none absolute inset-0 opacity-75 dark:opacity-90" aria-hidden="true"></div>
             <div class="pointer-events-none absolute inset-0 bg-surface-base/55 dark:bg-surface-base/70" aria-hidden="true"></div>
 
-            <div class="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
-            <div class="relative grid w-full overflow-hidden rounded-3xl border border-surface-line/70 bg-surface-card shadow-2xl lg:grid-cols-[1.08fr_1fr]">
+            <div class="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl items-center justify-center px-4 py-3 sm:px-6 sm:py-4 lg:h-dvh lg:py-4">
+            <div class="relative grid w-full overflow-hidden rounded-3xl border border-surface-line/70 bg-surface-card shadow-2xl lg:max-h-[calc(100dvh-2rem)] lg:grid-cols-[1.08fr_1fr]">
 
                 {{-- ----------------------------------------------------
                      Left visual showcase — framed dark textile canvas,
@@ -324,7 +324,7 @@
                 {{-- ----------------------------------------------------
                      Right authentication panel
                 ------------------------------------------------------- --}}
-                <div class="relative flex min-h-full flex-col justify-between bg-surface-card px-6 py-6 sm:px-10 sm:py-8 lg:px-10">
+                <div class="relative flex min-h-full flex-col justify-between bg-surface-card px-5 py-4 sm:px-8 sm:py-5 lg:px-9 lg:py-4">
                     {{-- Compact mobile brand + fixed/pinned theme switcher --}}
                     <div class="relative z-30 flex items-center justify-between">
                         <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 lg:hidden">
@@ -345,14 +345,14 @@
                     </div>
 
                     {{-- Clean embedded form container --}}
-                    <main class="mx-auto my-auto w-full max-w-[430px] py-3">
-                        <div class="auth-card erp-fade-up relative overflow-hidden border-0 bg-transparent p-1 shadow-none">
+                    <main class="mx-auto my-auto w-full max-w-[430px] py-1">
+                        <div class="auth-card erp-fade-up relative overflow-hidden border-0 bg-transparent p-0.5 shadow-none">
                             {{ $slot }}
                         </div>
                     </main>
 
                     {{-- Bottom spacer / mobile copyright --}}
-                    <p class="text-center text-xs text-surface-soft lg:invisible">
+                    <p class="mt-2 text-center text-xs text-surface-soft lg:hidden">
                         © {{ date('Y') }} {{ config('app.name') }}
                     </p>
                 </div>
