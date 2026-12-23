@@ -303,8 +303,8 @@ class SuperAdminControlPlaneTest extends TestCase
         $this->get('/super-admin')
             ->assertOk()
             ->assertSee('Developer Sign In')
-            ->assertSee('assets/lottie/orbit.json', false)
-            ->assertSee('assets/gif/weave.gif', false);
+            ->assertSee('sa-3d-stage', false)
+            ->assertSee('assets/developer-logo.png', false);
 
         // Regular Company Admin is rejected when submitting mill credentials as guest to /super-admin.
         $this->post('/super-admin', [

@@ -81,8 +81,10 @@
                      style="background-image: url('{{ $loginBackgroundUrl }}');" aria-hidden="true"></div>
                 <div class="pointer-events-none absolute inset-0 bg-surface-base/65 dark:bg-surface-base/75" aria-hidden="true"></div>
             @else
-                <div class="pointer-events-none absolute inset-0 scale-105 bg-repeat opacity-[0.14] blur-[2px] dark:opacity-[0.18] dark:invert"
-                     style="background-image: url('{{ asset('assets/svg/jacquard-pattern.svg') }}'); background-size: 320px 320px;" aria-hidden="true"></div>
+                <img src="{{ asset('assets/svg/jacquard-pattern.svg') }}"
+                     alt=""
+                     class="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-[0.14] blur-[2px] dark:opacity-[0.18] dark:invert"
+                     aria-hidden="true" />
             @endif
 
             {{-- Subtle atmospheric backdrop across the viewport --}}
