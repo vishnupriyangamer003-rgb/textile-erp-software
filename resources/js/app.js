@@ -4,6 +4,48 @@ import Alpine from 'alpinejs';
 import Swal from 'sweetalert2/dist/sweetalert2.esm.min.js';
 
 window.Alpine = Alpine;
+window.Swal = Swal;
+
+/**
+ * Animated Super-Admin logout portal selector (SweetAlert2).
+ */
+window.erpSuperAdminLogoutPrompt = async (formId, redirectInputId, triggerEl = null) => {
+    const form = document.getElementById(formId);
+    const redirectInput = document.getElementById(redirectInputId);
+    if (! form || ! redirectInput) return;
+
+    const titleText = triggerEl?.dataset?.promptTitle || 'Where would you like to go?';
+    const confirmButtonText = triggerEl?.dataset?.confirmLabel || 'Super-Admin Login';
+    const denyButtonText = triggerEl?.dataset?.denyLabel || 'Admin / Company Login';
+
+    const result = await Swal.fire({
+        titleText,
+        text: 'Choose which login portal to open after signing out.',
+        icon: 'question',
+        showCancelButton: true,
+        showDenyButton: true,
+        confirmButtonText,
+        denyButtonText,
+        cancelButtonText: 'Stay signed in',
+        confirmButtonColor: '#4f46e5',
+        denyButtonColor: '#0d9488',
+        reverseButtons: false,
+        customClass: {
+            popup: 'rounded-2xl shadow-2xl border border-surface-line',
+            confirmButton: 'rounded-lg px-4 py-2 text-sm font-semibold',
+            denyButton: 'rounded-lg px-4 py-2 text-sm font-semibold',
+            cancelButton: 'rounded-lg px-4 py-2 text-sm font-medium',
+        },
+    });
+
+    if (result.isConfirmed) {
+        redirectInput.value = 'superadmin';
+        HTMLFormElement.prototype.submit.call(form);
+    } else if (result.isDenied) {
+        redirectInput.value = 'login';
+        HTMLFormElement.prototype.submit.call(form);
+    }
+};
 
 /**
  * Theme store — 'light' | 'dark'. Persisted in localStorage and mirrored

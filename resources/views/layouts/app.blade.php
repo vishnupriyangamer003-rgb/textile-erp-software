@@ -279,7 +279,10 @@
                             @if (auth()->user()?->hasRole('super-admin'))
                                 <input type="hidden" name="redirect_to" id="erp-logout-redirect" value="login">
                                 <x-dropdown-link href="{{ route('logout') }}"
-                                    onclick="event.preventDefault(); const f = document.getElementById('erp-logout-form'); const r = document.getElementById('erp-logout-redirect'); if (window.Swal) { window.Swal.fire({ titleText: 'Where would you like to go?', text: 'Choose which login portal to open after signing out.', icon: 'question', showCancelButton: true, showDenyButton: true, confirmButtonText: 'Super-Admin Login', denyButtonText: 'Admin / Company Login', cancelButtonText: 'Stay signed in' }).then((res) => { if (res.isConfirmed) { r.value = 'superadmin'; f.submit(); } else if (res.isDenied) { r.value = 'login'; f.submit(); } }); } else { r.value = confirm('Go to Super-Admin Login? (Cancel = Admin Login)') ? 'superadmin' : 'login'; f.submit(); }">
+                                    data-prompt-title="Where would you like to go?"
+                                    data-confirm-label="Super-Admin Login"
+                                    data-deny-label="Admin / Company Login"
+                                    onclick="event.preventDefault(); window.erpSuperAdminLogoutPrompt ? window.erpSuperAdminLogoutPrompt('erp-logout-form', 'erp-logout-redirect', this) : document.getElementById('erp-logout-form').submit();">
                                     <x-icon name="logout" :size="15" class="me-2" /> {{ __('Log Out') }}
                                 </x-dropdown-link>
                             @else
