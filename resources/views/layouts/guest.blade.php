@@ -324,15 +324,13 @@
                 {{-- ----------------------------------------------------
                      Right authentication panel
                 ------------------------------------------------------- --}}
-                <div class="relative flex min-h-full flex-col justify-between bg-surface-card px-5 py-4 sm:px-8 sm:py-5 lg:overflow-y-auto lg:px-9 lg:py-4">
-                    {{-- Compact mobile brand + fixed/pinned theme switcher --}}
-                    <div class="relative z-30 flex items-center justify-between">
+                <div class="relative flex min-h-full flex-col justify-center bg-surface-card px-5 py-4 sm:px-8 sm:py-5 lg:overflow-y-auto lg:px-10 lg:py-5">
+                    {{-- Compact mobile brand + pinned theme switcher --}}
+                    <div class="relative z-30 mb-3 flex items-center justify-between lg:absolute lg:right-5 lg:top-5 lg:mb-0">
                         <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 lg:hidden">
                             <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-black text-white shadow-md shadow-brand-500/30">T</span>
                             <span class="text-sm font-bold tracking-tight text-surface-ink">{{ config('app.name') }}</span>
                         </a>
-
-                        <span class="hidden lg:block"></span>
 
                         <button type="button"
                                 class="relative z-30 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-surface-line/80 bg-surface-base/75 text-surface-soft shadow-sm backdrop-blur transition hover:bg-surface-muted hover:text-surface-ink"
@@ -344,9 +342,9 @@
                         </button>
                     </div>
 
-                    {{-- Clean embedded form container --}}
-                    <main class="mx-auto my-auto w-full max-w-[430px] py-1">
-                        <div class="auth-card erp-fade-up relative overflow-hidden border-0 bg-transparent p-0.5 shadow-none">
+                    {{-- Clean aligned form container --}}
+                    <main class="mx-auto w-full max-w-[440px]">
+                        <div class="erp-fade-up w-full">
                             {{ $slot }}
                         </div>
                     </main>

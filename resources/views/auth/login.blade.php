@@ -40,8 +40,10 @@
 
     @if (session('error') || $errors->any())
         <div role="alert"
-             class="mb-3 flex items-start gap-2.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
-            <x-icon name="alert-circle" :size="16" class="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" />
+             class="mb-2.5 flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-300">
+            <svg class="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
             <div class="min-w-0 flex-1 space-y-0.5">
                 @if (session('error'))
                     <p>{{ session('error') }}</p>
@@ -159,7 +161,6 @@
                               autocomplete="username"
                               placeholder="username or name@company.com" />
             </div>
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
         <!-- Password -->
@@ -194,8 +195,6 @@
                     <span x-show="showPassword" x-cloak><x-icon name="eye-off" :size="17" /></span>
                 </button>
             </div>
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
         <!-- Remember Me (Phase 26.3 — hidden once the company turned it off) -->
@@ -249,7 +248,6 @@
             <p x-show="expired" x-cloak class="text-[11px] font-medium text-rose-600 dark:text-rose-400">
                 Sign-in window timed out (idle or network lag). Click Refresh to get a new timer and check.
             </p>
-            <x-input-error :messages="$errors->get('captcha_answer')" />
         </div>
 
         <!-- Submit -->
