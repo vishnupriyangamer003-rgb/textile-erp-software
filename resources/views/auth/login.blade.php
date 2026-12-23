@@ -36,7 +36,22 @@
     </div>
 
     <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+    <x-auth-session-status class="mb-3" :status="session('status')" />
+
+    @if (session('error') || $errors->any())
+        <div role="alert"
+             class="mb-3 flex items-start gap-2.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+            <x-icon name="alert-circle" :size="16" class="mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" />
+            <div class="min-w-0 flex-1 space-y-0.5">
+                @if (session('error'))
+                    <p>{{ session('error') }}</p>
+                @endif
+                @foreach ($errors->all() as $err)
+                    <p>{{ $err }}</p>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     {{-- Public showcase banner (DEMO_MODE=true only — see agent/DEPLOYMENT.md §7) --}}
     @if (config('demo.enabled'))

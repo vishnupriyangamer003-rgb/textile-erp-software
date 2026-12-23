@@ -324,7 +324,7 @@
                 {{-- ----------------------------------------------------
                      Right authentication panel
                 ------------------------------------------------------- --}}
-                <div class="relative flex min-h-full flex-col justify-between bg-surface-card px-5 py-4 sm:px-8 sm:py-5 lg:px-9 lg:py-4">
+                <div class="relative flex min-h-full flex-col justify-between bg-surface-card px-5 py-4 sm:px-8 sm:py-5 lg:overflow-y-auto lg:px-9 lg:py-4">
                     {{-- Compact mobile brand + fixed/pinned theme switcher --}}
                     <div class="relative z-30 flex items-center justify-between">
                         <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 lg:hidden">
