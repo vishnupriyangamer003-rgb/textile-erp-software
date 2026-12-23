@@ -39,33 +39,23 @@ class LoginChallengeService
     }
 
     /**
-     * Generates an offline arithmetic or number-sequence logical CAPTCHA
+     * Generates an offline dynamic addition (+) or subtraction (-) CAPTCHA
      * rendered as an inline SVG with subtle anti-bot noise.
      *
      * @return array{prompt: string, svg: string}
      */
     public function issueCaptcha(Request $request): array
     {
-        $mode = random_int(1, 3);
-
-        if ($mode === 1) {
+        if (random_int(1, 2) === 1) {
             $a = random_int(10, 39);
             $b = random_int(2, 19);
             $prompt = "{$a} + {$b} = ?";
             $answer = (string) ($a + $b);
-        } elseif ($mode === 2) {
+        } else {
             $a = random_int(18, 45);
             $b = random_int(3, 15);
             $prompt = "{$a} - {$b} = ?";
             $answer = (string) ($a - $b);
-        } else {
-            $start = random_int(2, 8);
-            $step = random_int(2, 5);
-            $n1 = $start;
-            $n2 = $start + $step;
-            $n3 = $start + ($step * 2);
-            $prompt = "{$n1}, {$n2}, {$n3}, ?";
-            $answer = (string) ($start + ($step * 3));
         }
 
         $request->session()->put('erp_login_captcha', [
