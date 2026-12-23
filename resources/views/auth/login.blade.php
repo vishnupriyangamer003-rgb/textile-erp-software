@@ -88,8 +88,8 @@
                           this.remaining--;
                       }
                       if (this.remaining <= 0) {
-                          this.expired = true;
                           clearInterval(this.timerId);
+                          this.refreshChallenge();
                       }
                   }, 1000);
               },
@@ -99,11 +99,13 @@
                   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
               },
               async refreshChallenge() {
+                  if (this.refreshing) return;
                   this.refreshing = true;
                   try {
                       const res = await fetch(@js(route('login.challenge', ['portal' => 'company'])), {
                           headers: { 'Accept': 'application/json' }
                       });
+                      if (! res.ok) throw new Error('Refresh failed');
                       const data = await res.json();
                       this.challengeToken = data.token;
                       this.remaining = Number(data.ttl || 180);
@@ -112,7 +114,10 @@
                       }
                       const ans = document.getElementById('captcha_answer');
                       if (ans) ans.value = '';
+                      this.expired = false;
                       this.startTimer();
+                  } catch {
+                      this.expired = true;
                   } finally {
                       this.refreshing = false;
                   }
