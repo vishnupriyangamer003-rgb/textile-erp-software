@@ -20,10 +20,10 @@
 <body class="min-h-screen bg-[#e7e9e4] font-sans text-slate-900 antialiased transition-colors duration-200 selection:bg-cyan-500/30 dark:bg-slate-950 dark:text-slate-100">
 <div x-data class="relative flex min-h-screen flex-col justify-between overflow-x-hidden px-5 py-6 sm:px-8 sm:py-8">
 
-    {{-- Full-bleed blurred atmospheric backdrop (cardless layout) --}}
-    <img src="{{ asset('assets/svg/jacquard-pattern.svg') }}"
+    {{-- Dedicated 3D cyber-studio blurred background (Super-Admin only) --}}
+    <img src="{{ asset('assets/superadmin-bg.jpg') }}"
          alt=""
-         class="pointer-events-none fixed inset-0 h-full w-full scale-105 object-cover opacity-[0.12] blur-[3px] dark:opacity-[0.16] dark:invert"
+         class="pointer-events-none fixed inset-0 h-full w-full scale-105 object-cover opacity-35 blur-[2px] dark:opacity-55"
          aria-hidden="true" />
     <div class="pointer-events-none fixed inset-0 opacity-45 blur-2xl"
          style="background-image: radial-gradient(circle at 22% 24%, rgba(34,211,238,0.28), transparent 46%), radial-gradient(circle at 78% 72%, rgba(233,249,107,0.24), transparent 48%), radial-gradient(circle at 50% 48%, rgba(99,102,241,0.22), transparent 55%);"
