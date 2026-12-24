@@ -4,6 +4,9 @@
     "php.executablePath": "E:\\xampp\\php\\php.exe",
     "php.validate.executablePath": "E:\\xampp\\php\\php.exe",
     "php.sniffer.enable": false,
+    "php.sniffer.executablePath": "",
+    "php.codeSniffer.enabled": false,
+    "php.codeSniffer.executablePath": "",
     "php.problems.scope": "opened",
     "php.problems.exclude": {
         "vendor/": true,
@@ -12,7 +15,9 @@
         "node_modules/": true
     },
     "phpcs.enable": false,
+    "phpcs.executablePath": "",
     "phpsab.snifferEnable": false,
+    "phpsab.snifferPath": "",
     "phpsab.fixerEnable": false,
     "css.lint.unknownAtRules": "ignore",
     "scss.lint.unknownAtRules": "ignore",
