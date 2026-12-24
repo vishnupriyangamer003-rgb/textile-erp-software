@@ -59,7 +59,11 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                PDO::MYSQL_ATTR_SSL_CIPHER => env('MYSQL_ATTR_SSL_CIPHER', env('DB_SSL_MODE') === 'REQUIRED' ? 'DEFAULT' : null),
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => env('DB_SSL_MODE') === 'REQUIRED'
+                    ? filter_var(env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT', false), FILTER_VALIDATE_BOOL)
+                    : env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'),
+            ], static fn ($value): bool => $value !== null) : [],
         ],
 
         'mariadb' => [
@@ -79,7 +83,11 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                PDO::MYSQL_ATTR_SSL_CIPHER => env('MYSQL_ATTR_SSL_CIPHER', env('DB_SSL_MODE') === 'REQUIRED' ? 'DEFAULT' : null),
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => env('DB_SSL_MODE') === 'REQUIRED'
+                    ? filter_var(env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT', false), FILTER_VALIDATE_BOOL)
+                    : env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'),
+            ], static fn ($value): bool => $value !== null) : [],
         ],
 
         'pgsql' => [
