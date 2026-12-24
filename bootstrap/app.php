@@ -23,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Trust reverse proxies (e.g. Render HTTPS terminator) so asset()/@vite()
+        // detect X-Forwarded-Proto: https and never emit mixed-content http:// URLs.
+        $middleware->trustProxies(at: '*');
+
         // Spatie RBAC → 'permission:…' / 'role:…' route middleware (PLAN Phase 1).
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
