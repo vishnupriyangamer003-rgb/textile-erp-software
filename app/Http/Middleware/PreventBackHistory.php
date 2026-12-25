@@ -1,5 +1,17 @@
 <?php
 
+/*
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+*/
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -16,9 +28,14 @@ class PreventBackHistory
     {
         $response = $next($request);
 
-        if ($request->user() !== null && ! $response->headers->has('Content-Disposition')) {
+        if (
+            config('protection.sensitive_response_cache_protection', true)
+            && $request->user() !== null
+            && ! $response->headers->has('Content-Disposition')
+        ) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
             $response->headers->set('Pragma', 'no-cache');
+            $response->headers->set('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
         }
 
         return $response;

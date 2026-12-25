@@ -1,4 +1,15 @@
 {{--
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+--}}
+{{--
     Phase 18 — sample preview sheet shown when the company has no document of
     the selected type yet. Uses the SAME `_preset-styles` stylesheet as the real
     print views, so the WYSIWYG preview stays honest.

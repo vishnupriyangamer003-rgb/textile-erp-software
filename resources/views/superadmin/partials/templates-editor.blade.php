@@ -1,3 +1,14 @@
+{{--
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+--}}
 <div class="grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
     {{-- ============ LEFT: controls ============ --}}
     <div class="space-y-6">

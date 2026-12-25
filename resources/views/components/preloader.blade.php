@@ -1,3 +1,14 @@
+{{--
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+--}}
 {{-- Global page-render preloader + top navigation progress bar (theme-aware, non-blocking). --}}
 <noscript><style>#erp-preloader,#erp-nav-progress{display:none!important}</style></noscript>
 <div id="erp-nav-progress" class="erp-nav-progress" aria-hidden="true"></div>

@@ -1,3 +1,14 @@
+{{--
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+--}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
 <head>
@@ -15,6 +26,7 @@
         })();
     </script>
 
+    @include('partials.protection-config')
     @vite(['resources/css/app.css', 'resources/css/superadmin.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 font-sans text-white antialiased selection:bg-[#6e7bf2]/40">

@@ -1,3 +1,14 @@
+{{--
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+--}}
 <x-guest-layout>
     <div class="mb-4 text-sm text-surface-soft">
         Enter the 6-digit verification code from your authenticator app to finish signing in.

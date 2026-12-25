@@ -1,3 +1,15 @@
+/*
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+*/
+
 @import 'sweetalert2/dist/sweetalert2.min.css';
 
 @tailwind base;
@@ -1202,4 +1214,59 @@ html.no-motion .erp-3d-stage:hover .erp-3d-card {
         transition: none !important;
         will-change: auto;
     }
+}
+
+/* Source protection UI rules (config/protection.php) */
+body.erp-no-select {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+body.erp-no-select input,
+body.erp-no-select textarea,
+body.erp-no-select select,
+body.erp-no-select [contenteditable],
+body.erp-no-select code,
+body.erp-no-select pre,
+body.erp-no-select .erp-allow-select {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+body.erp-no-select img {
+    -webkit-user-drag: none;
+    user-drag: none;
+}
+
+.erp-devtools-warning {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 28rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background: rgba(15, 23, 42, 0.95);
+    color: #f8fafc;
+    border: 1px solid rgba(248, 113, 113, 0.5);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+.erp-devtools-dismiss {
+    flex-shrink: 0;
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.45rem;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.erp-devtools-dismiss:hover {
+    background: rgba(255, 255, 255, 0.24);
 }

@@ -1,3 +1,14 @@
+{{--
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+--}}
 @php
     // Phase 29 — one resolved presentation bundle for this request (safe
     // defaults when the company has no theme row, so unthemed installs
@@ -83,6 +94,7 @@
             $viteEntries[] = "resources/js/themes/{$themeStyleKey}.js";
         }
     @endphp
+    @include('partials.protection-config')
     @vite($viteEntries)
 
     @php

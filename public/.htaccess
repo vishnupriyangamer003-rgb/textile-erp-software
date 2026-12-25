@@ -3,7 +3,22 @@
         Options -MultiViews -Indexes
     </IfModule>
 
+    # Block direct public access to sensitive files, dotfiles, backups, logs, and SQL dumps
+    <FilesMatch "^(\.env.*|\.git.*|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|.*\.(bak|sql|log|sh|py|md))$">
+        <IfModule mod_authz_core.c>
+            Require all denied
+        </IfModule>
+        <IfModule !mod_authz_core.c>
+            Order allow,deny
+            Deny from all
+        </IfModule>
+    </FilesMatch>
+
     RewriteEngine On
+
+    # Block hidden directories/files (except .well-known)
+    RewriteCond %{REQUEST_URI} !(^|/)\.well-known(/|$)
+    RewriteRule (^|/)\.(?!well-known) - [F,L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

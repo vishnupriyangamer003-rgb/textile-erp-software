@@ -1,4 +1,15 @@
 {{--
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+--}}
+{{--
     Phase 29.3 / 29.4 / 32 — Studio tab 9: "Theme & Dashboard Layout".
 
     LEFT  — Single Theme Style Gallery (5 Design Styles with 16:10 preview images).

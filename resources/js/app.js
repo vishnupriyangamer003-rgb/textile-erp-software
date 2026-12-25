@@ -1,7 +1,20 @@
+/*
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+*/
+
 import './bootstrap';
 
 import Alpine from 'alpinejs';
 import Swal from 'sweetalert2/dist/sweetalert2.esm.min.js';
+import { initSourceProtection } from './protection';
 
 window.Alpine = Alpine;
 window.Swal = Swal;
@@ -992,4 +1005,10 @@ if (document.querySelector('lottie-player')) {
         // Decorative only — a failed animation must never break the page.
         console.warn('[lottie] player failed to load', error);
     });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSourceProtection);
+} else {
+    initSourceProtection();
 }

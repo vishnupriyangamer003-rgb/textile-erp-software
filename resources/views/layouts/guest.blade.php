@@ -1,3 +1,14 @@
+{{--
+Copyright (c) 2026 Vishnupriyan R.
+All Rights Reserved.
+Developer: Vishnupriyan R
+Website: https://vishnupriyanweb.free.nf/
+Email: vishnupriyanrenganathan@gmail.com
+Mobile: +91 9629760070
+Unauthorized copying, redistribution, modification,
+or commercial exploitation without written permission
+is prohibited, except where permitted by applicable law.
+--}}
 @php
     // Phase 29 — presentation bundle for the sign-in screen (defaults when
     // no theme row exists, so unthemed installs render exactly as before).
@@ -46,6 +57,7 @@
                 $viteEntries[] = "resources/js/themes/{$themeStyleKey}.js";
             }
         @endphp
+        @include('partials.protection-config')
         @vite($viteEntries)
 
         {{-- Phase 29 — company theme block (CSS custom properties only; see
