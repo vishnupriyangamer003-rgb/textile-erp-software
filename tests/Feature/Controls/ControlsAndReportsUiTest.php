@@ -86,9 +86,19 @@ class ControlsAndReportsUiTest extends TestCase
         $this->assertSame(ApprovalRequest::STATUS_APPROVED, $approval->fresh()->status);
 
         $notif = ErpNotification::where('user_id', $this->operator->id)->firstOrFail();
+        $this->actingAs($this->operator)->get('/dashboard')->assertOk()->assertSee('erpNotificationCenter', false);
+        $this->actingAs($this->operator)->getJson('/notifications?format=json')
+            ->assertOk()
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonFragment(['id' => $notif->id]);
         $this->actingAs($this->operator)->get('/notifications')->assertOk()->assertSee('Approve PO-000001');
-        $this->actingAs($this->operator)->post("/notifications/{$notif->id}/read")->assertRedirect();
+        $this->actingAs($this->operator)->postJson("/notifications/{$notif->id}/read")
+            ->assertOk()
+            ->assertJson(['ok' => true]);
         $this->assertNotNull($notif->fresh()->read_at);
+        $this->actingAs($this->operator)->postJson('/notifications/read-all')
+            ->assertOk()
+            ->assertJson(['ok' => true]);
     }
 
     public function test_audit_log_roles_sequences_and_attachment_restore_screens(): void

@@ -248,12 +248,119 @@ is prohibited, except where permitted by applicable law.
                     <span x-show="$store.theme.mode === 'dark'" x-cloak><x-icon name="sun" :size="18" /></span>
                 </button>
 
-                {{-- Notifications --}}
-                <a href="{{ route('notifications.index') }}" class="relative rounded-lg p-2 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
-                   aria-label="Notifications">
-                    <x-icon name="bell" :size="18" />
-                    <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-surface-card"></span>
-                </a>
+                {{-- Notifications Modal Trigger --}}
+                @php
+                    $activeCompanyIdForNotifs = app(\App\Support\CurrentCompany::class)->id();
+                    $unreadNotificationsCount = ($activeCompanyIdForNotifs !== null && auth()->check())
+                        ? \App\Models\ErpNotification::query()
+                            ->forCompany($activeCompanyIdForNotifs)
+                            ->where('user_id', auth()->id())
+                            ->whereNull('read_at')
+                            ->count()
+                        : 0;
+                @endphp
+                <div x-data="erpNotificationCenter({
+                        initialUnread: {{ $unreadNotificationsCount }},
+                        indexUrl: '{{ route('notifications.index') }}',
+                        readAllUrl: '{{ route('notifications.read_all') }}',
+                        readUrlTemplate: '{{ url('/notifications/__ID__/read') }}'
+                     })"
+                     @open-notifications-modal.window="openModal()"
+                     @keydown.escape.window="closeModal()"
+                     class="relative">
+                    <button type="button"
+                            @click="toggleModal()"
+                            class="relative rounded-lg p-2 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
+                            aria-label="Notifications"
+                            :aria-expanded="open">
+                        <x-icon name="bell" :size="18" />
+                        <span x-show="unreadCount > 0"
+                              x-cloak
+                              class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-surface-card"></span>
+                    </button>
+
+                    {{-- Notification Center Modal --}}
+                    <template x-teleport="body">
+                        <div x-show="open"
+                             x-cloak
+                             class="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/50 p-4 pt-16 backdrop-blur-xs"
+                             @click.self="closeModal()">
+                            <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-surface-line bg-surface-card shadow-2xl"
+                                 role="dialog"
+                                 aria-modal="true"
+                                 aria-label="Notifications">
+                                <div class="flex items-center justify-between border-b border-surface-line px-5 py-3.5">
+                                    <div class="flex items-center gap-2">
+                                        <h2 class="text-sm font-bold text-surface-ink">Notifications</h2>
+                                        <span x-show="unreadCount > 0"
+                                              x-text="unreadCount + ' unread'"
+                                              class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400"></span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button"
+                                                @click="markAllRead()"
+                                                x-show="unreadCount > 0"
+                                                class="btn-secondary py-1 text-xs">
+                                            Mark all read
+                                        </button>
+                                        <button type="button"
+                                                @click="closeModal()"
+                                                class="rounded-lg p-1 text-surface-soft transition hover:bg-surface-muted hover:text-surface-ink"
+                                                aria-label="Close notifications">
+                                            <x-icon name="x" :size="16" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="border-b border-surface-line px-5 py-2.5">
+                                    <input type="search"
+                                           x-model="search"
+                                           @input.debounce.250ms="load()"
+                                           placeholder="Search notifications…"
+                                           aria-label="Search notifications"
+                                           class="w-full rounded-lg border border-surface-line bg-surface-muted/50 px-3 py-1.5 text-xs text-surface-ink placeholder:text-surface-soft focus:border-brand-500 focus:outline-none" />
+                                </div>
+
+                                <div class="max-h-[60vh] overflow-y-auto divide-y divide-surface-line">
+                                    <template x-if="loading">
+                                        <div class="px-5 py-8 text-center text-xs text-surface-soft">Loading notifications…</div>
+                                    </template>
+
+                                    <template x-if="!loading && items.length === 0">
+                                        <div class="px-5 py-10 text-center">
+                                            <p class="text-sm font-semibold text-surface-ink">No notifications</p>
+                                            <p class="mt-1 text-xs text-surface-soft">You are all caught up.</p>
+                                        </div>
+                                    </template>
+
+                                    <template x-for="item in items" :key="item.id">
+                                        <div class="flex items-start justify-between gap-3 px-5 py-3.5 transition hover:bg-surface-muted/40">
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-2">
+                                                    <span :class="item.is_read ? 'pill pill-neutral' : 'pill pill-warning'"
+                                                          x-text="item.is_read ? 'Read' : 'Unread'"></span>
+                                                    <span class="truncate text-sm font-semibold text-surface-ink" x-text="item.title"></span>
+                                                </div>
+                                                <p x-show="item.body" class="mt-1 text-xs text-surface-soft" x-text="item.body"></p>
+                                                <p class="mt-1 text-[11px] text-surface-soft" x-text="item.created_at"></p>
+                                            </div>
+                                            <div class="flex shrink-0 items-center gap-1.5">
+                                                <a x-show="item.action_url"
+                                                   :href="item.action_url"
+                                                   @click="closeModal()"
+                                                   class="btn-secondary py-1 text-xs">Open</a>
+                                                <button type="button"
+                                                        x-show="!item.is_read"
+                                                        @click="markRead(item)"
+                                                        class="btn-primary py-1 text-xs">Mark read</button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
 
                 {{-- Account --}}
                 <x-dropdown align="right" width="64">

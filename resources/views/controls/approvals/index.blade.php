@@ -15,7 +15,7 @@ is prohibited, except where permitted by applicable law.
         subtitle="Review and sign off pending manager approvals across modules."
     >
         <x-slot name="actions">
-            <a href="{{ route('notifications.index') }}" class="btn-secondary">Notifications</a>
+            <button type="button" @click="$dispatch('open-notifications-modal')" class="btn-secondary">Notifications</button>
         </x-slot>
     </x-page-header>
 

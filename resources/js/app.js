@@ -19,6 +19,91 @@ import { initSourceProtection } from './protection';
 window.Alpine = Alpine;
 window.Swal = Swal;
 
+Alpine.data('erpNotificationCenter', (config = {}) => ({
+    open: false,
+    loading: false,
+    search: '',
+    unreadCount: Number(config.initialUnread || 0),
+    items: [],
+    indexUrl: config.indexUrl || '/notifications',
+    readAllUrl: config.readAllUrl || '/notifications/read-all',
+    readUrlTemplate: config.readUrlTemplate || '/notifications/__ID__/read',
+
+    toggleModal() {
+        if (this.open) {
+            this.closeModal();
+        } else {
+            this.openModal();
+        }
+    },
+
+    openModal() {
+        this.open = true;
+        this.load();
+    },
+
+    closeModal() {
+        this.open = false;
+    },
+
+    async load() {
+        this.loading = true;
+        try {
+            const url = new URL(this.indexUrl, window.location.origin);
+            url.searchParams.set('format', 'json');
+            if (this.search.trim() !== '') {
+                url.searchParams.set('q', this.search.trim());
+            }
+            const res = await fetch(url.toString(), {
+                headers: { Accept: 'application/json' },
+            });
+            if (res.ok) {
+                const data = await res.json();
+                this.unreadCount = Number(data.unread_count || 0);
+                this.items = Array.isArray(data.items) ? data.items : [];
+            }
+        } catch (err) {
+            console.warn('[notifications] load failed', err);
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    async markRead(item) {
+        if (!item || item.is_read) return;
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const url = this.readUrlTemplate.replace('__ID__', String(item.id));
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': token,
+            },
+        });
+        if (res.ok) {
+            item.is_read = true;
+            this.unreadCount = Math.max(0, this.unreadCount - 1);
+        }
+    },
+
+    async markAllRead() {
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const res = await fetch(this.readAllUrl, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': token,
+            },
+        });
+        if (res.ok) {
+            this.items.forEach((item) => {
+                item.is_read = true;
+            });
+            this.unreadCount = 0;
+        }
+    },
+}));
+
 /**
  * Animated Super-Admin logout portal selector (SweetAlert2).
  */
