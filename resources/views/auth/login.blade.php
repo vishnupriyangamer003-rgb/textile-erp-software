@@ -268,52 +268,50 @@
         </div>
     </form>
 
-    @if (app()->isLocal() || config('demo.enabled'))
-        @php
-            $demoAccounts = [
-                ['label' => 'Company Admin', 'badge' => 'admin', 'user' => 'admin', 'pass' => 'password', 'tone' => 'bg-violet-500/10 text-violet-700 dark:text-violet-300'],
-                ['label' => 'Mill Manager', 'badge' => 'manager', 'user' => 'manager', 'pass' => 'password', 'tone' => 'bg-teal-500/10 text-teal-700 dark:text-teal-300'],
-                ['label' => 'Line Operator', 'badge' => 'operator', 'user' => 'operator', 'pass' => 'password', 'tone' => 'bg-amber-500/10 text-amber-700 dark:text-amber-300'],
-                ['label' => 'Viewer (Read-Only)', 'badge' => 'viewer', 'user' => 'viewer', 'pass' => 'password', 'tone' => 'bg-surface-muted text-surface-soft'],
-            ];
-        @endphp
+    @php
+        $demoAccounts = [
+            ['label' => 'Company Admin', 'badge' => 'admin', 'user' => 'admin', 'pass' => 'password', 'tone' => 'bg-violet-500/10 text-violet-700 dark:text-violet-300'],
+            ['label' => 'Mill Manager', 'badge' => 'manager', 'user' => 'manager', 'pass' => 'password', 'tone' => 'bg-teal-500/10 text-teal-700 dark:text-teal-300'],
+            ['label' => 'Line Operator', 'badge' => 'operator', 'user' => 'operator', 'pass' => 'password', 'tone' => 'bg-amber-500/10 text-amber-700 dark:text-amber-300'],
+            ['label' => 'Viewer (Read-Only)', 'badge' => 'viewer', 'user' => 'viewer', 'pass' => 'password', 'tone' => 'bg-surface-muted text-surface-soft'],
+        ];
+    @endphp
 
-        <div class="mt-3 rounded-xl border border-surface-line bg-surface-base/70 p-2.5 text-xs"
-             x-data="{
-                 fillLogin(u, p) {
-                     const e = document.getElementById('email');
-                     const pw = document.getElementById('password');
-                     if (e) e.value = u;
-                     if (pw) pw.value = p;
-                 }
-             }">
-            <div class="mb-2 flex items-center justify-between">
-                <span class="font-bold uppercase tracking-wider text-surface-soft">
-                    {{ config('demo.enabled') ? 'Demo Logins' : 'Mill Logins (Local Dev)' }}
-                </span>
-                <span class="text-[10px] text-surface-soft">1-click fill</span>
-            </div>
-
-            <div class="grid gap-1.5 sm:grid-cols-2">
-                @foreach ($demoAccounts as $acc)
-                    <div class="flex items-center justify-between gap-2 rounded-lg border border-surface-line/70 bg-surface-card px-2.5 py-1.5">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1">
-                                <span class="truncate font-semibold text-surface-ink">{{ $acc['label'] }}</span>
-                                <span class="shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold {{ $acc['tone'] }}">{{ $acc['badge'] }}</span>
-                            </div>
-                            <div class="truncate text-[10px] text-surface-soft">
-                                <code class="font-mono text-surface-ink">{{ $acc['user'] }}</code> / <code class="font-mono text-surface-ink">{{ $acc['pass'] }}</code>
-                            </div>
-                        </div>
-                        <button type="button"
-                                @click="fillLogin(@js($acc['user']), @js($acc['pass']))"
-                                class="shrink-0 rounded-md border border-surface-line bg-surface-muted px-2 py-1 text-[11px] font-semibold text-surface-ink transition hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400">
-                            Fill
-                        </button>
-                    </div>
-                @endforeach
-            </div>
+    <div class="mt-3 rounded-xl border border-surface-line bg-surface-base/70 p-2.5 text-xs"
+         x-data="{
+             fillLogin(u, p) {
+                 const e = document.getElementById('email');
+                 const pw = document.getElementById('password');
+                 if (e) e.value = u;
+                 if (pw) pw.value = p;
+             }
+         }">
+        <div class="mb-2 flex items-center justify-between gap-2">
+            <span class="font-bold uppercase tracking-wider text-surface-soft">
+                {{ app()->isLocal() ? 'Mill Logins (Local Dev)' : 'Demo Logins' }}
+            </span>
+            <span class="text-[10px] text-surface-soft">1-click fill · Daily reset</span>
         </div>
-    @endif
+
+        <div class="grid gap-1.5 sm:grid-cols-2">
+            @foreach ($demoAccounts as $acc)
+                <div class="flex items-center justify-between gap-2 rounded-lg border border-surface-line/70 bg-surface-card px-2.5 py-1.5">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1">
+                            <span class="truncate font-semibold text-surface-ink">{{ $acc['label'] }}</span>
+                            <span class="shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold {{ $acc['tone'] }}">{{ $acc['badge'] }}</span>
+                        </div>
+                        <div class="truncate text-[10px] text-surface-soft">
+                            <code class="font-mono text-surface-ink">{{ $acc['user'] }}</code> / <code class="font-mono text-surface-ink">{{ $acc['pass'] }}</code>
+                        </div>
+                    </div>
+                    <button type="button"
+                            @click="fillLogin(@js($acc['user']), @js($acc['pass']))"
+                            class="shrink-0 rounded-md border border-surface-line bg-surface-muted px-2 py-1 text-[11px] font-semibold text-surface-ink transition hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400">
+                        Fill
+                    </button>
+                </div>
+            @endforeach
+        </div>
+    </div>
 </x-guest-layout>

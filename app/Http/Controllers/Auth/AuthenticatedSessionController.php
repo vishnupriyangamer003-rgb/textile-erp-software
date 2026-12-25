@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Support\Auth\LoginChallengeService;
+use App\Support\Demo\DemoDailyResetService;
 use App\Support\SuperAdmin\PasswordPolicyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,8 +24,10 @@ class AuthenticatedSessionController extends Controller
      * whose policy allows it; on a first visit there is nothing to resolve yet,
      * so the box is shown and the POST is what enforces the rule.
      */
-    public function create(Request $request, LoginChallengeService $challenges): View
+    public function create(Request $request, LoginChallengeService $challenges, DemoDailyResetService $dailyReset): View
     {
+        $dailyReset->ensureResetForToday();
+
         return view('auth.login', [
             'rememberAllowed' => PasswordPolicyService::rememberAllowedFor($request->old('email')),
             'loginChallenge' => $challenges->issueTimer($request, LoginChallengeService::PORTAL_COMPANY),
@@ -59,8 +62,9 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request, LoginChallengeService $challenges): RedirectResponse
+    public function store(LoginRequest $request, LoginChallengeService $challenges, DemoDailyResetService $dailyReset): RedirectResponse
     {
+        $dailyReset->ensureResetForToday();
         $challenges->verify($request, LoginChallengeService::PORTAL_COMPANY, requireCaptcha: true);
 
         $vault = $request->session()->get('erp_auth_vault', []);

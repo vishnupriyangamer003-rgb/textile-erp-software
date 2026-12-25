@@ -53,11 +53,15 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect('/');
     }
 
-    public function test_quick_access_logins_card_shows_only_in_local_environment(): void
+    public function test_quick_access_logins_card_shows_on_company_login_without_superadmin_leak(): void
     {
         $this->get('/login')
             ->assertOk()
-            ->assertDontSee('Mill Logins (Local Dev)');
+            ->assertSee('Demo Logins')
+            ->assertSee('Company Admin')
+            ->assertDontSee('/super-admin')
+            ->assertDontSee('superadmin')
+            ->assertDontSee('Developer?');
 
         app()->detectEnvironment(static fn () => 'local');
 
@@ -71,6 +75,7 @@ class AuthenticationTest extends TestCase
 
         $this->get('/')
             ->assertOk()
+            ->assertSee('Company Admin')
             ->assertDontSee('/super-admin')
             ->assertDontSee('superadmin')
             ->assertDontSee('Developer?');
