@@ -303,10 +303,33 @@
                             </div>
                         </div>
 
-                        <h2 class="erp-fade-up mt-5 text-balance text-2xl font-extrabold leading-[1.15] tracking-tight text-white xl:text-[1.85rem]">
+                        <h2 class="erp-fade-up mt-4 text-balance text-2xl font-extrabold leading-[1.15] tracking-tight text-white xl:text-[1.75rem]">
                             Precision control
                             <span class="bg-gradient-to-r from-teal-300 via-cyan-300 to-indigo-300 bg-clip-text text-transparent">from fibre to dispatch.</span>
                         </h2>
+
+                        {{-- Public showcase banner (DEMO_MODE=true only — placed on left showcase so right login form fits 100dvh) --}}
+                        @if (config('demo.enabled'))
+                            <div class="mt-3.5 rounded-xl border border-amber-300/30 bg-white/[0.07] p-3 text-[11px] leading-relaxed text-slate-200 backdrop-blur-md">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-amber-200">TextileERP — Live Portfolio Demo</span>
+                                    <span class="shrink-0 rounded bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
+                                        {{ config('demo.release_version') }}
+                                    </span>
+                                </div>
+                                <p class="mt-1 text-slate-200/90">
+                                    Multi-company textile mill ERP showcase with fictional demo data for recruiters and clients — no real mill, supplier, or customer data is used.
+                                </p>
+                                <p class="mt-1 text-amber-200/90">
+                                    Hosted on a free tier; first load after idle may take ~30s to wake up.
+                                    @if (config('demo.portfolio_url'))
+                                        <a href="{{ config('demo.portfolio_url') }}" class="ms-1 font-semibold text-teal-300 underline hover:no-underline" target="_blank" rel="noopener">
+                                            Portfolio →
+                                        </a>
+                                    @endif
+                                </p>
+                            </div>
+                        @endif
                     </div>
 
                     {{-- Quiet footer --}}

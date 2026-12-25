@@ -55,31 +55,10 @@
         </div>
     @endif
 
-    {{-- Public showcase banner (DEMO_MODE=true only — see agent/DEPLOYMENT.md §7) --}}
+    {{-- Compact mobile-only showcase note (desktop shows full card on left panel) --}}
     @if (config('demo.enabled'))
-        <div class="mb-4 rounded-xl border border-amber-300/60 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-bold text-amber-900 dark:text-amber-100">TextileERP — Live Portfolio Demo</span>
-                <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-amber-500/20 text-amber-900 dark:text-amber-100">
-                    {{ config('demo.release_version') }}
-                </span>
-            </div>
-            <p class="mt-1.5 leading-relaxed">
-                A multi-company textile mill ERP — purchasing, quality, production, WIP, sales and
-                reporting, shown here with fictional demo data for recruiters and clients. This is
-                a showcase, not a production system — no real mill, supplier or customer data is used.
-            </p>
-            <p class="mt-1.5 leading-relaxed">
-                Hosted on a free tier, so the first load after idle time may take up to ~30 seconds
-                to wake up.
-            </p>
-            @if (config('demo.portfolio_url'))
-                <p class="mt-1.5">
-                    <a href="{{ config('demo.portfolio_url') }}" class="font-semibold underline hover:no-underline" target="_blank" rel="noopener">
-                        View the rest of my portfolio →
-                    </a>
-                </p>
-            @endif
+        <div class="mb-2.5 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[11px] leading-snug text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200 lg:hidden">
+            <span class="font-bold">Live Portfolio Demo ({{ config('demo.release_version') }})</span> — fictional mill data; free-tier wake-up may take ~30s.
         </div>
     @endif
 
