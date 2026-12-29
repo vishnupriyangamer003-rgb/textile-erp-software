@@ -34,6 +34,7 @@ is prohibited, except where permitted by applicable law.
             document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
         })();
     </script>
+    @include('partials.protection-config')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-surface-canvas font-sans text-surface-ink antialiased">

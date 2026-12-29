@@ -1257,16 +1257,44 @@ body.erp-no-select img {
     line-height: 1.35;
 }
 
-.erp-devtools-dismiss {
-    flex-shrink: 0;
-    padding: 0.25rem 0.6rem;
-    border-radius: 0.45rem;
-    background: rgba(255, 255, 255, 0.14);
-    color: #fff;
-    font-weight: 600;
-    cursor: pointer;
+body.erp-devtools-detected > *:not(#erp-devtools-lock) {
+    filter: blur(14px) !important;
+    pointer-events: none !important;
+    user-select: none !important;
 }
 
-.erp-devtools-dismiss:hover {
-    background: rgba(255, 255, 255, 0.24);
+.erp-devtools-lock {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: rgba(2, 6, 23, 0.88);
+    backdrop-filter: blur(10px);
+}
+
+.erp-devtools-lock-card {
+    max-width: 26rem;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+    text-align: center;
+}
+
+.erp-devtools-lock-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fca5a5;
+}
+
+.erp-devtools-lock-text {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: #cbd5e1;
 }
